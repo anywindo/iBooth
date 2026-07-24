@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ZoomIn, ZoomOut, RotateCcw, CloudUpload, Play, Star, Heart } from 'lucide-react';
+import { X, ZoomIn, ZoomOut, RotateCcw, CloudUpload, Play, Star, Heart, Share2 } from 'lucide-react';
 import { getLocalMediaUrl } from '../core/platform';
 import { useStore } from '../core/useStore.js';
 import { Button } from './Button.jsx';
@@ -190,8 +190,19 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
       return;
     }
     await rateTemplate(template.id, rating);
-    // Optionally trigger a re-fetch of templates here to get the new average, 
-    // but the local optimistic update handles the user's rating for now.
+  };
+
+  const handleShare = (e) => {
+    e.stopPropagation();
+    
+    // In Electron, window.location.origin is file://, so we use the public URL
+    const isElectronEnv = window && window.process && window.process.type;
+    const baseUrl = isElectronEnv ? 'https://ibooth.arwndoprtma.space' : window.location.origin;
+    
+    const shareUrl = `${baseUrl}/share?t=${template.id}`;
+    navigator.clipboard.writeText(shareUrl)
+      .then(() => showToast('Share link copied to clipboard!', 'success'))
+      .catch(() => showToast('Failed to copy link', 'error'));
   };
 
   return (
@@ -234,20 +245,29 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <h3 style={{ margin: '0 0 8px 0', fontSize: '24px', color: 'var(--text-h)' }}>{template.name}</h3>
-                    <button
-                      onClick={(e) => { 
-                        e.stopPropagation(); 
-                        if (!isAuthenticated || user?.id === 'local') {
-                          showToast('Please log in to like templates.', 'warning');
-                          return;
-                        }
-                        toggleLike(template.id); 
-                      }}
-                      style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--panel)', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '100px', color: likedTemplateIds.includes(template.id) ? '#ef4444' : 'var(--text)', cursor: 'pointer', transition: 'all 0.2s' }}
-                    >
-                      <Heart size={16} fill={likedTemplateIds.includes(template.id) ? '#ef4444' : 'none'} />
-                      <span style={{ fontSize: '13px', fontWeight: 600 }}>{template.like_count || 0}</span>
-                    </button>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        onClick={handleShare}
+                        style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--panel)', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '100px', color: 'var(--text)', cursor: 'pointer', transition: 'all 0.2s' }}
+                      >
+                        <Share2 size={16} />
+                        <span style={{ fontSize: '13px', fontWeight: 600 }}>Share</span>
+                      </button>
+                      <button
+                        onClick={(e) => { 
+                          e.stopPropagation(); 
+                          if (!isAuthenticated || user?.id === 'local') {
+                            showToast('Please log in to like templates.', 'warning');
+                            return;
+                          }
+                          toggleLike(template.id); 
+                        }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--panel)', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '100px', color: likedTemplateIds.includes(template.id) ? '#ef4444' : 'var(--text)', cursor: 'pointer', transition: 'all 0.2s' }}
+                      >
+                        <Heart size={16} fill={likedTemplateIds.includes(template.id) ? '#ef4444' : 'none'} />
+                        <span style={{ fontSize: '13px', fontWeight: 600 }}>{template.like_count || 0}</span>
+                      </button>
+                    </div>
                   </div>
 
                   {template.description && (

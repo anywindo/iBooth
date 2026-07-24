@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/share",
+      "destination": "https://socbgejsxizzltbmiebd.supabase.co/functions/v1/share"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
