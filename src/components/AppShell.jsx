@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useStore } from '../core/useStore';
 import { Sun, Moon, RefreshCcw, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -10,16 +10,28 @@ import { isElectron } from '../core/platform.js';
 import Dialog from './Dialog.jsx';
 import { Button } from './Button.jsx';
 
+let furthestHistoryIndex = null;
+
 export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarRight, statusLabel = 'Clear', children, showBackButton = false, onBack, hideAuthButton = false, hideAppearance = false }) {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showSyncDialog, setShowSyncDialog] = useState(false);
   const menuRef = useRef(null);
 
   const theme = useStore((store) => store.theme);
   const setTheme = useStore((store) => store.setTheme);
+  const historyIndex = window.history.state?.idx ?? 0;
+
+  if (furthestHistoryIndex === null || navigationType !== 'POP') {
+    furthestHistoryIndex = historyIndex;
+  } else {
+    furthestHistoryIndex = Math.max(furthestHistoryIndex, historyIndex);
+  }
+
+  const canNavigateForward = historyIndex < furthestHistoryIndex;
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -68,8 +80,11 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
                 <ChevronLeft size={20} />
               </button>
               <button 
-                onClick={() => navigate(1)} 
-                style={{ background: 'transparent', border: 'none', padding: '4px', cursor: 'pointer', color: 'var(--text)', display: 'flex', alignItems: 'center' }}
+                type="button"
+                onClick={() => { if (canNavigateForward) navigate(1); }}
+                disabled={!canNavigateForward}
+                aria-label="Go forward"
+                style={{ background: 'transparent', border: 'none', padding: '4px', cursor: canNavigateForward ? 'pointer' : 'default', color: 'var(--text)', opacity: canNavigateForward ? 1 : 0.3, display: 'flex', alignItems: 'center' }}
               >
                 <ChevronRight size={20} />
               </button>

@@ -409,10 +409,19 @@ export default function BoothScreen({ navigate }) {
   async function finishSession() {
     const currentSession = sessionRef.current;
     if (!hasAllRequiredCaptures(currentSession, template)) return;
+    
+    const startTime = performance.now();
+    
     const canvas = document.createElement('canvas');
     canvas.width = template.width;
     canvas.height = template.height;
     await drawTemplateToCanvas(template, canvas, currentSession.captures, -1);
+    
+    const endTime = performance.now();
+    useStore.getState().logTemplateEvent(template.id, 'render', {
+      render_time_ms: Math.round(endTime - startTime),
+      photoCount: template.slots.length
+    });
     
     canvas.toBlob((blob) => {
       const sessionToStore = { ...currentSession };

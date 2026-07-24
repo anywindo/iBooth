@@ -144,6 +144,128 @@ export const useStore = create((set, get) => {
         return JSON.parse(localStorage.getItem(PRINTER_SETTINGS_KEY)) || { enabled: false, deviceName: '', copies: 1 };
       } catch { return { enabled: false, deviceName: '', copies: 1 }; }
     })(),
+    likedTemplateIds: [],
+    userRatings: {},
+
+    fetchUserRatings: async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        
+        const { data, error } = await supabase
+          .from('template_ratings')
+          .select('template_id, rating')
+          .eq('user_id', user.id);
+          
+        if (!error && data) {
+          const ratings = {};
+          data.forEach(d => ratings[d.template_id] = d.rating);
+          set({ userRatings: ratings });
+        }
+      } catch (err) {
+        console.warn('Failed to fetch user ratings:', err);
+      }
+    },
+
+    rateTemplate: async (templateId, rating) => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          get().showToast('Please log in to rate templates.', 'warning');
+          return false;
+        }
+
+        // Optimistic update
+        set(state => ({ 
+          userRatings: { ...state.userRatings, [templateId]: rating } 
+        }));
+
+        const { error } = await supabase
+          .from('template_ratings')
+          .upsert({ 
+            user_id: user.id, 
+            template_id: templateId, 
+            rating: rating,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id, template_id' });
+          
+        if (error) throw error;
+        return true;
+      } catch (err) {
+        get().fetchUserRatings(); // Revert on error
+        get().showToast('Failed to save rating.', 'error');
+        return false;
+      }
+    },
+
+    fetchUserLikes: async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        
+        const { data, error } = await supabase
+          .from('template_likes')
+          .select('template_id')
+          .eq('user_id', user.id);
+          
+        if (!error && data) {
+          set({ likedTemplateIds: data.map(d => d.template_id) });
+        }
+      } catch (err) {
+        console.warn('Failed to fetch user likes:', err);
+      }
+    },
+
+    toggleLike: async (templateId) => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          get().showToast('Please log in to like templates.', 'warning');
+          return false;
+        }
+
+        const isLiked = get().likedTemplateIds.includes(templateId);
+        
+        if (isLiked) {
+          set(state => ({ likedTemplateIds: state.likedTemplateIds.filter(id => id !== templateId) }));
+        } else {
+          set(state => ({ likedTemplateIds: [...state.likedTemplateIds, templateId] }));
+        }
+
+        if (isLiked) {
+          await supabase.from('template_likes').delete().match({ user_id: user.id, template_id: templateId });
+        } else {
+          await supabase.from('template_likes').insert({ user_id: user.id, template_id: templateId });
+        }
+        
+        return true;
+      } catch (err) {
+        get().fetchUserLikes();
+        get().showToast('Failed to update like status.', 'error');
+        return false;
+      }
+    },
+
+    logTemplateEvent: async (templateId, eventType, metadata = {}) => {
+      if (!templateId || templateId === 'default-template') return;
+      try {
+        // Only log if it's a valid UUID (i.e. cloud template)
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        if (!uuidRegex.test(templateId)) return;
+
+        const { data: { user } } = await supabase.auth.getUser();
+        
+        await supabase.from('template_events').insert({
+          template_id: templateId,
+          user_id: user?.id || null,
+          event_type: eventType,
+          metadata: metadata
+        });
+      } catch (err) {
+        // Silently swallow errors as telemetry is not critical
+        console.warn('Failed to log telemetry:', err);
+      }
+    },
 
     setTemplate: (template) => set({ template }),
     setSelectedSlotId: (id) => set({ selectedSlotId: id }),

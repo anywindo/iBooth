@@ -23,19 +23,23 @@ We do not share your personal information or photos with third parties except in
 *   With service providers and vendors who help us run our application (e.g., cloud hosting, image processing).
 *   To comply with a legal obligation, protect and defend our rights or property, or prevent fraud.
 
-## 4. Security
+## 4. Telemetry and Analytics
+
+We collect anonymized telemetry and usage data (such as the number of times a template is printed or exported, and how long it takes to generate images) to help creators understand how their templates perform and to help us improve the app's performance. This data does not include personally identifiable information or actual photos.
+
+## 5. Security
 
 We take reasonable measures to protect your information from unauthorized access, loss, misuse, or alteration. However, no method of transmission over the Internet or electronic storage is 100% secure.
 
-## 5. Your Rights
+## 6. Your Rights
 
 Depending on your location, you may have the right to request access to, deletion of, or correction of your personal data. Please contact us to exercise these rights.
 
-## 6. Changes to This Privacy Policy
+## 7. Changes to This Privacy Policy
 
 We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page and updating the "Last Updated" date.
 
-## 7. Contact Us
+## 8. Contact Us
 
 If you have any questions about this Privacy Policy, please contact us at:
 [support@arwndoprtma.space](mailto:support@arwndoprtma.space)

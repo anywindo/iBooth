@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ZoomIn, ZoomOut, RotateCcw, CloudUpload, Play } from 'lucide-react';
+import { X, ZoomIn, ZoomOut, RotateCcw, CloudUpload, Play, Star, Heart } from 'lucide-react';
 import { getLocalMediaUrl } from '../core/platform';
+import { useStore } from '../core/useStore.js';
 import { Button } from './Button.jsx';
 
 export const formatTemplateDate = (dateString) => {
@@ -30,7 +31,7 @@ export const InteractivePreview = ({ template, style }) => {
     const deltaX = e.clientX - lastMousePos.current.x;
     const deltaY = e.clientY - lastMousePos.current.y;
     lastMousePos.current = { x: e.clientX, y: e.clientY };
-    
+
     setRotation(prev => ({
       x: Math.max(-80, Math.min(80, prev.x - deltaY * 0.5)),
       y: prev.y + deltaX * 0.5
@@ -59,7 +60,7 @@ export const InteractivePreview = ({ template, style }) => {
   const aspectRatio = tWidth / tHeight;
 
   return (
-    <div 
+    <div
       style={{ perspective: 1000, backgroundColor: 'var(--panel)', backgroundImage: 'radial-gradient(var(--border) 1px, transparent 1px)', backgroundSize: '24px 24px', display: 'flex', justifyContent: 'center', alignItems: 'center', cursor: isDragging.current ? 'grabbing' : 'grab', position: 'relative', overflow: 'hidden', minHeight: '400px', touchAction: 'none', ...style }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -82,17 +83,17 @@ export const InteractivePreview = ({ template, style }) => {
         {/* Front Face */}
         <div style={{ position: 'absolute', inset: 0, transform: 'translateZ(1px)', background: '#fff', backfaceVisibility: 'hidden', overflow: 'hidden', borderRadius: '2px', boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
           {template.slots?.map(slot => (
-            <div key={slot.id} style={{ 
-              position: 'absolute', 
-              left: `${(slot.x / tWidth) * 100}%`, 
-              top: `${(slot.y / tHeight) * 100}%`, 
-              width: `${(slot.width / tWidth) * 100}%`, 
-              height: `${(slot.height / tHeight) * 100}%`, 
-              borderRadius: slot.radius ? `${(slot.radius / tWidth) * 100}%` : 0, 
+            <div key={slot.id} style={{
+              position: 'absolute',
+              left: `${(slot.x / tWidth) * 100}%`,
+              top: `${(slot.y / tHeight) * 100}%`,
+              width: `${(slot.width / tWidth) * 100}%`,
+              height: `${(slot.height / tHeight) * 100}%`,
+              borderRadius: slot.radius ? `${(slot.radius / tWidth) * 100}%` : 0,
               overflow: 'hidden',
               transform: `rotate(${slot.rotation || 0}deg)`
             }}>
-               <img src="/photo-placeholder.webp" alt="placeholder" style={{ width: '100%', height: '100%', objectFit: 'cover' }} draggable="false" />
+              <img src="/photo-placeholder.webp" alt="placeholder" style={{ width: '100%', height: '100%', objectFit: 'cover' }} draggable="false" />
             </div>
           ))}
           {(template.frameImage || template.frame_image_url) && (
@@ -124,7 +125,7 @@ export const InteractivePreview = ({ template, style }) => {
             zIndex: 15
           }} />
         </div>
-        
+
         {/* Back Face */}
         <div style={{ position: 'absolute', inset: 0, transform: 'rotateY(180deg) translateZ(1px)', background: '#f8fafc', borderRadius: '2px', overflow: 'hidden' }}>
           <svg width="100%" height="100%">
@@ -137,24 +138,24 @@ export const InteractivePreview = ({ template, style }) => {
             <rect x="0" y="0" width="100%" height="100%" fill="url(#ibooth-pattern)" />
           </svg>
         </div>
-        
+
         {/* Edge Left */}
         <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '2px', transform: 'rotateY(-90deg) translateZ(1px) translateX(-1px)', background: '#cbd5e1' }}></div>
-        
+
         {/* Edge Right */}
         <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '2px', transform: 'rotateY(90deg) translateZ(1px) translateX(1px)', background: '#94a3b8' }}></div>
-        
+
         {/* Edge Top */}
         <div style={{ position: 'absolute', left: 0, top: 0, right: 0, height: '2px', transform: 'rotateX(90deg) translateZ(1px) translateY(-1px)', background: '#e2e8f0' }}></div>
-        
+
         {/* Edge Bottom */}
         <div style={{ position: 'absolute', left: 0, bottom: 0, right: 0, height: '2px', transform: 'rotateX(-90deg) translateZ(1px) translateY(1px)', background: '#64748b' }}></div>
       </motion.div>
 
       {/* Toolbar Overlay */}
-      <div 
-        onPointerDown={(e) => e.stopPropagation()} 
-        onWheel={(e) => e.stopPropagation()} 
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onWheel={(e) => e.stopPropagation()}
         style={{ position: 'absolute', bottom: '16px', display: 'flex', gap: '8px', background: 'var(--bg)', padding: '6px', borderRadius: '8px', border: '1px solid var(--border)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 10 }}
       >
         <button onClick={handleZoomIn} style={{ background: 'transparent', border: 'none', color: 'var(--text)', cursor: 'pointer', padding: '6px', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Zoom In">
@@ -173,6 +174,26 @@ export const InteractivePreview = ({ template, style }) => {
 };
 
 export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onStart, onEdit, onUpload }) => {
+  const [hoveredStar, setHoveredStar] = useState(0);
+  const userRatings = useStore(state => state.userRatings);
+  const rateTemplate = useStore(state => state.rateTemplate);
+  const likedTemplateIds = useStore(state => state.likedTemplateIds);
+  const toggleLike = useStore(state => state.toggleLike);
+
+  const currentRating = template ? (userRatings[template.id] || 0) : 0;
+
+  const showToast = useStore(state => state.showToast);
+
+  const handleRate = async (rating) => {
+    if (!isAuthenticated || user?.id === 'local') {
+      showToast('Please log in to rate templates.', 'warning');
+      return;
+    }
+    await rateTemplate(template.id, rating);
+    // Optionally trigger a re-fetch of templates here to get the new average, 
+    // but the local optimistic update handles the user's rating for now.
+  };
+
   return (
     <AnimatePresence>
       {template && (
@@ -189,8 +210,8 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            style={{ 
-              position: 'relative', width: '1000px', maxWidth: '100vw', background: 'var(--bg)', 
+            style={{
+              position: 'relative', width: '1000px', maxWidth: '100vw', background: 'var(--bg)',
               borderLeft: '1px solid var(--border)', boxShadow: '-8px 0 32px rgba(0,0,0,0.2)',
               display: 'flex', flexDirection: 'row', padding: '24px', gap: '24px'
             }}
@@ -207,12 +228,28 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
                 <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: 'var(--text-h)' }}>Template Details</h2>
                 <Button variant="ghost" onClick={onClose} style={{ padding: '8px' }}><X size={20} /></Button>
               </div>
-              
+
               {/* Body */}
               <div style={{ flex: 1, overflowY: 'auto', padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
                 <div>
-                  <h3 style={{ margin: '0 0 8px 0', fontSize: '24px', color: 'var(--text-h)' }}>{template.name}</h3>
-                  
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <h3 style={{ margin: '0 0 8px 0', fontSize: '24px', color: 'var(--text-h)' }}>{template.name}</h3>
+                    <button
+                      onClick={(e) => { 
+                        e.stopPropagation(); 
+                        if (!isAuthenticated || user?.id === 'local') {
+                          showToast('Please log in to like templates.', 'warning');
+                          return;
+                        }
+                        toggleLike(template.id); 
+                      }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--panel)', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '100px', color: likedTemplateIds.includes(template.id) ? '#ef4444' : 'var(--text)', cursor: 'pointer', transition: 'all 0.2s' }}
+                    >
+                      <Heart size={16} fill={likedTemplateIds.includes(template.id) ? '#ef4444' : 'none'} />
+                      <span style={{ fontSize: '13px', fontWeight: 600 }}>{template.like_count || 0}</span>
+                    </button>
+                  </div>
+
                   {template.description && (
                     <p style={{ margin: '0 0 16px 0', fontSize: '14px', color: 'var(--text)', lineHeight: '1.5' }}>
                       {template.description}
@@ -237,15 +274,51 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
                       </span>
                     )}
                   </div>
-                  
+
+                  {/* Rating Component */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', padding: '16px', background: 'var(--panel)', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-h)' }}>
+                        Rating 
+                        {template.average_rating > 0 && (
+                          <span style={{ fontWeight: 400, color: 'var(--text)', fontSize: '12px', marginLeft: '6px' }}>
+                            {Number(template.average_rating).toFixed(1)} ({template.rating_count})
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '4px' }} onMouseLeave={() => setHoveredStar(0)}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          onMouseEnter={() => setHoveredStar(star)}
+                          onClick={() => handleRate(star)}
+                          style={{
+                            background: 'transparent',
+                            border: 'none',
+                            padding: '4px',
+                            cursor: 'pointer',
+                            opacity: isAuthenticated ? 1 : 0.5,
+                            color: (hoveredStar ? star <= hoveredStar : star <= currentRating) ? '#eab308' : 'var(--border)',
+                            transition: 'color 0.1s ease, transform 0.1s ease'
+                          }}
+                          onMouseDown={(e) => isAuthenticated && (e.currentTarget.style.transform = 'scale(0.8)')}
+                          onMouseUp={(e) => isAuthenticated && (e.currentTarget.style.transform = 'scale(1)')}
+                        >
+                          <Star size={24} fill={(hoveredStar ? star <= hoveredStar : star <= currentRating) ? '#eab308' : 'none'} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '14px', color: 'var(--text)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ fontWeight: 600 }}>Creator</span>
                       <span>
-                        {template.creator_name || 
-                         (template.owner_id === user?.id || template.owner_id === 'local-user' 
-                           ? (user?.name || localStorage.getItem('lastKnownName') || 'Guest') 
-                           : (template.profiles?.display_name || 'Community'))}
+                        {template.creator_name ||
+                          (template.owner_id === user?.id || template.owner_id === 'local-user'
+                            ? (user?.name || localStorage.getItem('lastKnownName') || 'Guest')
+                            : (template.profiles?.display_name || 'Community'))}
                       </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>

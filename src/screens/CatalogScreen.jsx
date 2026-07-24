@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info } from 'lucide-react';
+import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info, Heart, Star } from 'lucide-react';
 import { getLocalMediaUrl } from '../core/platform';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { useStore, normalizeTemplate } from '../core/useStore.js';
@@ -133,6 +133,10 @@ export default function CatalogScreen({ navigate }) {
   const fetchTemplatesMethod = useStore((store) => store.fetchTemplates);
   const fetchCloudTemplates = useStore((store) => store.fetchCloudTemplates);
   const uploadTemplateToCloud = useStore((store) => store.uploadTemplateToCloud);
+  const fetchUserLikes = useStore((store) => store.fetchUserLikes);
+  const fetchUserRatings = useStore((store) => store.fetchUserRatings);
+  const likedTemplateIds = useStore((store) => store.likedTemplateIds);
+  const toggleLike = useStore((store) => store.toggleLike);
 
   const [helpMenuOpen, setHelpMenuOpen] = useState(false);
   const [showAboutModal, setShowAboutModal] = useState(false);
@@ -206,6 +210,10 @@ export default function CatalogScreen({ navigate }) {
 
         if (!res.success) throw new Error(res.error);
         setTemplates(res.data);
+        if (isAuthenticated) {
+          fetchUserLikes();
+          fetchUserRatings();
+        }
       } catch (err) {
         setError(err.message);
       } finally {
@@ -213,7 +221,7 @@ export default function CatalogScreen({ navigate }) {
       }
     }
     loadData();
-  }, [user, fetchTemplatesMethod, fetchCloudTemplates, activeTab, isOnline]);
+  }, [user, isAuthenticated, fetchTemplatesMethod, fetchCloudTemplates, activeTab, isOnline, fetchUserLikes, fetchUserRatings]);
 
   const processedTemplates = useMemo(() => {
     return templates.map(t => {
@@ -298,6 +306,9 @@ export default function CatalogScreen({ navigate }) {
         if (sortOrder === 'oldest') return new Date(a.created_at) - new Date(b.created_at);
         if (sortOrder === 'a-z') return (a.name || '').localeCompare(b.name || '');
         if (sortOrder === 'z-a') return (b.name || '').localeCompare(a.name || '');
+        if (sortOrder === 'popular') return (b.like_count || 0) - (a.like_count || 0);
+        if (sortOrder === 'top_rated') return (b.average_rating || 0) - (a.average_rating || 0);
+        
         return 0;
       });
   }, [processedTemplates, searchQuery, activeTab, filterFormat, filterSlots, sortOrder, user]);
@@ -426,9 +437,11 @@ export default function CatalogScreen({ navigate }) {
               Sort By
               <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}>
                 <option value="newest">Newest First</option>
+                <option value="popular">Most Popular</option>
+                <option value="top_rated">Top Rated</option>
                 <option value="oldest">Oldest First</option>
-                <option value="a-z">A - Z</option>
-                <option value="z-a">Z - A</option>
+                <option value="a-z">Name (A-Z)</option>
+                <option value="z-a">Name (Z-A)</option>
               </select>
             </label>
 
@@ -696,7 +709,50 @@ export default function CatalogScreen({ navigate }) {
                           <div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
                               <h3 style={{ margin: 0 }}>{template.name}</h3>
-                              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center' }}>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (!isAuthenticated || user?.id === 'local') {
+                                      toggleLike(template.id);
+                                      return;
+                                    }
+                                    toggleLike(template.id);
+                                    setTemplates(current => current.map(t => {
+                                      if (t.id === template.id) {
+                                        const isCurrentlyLiked = likedTemplateIds.includes(template.id);
+                                        return { ...t, like_count: (t.like_count || 0) + (isCurrentlyLiked ? -1 : 1) };
+                                      }
+                                      return t;
+                                    }));
+                                  }}
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    background: 'transparent',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    padding: '2px 4px',
+                                    color: likedTemplateIds.includes(template.id) ? '#ef4444' : 'var(--text)',
+                                    transition: 'color 0.2s ease, transform 0.1s ease',
+                                    transform: 'scale(1)',
+                                  }}
+                                  onMouseDown={(e) => e.currentTarget.style.transform = 'scale(0.9)'}
+                                  onMouseUp={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                                  onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                                >
+                                  <Heart size={14} fill={likedTemplateIds.includes(template.id) ? '#ef4444' : 'none'} />
+                                  <span style={{ fontSize: '11px', fontWeight: 600 }}>{template.like_count || 0}</span>
+                                </button>
+                                
+                                {template.average_rating > 0 && (
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '2px 4px', color: '#eab308' }}>
+                                    <Star size={14} fill="#eab308" />
+                                    <span style={{ fontSize: '11px', fontWeight: 600 }}>{Number(template.average_rating).toFixed(1)}</span>
+                                  </div>
+                                )}
+
                                 <span className="catalog-badge" style={{ fontSize: '10px', padding: '2px 6px', background: 'var(--accent-bg)', color: 'var(--accent)', border: '1px solid var(--accent)', borderRadius: '4px', fontWeight: 700 }}>
                                   {template.details.format}
                                 </span>

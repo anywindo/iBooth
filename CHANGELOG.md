@@ -5,6 +5,9 @@
 - When printing a 2×6 photo strip with bleed enabled (where the print option automatically places two strips on a single page), the bleed is currently applied to each individual strip. Instead, the bleed should be applied around the outer edges of the entire page layout, wrapping both strips as a single print composition.
 
 ### Changelogs
+- Added a 5-star rating system, allowing community members to rate public templates and see average scores.
+- Introduced a Community Likes feature, letting users favorite templates with real-time UI updates.
+- Added advanced sorting options to the Template Catalog, including "Most Popular", "Top Rated", and "Newest".
 - Improved the UX/UI.
 - Enhanced our photo strip editor and made significant improvements to its stability and functionality.
 - Security is key! New user sign-ups now require email confirmation to verify identity before logging in.
@@ -33,6 +36,7 @@
 - Fixed a critical Electron crash related to Cloudflare Turnstile verification.
 - Completely overhauled Electron's backend security by enforcing strict sandbox policies and dropping previous insecure renderer workarounds.
 - Introduced a built-in local HTTP server proxy in Electron to seamlessly handle custom local frames with complete offline capabilities.
+- Fixed the Electron forward navigation button so it remains disabled and greyed out until navigating backward creates a valid forward history entry.
 
 
 ## [0.0.1-alpha] - 2026-07-15 - Initial Project Release

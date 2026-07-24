@@ -23,6 +23,7 @@ export default function PreviewScreen({ navigate }) {
   const paneRef = useRef(null);
   const canvasRef = useRef(null);
   const template = useStore((store) => store.template);
+  const logTemplateEvent = useStore((store) => store.logTemplateEvent);
   const setBooth = useStore((store) => store.setBooth);
   const previewZoom = useStore((store) => store.previewZoom);
   const setPreviewZoom = useStore((store) => store.setPreviewZoom);
@@ -140,6 +141,8 @@ export default function PreviewScreen({ navigate }) {
       ctx.fillRect(0, bleedPixels, bleedPixels, exportHeight - 2 * bleedPixels);
       ctx.fillRect(exportWidth - bleedPixels, bleedPixels, bleedPixels, exportHeight - 2 * bleedPixels);
     }
+    
+    logTemplateEvent(template.id, 'export', { format, resolution: ppi, colorMode });
 
     const img = new Image();
     img.onload = async () => {
@@ -242,6 +245,12 @@ export default function PreviewScreen({ navigate }) {
       dCtx.drawImage(printCanvas, printCanvas.width, 0);
       finalCanvas = doubleCanvas;
     }
+    
+    const ps = useStore.getState().printerSettings;
+    logTemplateEvent(template.id, 'print', { 
+      copies: ps.enabled ? (ps.copies || 1) : 1, 
+      colorMode 
+    });
 
     if (isElectron()) {
       const ps = useStore.getState().printerSettings;
