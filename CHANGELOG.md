@@ -1,4 +1,4 @@
-## [0.0.1-stable] - 2026-07-25 - Template Creation Wizard & Stability Improvements
+## [0.0.1-stable] - 2026-07-XX - Template Creation Wizard & Stability Improvements
 
 ### Known Bugs
 - See REFBUG1.
