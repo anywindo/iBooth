@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info, Heart, Star } from 'lucide-react';
+import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info, Heart, Star, Share2 } from 'lucide-react';
 import { getLocalMediaUrl } from '../core/platform';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { useStore, normalizeTemplate } from '../core/useStore.js';
@@ -782,7 +782,23 @@ export default function CatalogScreen({ navigate }) {
                             {(isAuthenticated && (user?.role === 'super_admin' || user?.id === template.owner_id || template.owner_id === 'local')) && (
                               <Button onClick={(e) => { e.stopPropagation(); loadTemplateToEditor(template); }}>Edit</Button>
                             )}
-                            <Button variant="primary" onClick={(e) => { e.stopPropagation(); startBoothSession(template); }}>Start</Button>
+                            <Button variant="primary" style={{ flex: 1 }} onClick={(e) => { e.stopPropagation(); startBoothSession(template); }}>Start</Button>
+                            <Button
+                              title="Share template"
+                              aria-label={`Share ${template.name}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const isElectronEnv = window && window.process && window.process.type;
+                                const baseUrl = isElectronEnv ? 'https://ibooth.arwndoprtma.space' : window.location.origin;
+                                const shareUrl = `${baseUrl}/share?t=${template.id}`;
+                                navigator.clipboard.writeText(shareUrl)
+                                  .then(() => showToast('Share link copied to clipboard!', 'success'))
+                                  .catch(() => showToast('Failed to copy link', 'error'));
+                              }}
+                              style={{ flex: 'none', padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                            >
+                              <Share2 size={15} />
+                            </Button>
                             {(isAuthenticated && (user?.role === 'super_admin' || user?.id === template.owner_id || template.owner_id === 'local')) && (
                               <Button
                                 className="catalog-delete-button"
