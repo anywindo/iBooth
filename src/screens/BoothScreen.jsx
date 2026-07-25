@@ -110,7 +110,13 @@ export default function BoothScreen({ navigate }) {
   const setCameraStream = useStore((store) => store.setCameraStream);
   const booth = useStore((store) => store.booth);
   const setBooth = useStore((store) => store.setBooth);
+  const incrementUsage = useStore((store) => store.incrementUsage);
   const stopCameraStream = useStore((store) => store.stopCameraStream);
+
+  useEffect(() => {
+    if (template?.id) incrementUsage(template.id);
+  }, [template?.id, incrementUsage]);
+
   const [countdown, setCountdown] = useState(null);
   const [flash, setFlash] = useState(false);
   const [previewScale, setPreviewScale] = useState(1);

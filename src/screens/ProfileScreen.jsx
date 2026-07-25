@@ -13,6 +13,9 @@ import { TemplateDrawer } from '../components/TemplateDrawer';
 import { Button } from '../components/Button';
 import Dialog from '../components/Dialog';
 import { TemplateCreationWizard } from '../components/TemplateCreationWizard.jsx';
+import DashboardKPIs from '../components/dashboard/DashboardKPIs.jsx';
+import DashboardChart from '../components/dashboard/DashboardChart.jsx';
+import DashboardTemplates from '../components/dashboard/DashboardTemplates.jsx';
 
 function CollapsibleSection({ title, note, noteClassName = "section-note", headingClassName = "section-heading", children, defaultCollapsed = false }) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
@@ -93,13 +96,17 @@ export default function ProfileScreen({ navigate }) {
 
   useEffect(() => {
     if (isElectron() && window.electronAPI?.print?.getPrinters) {
-      window.electronAPI.print.getPrinters().then(setAvailablePrinters).catch(() => {});
+      window.electronAPI.print.getPrinters().then(setAvailablePrinters).catch(() => { });
     }
   }, []);
 
   // User Strips state
   const [userStrips, setUserStrips] = useState([]);
+  const [creatorAnalytics, setCreatorAnalytics] = useState(null);
   const [isLoadingStrips, setIsLoadingStrips] = useState(true);
+
+  // Dashboard table sorting state
+  const [dashboardSortField, setDashboardSortField] = useState('usage_count'); // 'usage_count' or 'likes_count'  
 
   // Table filters & pagination state
   const [searchQuery, setSearchQuery] = useState('');
@@ -112,6 +119,7 @@ export default function ProfileScreen({ navigate }) {
   const [stripToDelete, setStripToDelete] = useState(null);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const resetTemplate = useStore((store) => store.resetTemplate);
+  const fetchCreatorAnalytics = useStore((store) => store.fetchCreatorAnalytics);
 
   const handleOpenAdvanced = (initialTemplate) => {
     if (initialTemplate) {
@@ -172,13 +180,18 @@ export default function ProfileScreen({ navigate }) {
       setName(user.name || '');
       setEmail(user.email || '');
 
-      // Fetch user's strips
+      // Fetch user's strips and analytics
       const fetchStrips = async () => {
         setIsLoadingStrips(true);
         try {
+          // Keep old fetch for the 'strips' tab, but also fetch new analytics
           const response = await fetchTemplatesMethod(user.id);
           if (response.success) {
             setUserStrips(response.data);
+          }
+          const analytics = await fetchCreatorAnalytics(user.id);
+          if (analytics) {
+            setCreatorAnalytics(analytics);
           }
         } catch (error) {
           console.error("Failed to fetch strips", error);
@@ -189,7 +202,7 @@ export default function ProfileScreen({ navigate }) {
 
       fetchStrips();
     }
-  }, [user, fetchTemplatesMethod]);
+  }, [user, fetchTemplatesMethod, fetchCreatorAnalytics]);
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
@@ -236,8 +249,14 @@ export default function ProfileScreen({ navigate }) {
     }
   };
 
-  const processedStripsForStats = useMemo(() => {
-    return userStrips.map((strip) => {
+  const totalStrips = creatorAnalytics?.totalTemplates || 0;
+  const totalUses = creatorAnalytics?.totalUses || 0;
+  const totalLikes = creatorAnalytics?.totalLikes || 0;
+  const dashboardTimeline = creatorAnalytics?.timeline || [];
+
+  const dashboardTemplates = useMemo(() => {
+    const templates = creatorAnalytics?.templates || [];
+    return templates.map((strip) => {
       const norm = normalizeTemplate(strip);
       let format = 'Grid';
       if (norm?.type) {
@@ -254,44 +273,12 @@ export default function ProfileScreen({ navigate }) {
         processedSlotsCount: norm?.slots?.length || 0,
       };
     });
-  }, [userStrips]);
+  }, [creatorAnalytics?.templates]);
 
-  const totalStrips = processedStripsForStats.length;
-  const totalPhotos = processedStripsForStats.reduce((sum, strip) => sum + strip.processedSlotsCount, 0);
 
-  const popularFormat = useMemo(() => {
-    if (processedStripsForStats.length === 0) return 'N/A';
-    const counts = processedStripsForStats.reduce((acc, strip) => {
-      acc[strip.processedFormat] = (acc[strip.processedFormat] || 0) + 1;
-      return acc;
-    }, {});
-    return Object.keys(counts).reduce((a, b) => counts[a] > counts[b] ? a : b);
-  }, [processedStripsForStats]);
-
-  const chartData = useMemo(() => {
-    const sortedStrips = [...processedStripsForStats].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-    const grouped = sortedStrips.reduce((acc, strip) => {
-      if (!strip.created_at) return acc;
-      const date = new Date(strip.created_at);
-      const dayStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-      const lastItem = acc[acc.length - 1];
-      if (lastItem && lastItem.name === dayStr) {
-        lastItem.Strips += 1;
-      } else {
-        acc.push({ name: dayStr, Strips: 1 });
-      }
-      return acc;
-    }, []);
-    return grouped;
-  }, [processedStripsForStats]);
-
-  const recentStrips = useMemo(() => {
-    return [...processedStripsForStats]
-      .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
-      .slice(0, 5);
-  }, [processedStripsForStats]);
 
   const renderContent = () => {
+
     if (activeTab === 'profile') {
       return (
         <motion.div
@@ -299,13 +286,12 @@ export default function ProfileScreen({ navigate }) {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
-          className="profile-page"
+          style={{ width: '100%', display: 'flex', flexDirection: 'column' }}
         >
           {/* Hero Section */}
           <div style={{
             marginBottom: '48px',
-            borderRadius: '16px',
-            border: '1px solid var(--border)',
+            borderBottom: '1px solid var(--border)',
             height: '220px',
             backgroundImage: 'url(/mainsite_bg.jpg)',
             backgroundSize: 'cover',
@@ -315,130 +301,54 @@ export default function ProfileScreen({ navigate }) {
             justifyContent: 'flex-end',
             padding: '32px',
             position: 'relative',
-            overflow: 'hidden'
+            overflow: 'hidden',
+            marginTop: '-32px',
+            marginLeft: '-32px',
+            marginRight: '-32px'
           }}>
-            <div style={{ position: 'relative', zIndex: 1 }}>
+            <div style={{ position: 'relative', zIndex: 1, width: '100%' }}>
               <h1 style={{ fontSize: '32px', fontWeight: '800', margin: '0 0 6px', color: 'white', textShadow: '0 2px 8px rgba(0,0,0,0.5)' }}>
-                {user?.name || 'My Account'}
+                Creator Dashboard
               </h1>
               <p style={{ margin: 0, fontSize: '16px', color: 'rgba(255,255,255,0.85)', fontWeight: '500', textShadow: '0 1px 4px rgba(0,0,0,0.5)' }}>
-                {user?.email || 'No email provided'}
+                Analytics and engagement for {user?.name || 'your account'}
               </p>
             </div>
           </div>
 
-          {/* Dashboard Section */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-            <div className="profile-settings-card" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--muted)' }}>
-                <Layout size={18} />
-                <span style={{ fontSize: '14px', fontWeight: '600', textTransform: 'uppercase' }}>Total Strips</span>
-              </div>
-              <div style={{ fontSize: '32px', fontWeight: '800', color: 'var(--ink)' }}>{totalStrips}</div>
-            </div>
-            <div className="profile-settings-card" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--muted)' }}>
-                <Camera size={18} />
-                <span style={{ fontSize: '14px', fontWeight: '600', textTransform: 'uppercase' }}>Photos Taken</span>
-              </div>
-              <div style={{ fontSize: '32px', fontWeight: '800', color: 'var(--ink)' }}>{totalPhotos}</div>
-            </div>
-            <div className="profile-settings-card" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--muted)' }}>
-                <ImageIcon size={18} />
-                <span style={{ fontSize: '14px', fontWeight: '600', textTransform: 'uppercase' }}>Favorite Format</span>
-              </div>
-              <div style={{ fontSize: '28px', fontWeight: '800', color: 'var(--ink)', lineHeight: '1.2' }}>{popularFormat}</div>
-            </div>
-          </div>
+          <div style={{ width: '100%' }}>
 
-          <div className="profile-settings-card" style={{ marginBottom: '48px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--ink)', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <BarChart2 size={18} style={{ color: 'var(--accent)' }} /> Timeline
-            </h3>
-            {chartData.length > 0 ? (
-              <div style={{ width: '100%', height: 250 }}>
-                <ResponsiveContainer>
-                  <AreaChart data={chartData} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="colorStrips" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="var(--accent)" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--line)" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--muted)' }} dy={10} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: 'var(--muted)' }} />
-                    <Tooltip
-                      contentStyle={{ background: 'var(--panel)', border: '1px solid var(--border)', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                      itemStyle={{ color: 'var(--ink)', fontWeight: 600 }}
-                      labelStyle={{ color: 'var(--muted)', marginBottom: '4px' }}
-                    />
-                    <Area type="monotone" dataKey="Strips" stroke="var(--accent)" strokeWidth={3} fillOpacity={1} fill="url(#colorStrips)" />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div style={{ height: 250, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)' }}>
-                No activity data to display yet.
-              </div>
-            )}
-          </div>
+            {/* Dashboard Bento Section */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 2fr',
+              gap: '16px',
+              marginBottom: '48px'
+            }}>
+              {/* Left Column: KPIs */}
+              <DashboardKPIs 
+                totalStrips={totalStrips}
+                totalLikes={totalLikes}
+                totalUses={totalUses}
+              />
 
-          <div className="profile-settings-card" style={{ marginBottom: '48px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--ink)', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <ImageIcon size={18} style={{ color: 'var(--accent)' }} /> Top 5 Recent Strips
-              </span>
-              <Button variant="ghost" onClick={() => setActiveTab('strips')} style={{ fontSize: '12px', padding: '4px 8px' }}>View All</Button>
-            </h3>
+              {/* Right Column: Chart */}
+              <DashboardChart timeline={dashboardTimeline} />
+            </div>
 
-            {recentStrips.length > 0 ? (
-              <div style={{ display: 'flex', gap: '16px', overflowX: 'auto', paddingBottom: '12px' }}>
-                {recentStrips.map(strip => (
-                  <div
-                    key={strip.id}
-                    onClick={() => setSelectedStrip(strip)}
-                    style={{
-                      minWidth: '160px',
-                      background: 'var(--bg)',
-                      borderRadius: '8px',
-                      border: '1px solid var(--line)',
-                      overflow: 'hidden',
-                      cursor: 'pointer',
-                      transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                      flex: '0 0 auto'
-                    }}
-                    onMouseOver={(e) => {
-                      e.currentTarget.style.transform = 'translateY(-2px)';
-                      e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
-                    }}
-                    onMouseOut={(e) => {
-                      e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.boxShadow = 'none';
-                    }}
-                  >
-                    <div style={{ width: '100%', height: '180px', background: 'var(--panel)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <TemplateThumbnail template={strip} />
-                    </div>
-                    <div style={{ padding: '10px 12px', background: 'var(--bg)', borderTop: '1px solid var(--line)' }}>
-                      <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{strip.name}</div>
-                      <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px' }}>{new Date(strip.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div style={{ padding: '24px', textAlign: 'center', color: 'var(--muted)', background: 'var(--bg)', borderRadius: '8px', border: '1px solid var(--line)' }}>
-                No strips created yet.
-              </div>
-            )}
+            <DashboardTemplates 
+              templates={dashboardTemplates}
+              sortField={dashboardSortField}
+              onSortChange={setDashboardSortField}
+              onSelectTemplate={setSelectedStrip}
+            />
           </div>
         </motion.div>
       );
     }
 
     if (activeTab === 'strips') {
+
       const processedStrips = userStrips.map((strip) => {
         const norm = normalizeTemplate(strip);
         let format = 'Grid';
@@ -487,7 +397,7 @@ export default function ProfileScreen({ navigate }) {
           className="profile-page"
         >
           {/* Your Strips Area */}
-          <div style={{ padding: '0 16px' }}>
+          <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                 <h2 style={{ fontSize: '20px', fontWeight: '700', margin: 0, color: 'var(--ink)' }}>
@@ -908,9 +818,9 @@ export default function ProfileScreen({ navigate }) {
                 }}
               >
                 <strong style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <User size={16} /> Profile
+                  <User size={16} /> Creator's Dashboard
                 </strong>
-                <br />View your info.
+                <br />View your analytics & insights.
               </div>
               <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
               <div
@@ -962,7 +872,7 @@ export default function ProfileScreen({ navigate }) {
           </CollapsibleSection>
         </aside>
 
-        <section className="workspace catalog-workspace" style={{ padding: '2rem', overflowY: 'auto', flex: 1, position: 'relative' }}>
+        <section className="workspace catalog-workspace" style={{ padding: '32px', overflowY: 'auto', flex: 1, position: 'relative' }}>
           <AnimatePresence mode="wait">
             {renderContent()}
           </AnimatePresence>

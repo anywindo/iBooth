@@ -267,6 +267,116 @@ export const useStore = create((set, get) => {
       }
     },
 
+    incrementUsage: async (templateId) => {
+      if (!templateId || templateId === 'default-template') return;
+      try {
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        if (!uuidRegex.test(templateId)) return;
+        await supabase.rpc('increment_template_usage', { t_id: templateId });
+      } catch (err) {
+        console.warn('Failed to increment usage:', err);
+      }
+    },
+
+    fetchCreatorAnalytics: async (userId) => {
+      if (!userId) return null;
+      try {
+        // Fetch all templates owned by the user
+        const { data: templates, error: templatesErr } = await supabase
+          .from('templates')
+          .select('id, name, width, height, slots, usage_count, created_at, frame_image_url, like_count, average_rating, rating_count')
+          .eq('owner_id', userId);
+          
+        if (templatesErr) throw templatesErr;
+
+        if (!templates || templates.length === 0) {
+          return { templates: [], timeline: [], totalTemplates: 0, totalUses: 0, totalLikes: 0 };
+        }
+
+        // Calculate total uses
+        const totalUses = templates.reduce((sum, t) => sum + (t.usage_count || 0), 0);
+        
+        // Fetch total likes
+        const templateIds = templates.map(t => t.id);
+        const { data: likes, error: likesErr } = await supabase
+          .from('template_likes')
+          .select('template_id'); // We could filter by template_id in (templateIds), but let's just fetch and filter locally if not supported.
+          
+        let likesMap = {};
+        let totalLikes = 0;
+        if (!likesErr && likes) {
+          const userTemplateLikes = likes.filter(l => templateIds.includes(l.template_id));
+          totalLikes = userTemplateLikes.length;
+          userTemplateLikes.forEach(l => {
+            likesMap[l.template_id] = (likesMap[l.template_id] || 0) + 1;
+          });
+        }
+
+        // Enhance templates with format and likes
+        const enhancedTemplates = templates.map(t => {
+          let format = 'Grid';
+          if (t.type) {
+            format = t.type.charAt(0).toUpperCase() + t.type.slice(1);
+          } else if (t.width && t.height) {
+            const ratio = t.width / t.height;
+            if (ratio < 0.5) format = 'Strip';
+            else if (ratio > 1.2) format = 'Landscape';
+            else format = 'Grid';
+          }
+          return {
+            ...t,
+            processedFormat: format,
+            likes_count: t.like_count !== undefined ? t.like_count : (likesMap[t.id] || 0),
+            average_rating: t.average_rating || 0,
+            rating_count: t.rating_count || 0
+          };
+        });
+
+        // Fetch last 30 days of sessions for timeline
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        
+        const { data: sessions, error: sessionsErr } = await supabase
+          .from('template_sessions')
+          .select('created_at')
+          .in('template_id', templateIds)
+          .gte('created_at', thirtyDaysAgo.toISOString());
+
+        let timeline = [];
+        if (!sessionsErr && sessions) {
+          // Group by day
+          const grouped = sessions.reduce((acc, session) => {
+            const date = new Date(session.created_at);
+            const dayStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            acc[dayStr] = (acc[dayStr] || 0) + 1;
+            return acc;
+          }, {});
+
+          // Fill last 30 days
+          for (let i = 29; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const dayStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            timeline.push({
+              name: dayStr,
+              Uses: grouped[dayStr] || 0
+            });
+          }
+        }
+
+        return {
+          templates: enhancedTemplates,
+          timeline,
+          totalTemplates: templates.length,
+          totalUses,
+          totalLikes
+        };
+      } catch (err) {
+        console.warn('Failed to fetch creator analytics:', err);
+        return null;
+      }
+    },
+
     setTemplate: (template) => set({ template }),
     setSelectedSlotId: (id) => set({ selectedSlotId: id }),
     setZoom: (zoom) => set({ zoom }),
