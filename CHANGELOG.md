@@ -1,4 +1,9 @@
-## [0.0.1-beta] - 2026-07-N/A - Cloud Integration, UI Polish & Fixes
+## [0.0.1-stable] - 2026-07-25 - Template Creation Wizard & Stability Improvements
+
+### Changelogs
+- Introduced a new Template Creation Wizard offering a simplified, AI-powered flow for auto-detecting photo slots in uploaded frames and seamlessly passing configuration to the Advanced Editor.
+
+## [0.0.1-beta] - 2026-07-25 - Cloud Integration, UI Polish & Fixes
 
 ### Known Bugs
 - When printing 4x6 copies on the desktop versions, it only prints 1 page instead of N pages.
@@ -8,7 +13,6 @@
 - Added a 5-star rating system, allowing community members to rate public templates and see average scores.
 - Introduced a Community Likes feature, letting users favorite templates with real-time UI updates.
 - Added advanced sorting options to the Template Catalog, including "Most Popular", "Top Rated", and "Newest".
-- Introduced a new Template Creation Wizard offering a simplified, AI-powered flow for auto-detecting photo slots in uploaded frames and seamlessly passing configuration to the Advanced Editor.
 - Improved the UX/UI.
 - Enhanced our photo strip editor and made significant improvements to its stability and functionality.
 - Security is key! New user sign-ups now require email confirmation to verify identity before logging in.
