@@ -18,6 +18,7 @@ import { InfiniteSlider } from '../../components/motion-primitives/infinite-slid
 import { CreditsSandbox } from '../components/CreditsSandbox.jsx';
 import { InteractiveDots } from '../components/InteractiveDots.jsx';
 import { TemplateCreationWizard } from '../components/TemplateCreationWizard.jsx';
+import { CollapsibleSection } from '../components/ui/CollapsibleSection.jsx';
 
 
 export function InfiniteSliderVertical() {
@@ -95,46 +96,6 @@ export function InfiniteSliderVertical() {
           style={imgStyle}
         />
       </InfiniteSlider>
-    </div>
-  );
-}
-
-function CollapsibleSection({ title, children, defaultCollapsed = false }) {
-  const [collapsed, setCollapsed] = useState(defaultCollapsed);
-
-  useEffect(() => {
-    setCollapsed(defaultCollapsed);
-  }, [defaultCollapsed]);
-
-  return (
-    <div style={{ marginBottom: '1rem', background: 'var(--code-bg)', borderRadius: '8px', border: '1px solid var(--border)', overflow: 'hidden' }}>
-      <div
-        onClick={() => setCollapsed(!collapsed)}
-        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', userSelect: 'none', padding: '1rem 1.5rem', background: 'rgba(255,255,255,0.02)' }}
-      >
-        <span style={{
-          marginRight: '12px',
-          transform: collapsed ? 'rotate(-90deg)' : 'rotate(0deg)',
-          transition: 'transform 0.15s ease',
-          display: 'inline-block',
-          fontSize: '0.8rem',
-          color: 'var(--text)'
-        }}>
-          ▼
-        </span>
-        <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text-h)' }}>{title}</h3>
-      </div>
-      <div style={{
-        display: 'grid',
-        gridTemplateRows: collapsed ? '0fr' : '1fr',
-        transition: 'grid-template-rows 0.3s ease-in-out',
-      }}>
-        <div style={{ overflow: 'hidden' }}>
-          <div style={{ padding: '0 1.5rem 1.5rem 1.5rem' }}>
-            {children}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -449,11 +410,11 @@ export default function LandingScreen() {
             <span className="landing-title-accent hero-word hero-word-proof hover-capture" onMouseEnter={playShutterHover}>Keep the proof.</span>
           </h1>
           <p>
-            A playful photo booth studio for people who want their memories to look as good as they felt.
+            A playful, free photo booth app for people who want their memories to look as good as they felt.
           </p>
           <div className="landing-actions">
             <Button variant="primary" onClick={() => navigate('/catalog')}>Start a booth <ArrowUpRight size={18} /></Button>
-            <button className="primary" onClick={handleEditorClick} disabled={!isAuthenticated}>Design a template</button>
+            <Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated}>Design a template</Button>
           </div>
 
         </motion.div>
@@ -711,7 +672,13 @@ export default function LandingScreen() {
                   const title = lines[0].replace(/^##\s+/, '').trim();
                   const content = lines.slice(1).join('\n');
                   return (
-                    <CollapsibleSection key={title} title={title} defaultCollapsed={i !== 0}>
+                    <CollapsibleSection 
+                      key={title} 
+                      title={title} 
+                      defaultCollapsed={i !== 0}
+                      containerStyle={{ marginBottom: '1rem', background: 'var(--code-bg)', borderRadius: '8px', border: '1px solid var(--border)', overflow: 'hidden' }}
+                      headingClassName=""
+                    >
                       <div style={{
                         color: 'var(--text)',
                         fontSize: '0.95rem',

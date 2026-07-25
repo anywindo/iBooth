@@ -8,7 +8,7 @@ import { useStore, normalizeTemplate } from '../core/useStore';
 import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
 import { AboutModal } from '../components/AboutModal.jsx';
-import { TemplateThumbnail, getInitials, getRandomColor } from './CatalogScreen';
+import { TemplateThumbnail, getInitials, getRandomColor } from '../components/CatalogCard.jsx';
 import { TemplateDrawer } from '../components/TemplateDrawer';
 import { Button } from '../components/Button';
 import Dialog from '../components/Dialog';
@@ -16,30 +16,51 @@ import { TemplateCreationWizard } from '../components/TemplateCreationWizard.jsx
 import DashboardKPIs from '../components/dashboard/DashboardKPIs.jsx';
 import DashboardChart from '../components/dashboard/DashboardChart.jsx';
 import DashboardTemplates from '../components/dashboard/DashboardTemplates.jsx';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
+import { Input } from '../components/ui/Input';
+import { Label } from '../components/ui/Label';
+import { Select } from '../components/ui/Select';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table';
+import { Sidebar, SidebarHeader, SidebarGroup, SidebarItem } from '../components/ui/Sidebar';
+import { CollapsibleSection } from '../components/ui/CollapsibleSection';
+import packageJson from '../../package.json';
 
-function CollapsibleSection({ title, note, noteClassName = "section-note", headingClassName = "section-heading", children, defaultCollapsed = false }) {
-  const [collapsed, setCollapsed] = useState(defaultCollapsed);
+
+function ProfileTabHeader({ title, subtitle, backgroundImage = 'url(/mainsite_bg.jpg)', actions }) {
   return (
-    <section className="panel-section">
-      <div
-        className={headingClassName}
-        onClick={() => setCollapsed(!collapsed)}
-        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', userSelect: 'none' }}
-      >
-        <span style={{
-          marginRight: '8px',
-          transform: collapsed ? 'rotate(-90deg)' : 'rotate(0deg)',
-          transition: 'transform 0.15s ease',
-          display: 'inline-block',
-          fontSize: '10px'
-        }}>▼</span>
-        <h2 className="panel-title" style={{ flex: 1, margin: 0 }}>{title}</h2>
-        {note && <span className={noteClassName}>{note}</span>}
+    <div style={{
+      marginBottom: '48px',
+      borderBottom: '1px solid var(--border)',
+      height: '220px',
+      backgroundImage,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'flex-end',
+      padding: '32px',
+      position: 'relative',
+      overflow: 'hidden',
+      marginTop: '-32px',
+      marginLeft: '-32px',
+      marginRight: '-32px'
+    }}>
+      <div style={{ position: 'relative', zIndex: 1, width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <div>
+          <h1 style={{ fontSize: '32px', fontWeight: '800', margin: '0 0 6px', color: 'white', textShadow: '0 2px 8px rgba(0,0,0,0.5)' }}>
+            {title}
+          </h1>
+          <p style={{ margin: 0, fontSize: '16px', color: 'rgba(255,255,255,0.85)', fontWeight: '500', textShadow: '0 1px 4px rgba(0,0,0,0.5)' }}>
+            {subtitle}
+          </p>
+        </div>
+        {actions && (
+          <div style={{ marginBottom: '6px' }}>
+            {actions}
+          </div>
+        )}
       </div>
-      <div style={{ display: collapsed ? 'none' : 'flex', flexDirection: 'column', gap: '14px', marginTop: '14px' }}>
-        {children}
-      </div>
-    </section>
+    </div>
   );
 }
 
@@ -289,32 +310,10 @@ export default function ProfileScreen({ navigate }) {
           style={{ width: '100%', display: 'flex', flexDirection: 'column' }}
         >
           {/* Hero Section */}
-          <div style={{
-            marginBottom: '48px',
-            borderBottom: '1px solid var(--border)',
-            height: '220px',
-            backgroundImage: 'url(/mainsite_bg.jpg)',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'flex-end',
-            padding: '32px',
-            position: 'relative',
-            overflow: 'hidden',
-            marginTop: '-32px',
-            marginLeft: '-32px',
-            marginRight: '-32px'
-          }}>
-            <div style={{ position: 'relative', zIndex: 1, width: '100%' }}>
-              <h1 style={{ fontSize: '32px', fontWeight: '800', margin: '0 0 6px', color: 'white', textShadow: '0 2px 8px rgba(0,0,0,0.5)' }}>
-                Creator Dashboard
-              </h1>
-              <p style={{ margin: 0, fontSize: '16px', color: 'rgba(255,255,255,0.85)', fontWeight: '500', textShadow: '0 1px 4px rgba(0,0,0,0.5)' }}>
-                Analytics and engagement for {user?.name || 'your account'}
-              </p>
-            </div>
-          </div>
+          <ProfileTabHeader 
+            title="Creator Dashboard" 
+            subtitle={`Analytics and engagement for ${user?.name || 'your account'}`} 
+          />
 
           <div style={{ width: '100%' }}>
 
@@ -322,8 +321,8 @@ export default function ProfileScreen({ navigate }) {
             <div style={{
               display: 'grid',
               gridTemplateColumns: '1fr 2fr',
-              gap: '16px',
-              marginBottom: '48px'
+              gap: '24px',
+              marginBottom: '32px'
             }}>
               {/* Left Column: KPIs */}
               <DashboardKPIs 
@@ -337,7 +336,7 @@ export default function ProfileScreen({ navigate }) {
             </div>
 
             <DashboardTemplates 
-              templates={dashboardTemplates}
+              templates={dashboardTemplates} 
               sortField={dashboardSortField}
               onSortChange={setDashboardSortField}
               onSelectTemplate={setSelectedStrip}
@@ -394,23 +393,19 @@ export default function ProfileScreen({ navigate }) {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
-          className="profile-page"
+          style={{ width: '100%', display: 'flex', flexDirection: 'column' }}
         >
-          {/* Your Strips Area */}
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                <h2 style={{ fontSize: '20px', fontWeight: '700', margin: 0, color: 'var(--ink)' }}>
-                  My Strips
-                </h2>
-                <span style={{ fontSize: '14px', color: 'var(--muted)', fontWeight: '600' }}>
-                  {userStrips.length} {userStrips.length === 1 ? 'Strip' : 'Strips'}
-                </span>
-              </div>
+          <ProfileTabHeader 
+            title="My Strips" 
+            subtitle={`${userStrips.length} ${userStrips.length === 1 ? 'Strip' : 'Strips'} created`}
+            actions={
               <Button variant="primary" onClick={() => setIsWizardOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Plus size={16} /> Create New Strip
               </Button>
-            </div>
+            }
+          />
+          {/* Your Strips Area */}
+          <div>
 
             {deleteStatus && (
               <motion.div
@@ -428,7 +423,7 @@ export default function ProfileScreen({ navigate }) {
             ) : userStrips.length > 0 ? (
               <div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '16px', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', background: 'var(--code-bg)', border: '1px solid var(--border)', borderRadius: '8px', padding: '6px 12px', flex: '1', minWidth: '200px', maxWidth: '300px', gap: '8px', boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.1), 0 1px 0 rgba(255,255,255,0.5)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', background: 'var(--code-bg)', borderRadius: '8px', padding: '6px 12px', flex: '1', minWidth: '200px', maxWidth: '300px', gap: '8px' }}>
                     <Search size={14} style={{ color: 'var(--muted)', filter: 'drop-shadow(0 1px 0 rgba(255,255,255,0.8))' }} />
                     <input
                       type="text"
@@ -440,33 +435,31 @@ export default function ProfileScreen({ navigate }) {
                     {searchQuery && <X size={14} style={{ cursor: 'pointer', color: 'var(--muted)' }} onClick={() => { setSearchQuery(''); setCurrentPage(1); }} />}
                   </div>
 
-                  <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Filter size={14} style={{ color: 'var(--muted)' }} />
-                      <select
+                      <Select
                         value={filterFormat}
                         onChange={(e) => { setFilterFormat(e.target.value); setCurrentPage(1); }}
-                        style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border)', background: 'linear-gradient(180deg, var(--bg) 0%, var(--border) 100%)', boxShadow: '0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.4)', color: 'var(--ink)', fontSize: '12px', fontWeight: 600, outline: 'none', cursor: 'pointer', textShadow: '0 1px 0 rgba(255,255,255,0.8)' }}
                       >
                         <option value="all">All Formats</option>
                         <option value="strip">Strip</option>
                         <option value="landscape">Landscape</option>
                         <option value="grid">Grid</option>
-                      </select>
+                      </Select>
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <select
+                      <Select
                         value={filterSlots}
                         onChange={(e) => { setFilterSlots(e.target.value); setCurrentPage(1); }}
-                        style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border)', background: 'linear-gradient(180deg, var(--bg) 0%, var(--border) 100%)', boxShadow: '0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.4)', color: 'var(--ink)', fontSize: '12px', fontWeight: 600, outline: 'none', cursor: 'pointer', textShadow: '0 1px 0 rgba(255,255,255,0.8)' }}
                       >
                         <option value="all">All Slots</option>
                         <option value="1-2">1-2 Slots</option>
                         <option value="3">3 Slots</option>
                         <option value="4">4 Slots</option>
                         <option value="5+">5+ Slots</option>
-                      </select>
+                      </Select>
                     </div>
                   </div>
                 </div>
@@ -477,87 +470,82 @@ export default function ProfileScreen({ navigate }) {
                   </div>
                 ) : (
                   <>
-                    <div style={{ overflowX: 'auto', background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: '8px' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                        <thead>
-                          <tr style={{ borderBottom: '1px solid var(--line)', background: 'var(--bg)' }}>
-                            <th style={{ padding: '12px 16px', fontWeight: '600', color: 'var(--muted)', fontSize: '12px', textTransform: 'uppercase', width: '80px' }}>Preview</th>
-                            <th style={{ padding: '12px 16px', fontWeight: '600', color: 'var(--muted)', fontSize: '12px', textTransform: 'uppercase' }}>Name</th>
-                            <th style={{ padding: '12px 16px', fontWeight: '600', color: 'var(--muted)', fontSize: '12px', textTransform: 'uppercase' }}>Format</th>
-                            <th style={{ padding: '12px 16px', fontWeight: '600', color: 'var(--muted)', fontSize: '12px', textTransform: 'uppercase' }}>Slots</th>
-                            <th style={{ padding: '12px 16px', fontWeight: '600', color: 'var(--muted)', fontSize: '12px', textTransform: 'uppercase' }}>Created</th>
-                            <th style={{ padding: '12px 16px', fontWeight: '600', color: 'var(--muted)', fontSize: '12px', textTransform: 'uppercase', textAlign: 'right' }}>Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {paginatedStrips.map((strip) => {
-                            return (
-                              <tr
-                                key={strip.id}
-                                onClick={() => setSelectedStrip(strip)}
-                                style={{ cursor: 'pointer', borderBottom: '1px solid var(--line)', transition: 'background 0.15s ease' }}
-                                onMouseOver={(e) => e.currentTarget.style.background = 'var(--bg)'}
-                                onMouseOut={(e) => e.currentTarget.style.background = 'transparent'}
-                              >
-                                <td style={{ padding: '12px 16px' }}>
-                                  <div style={{ width: '60px', height: '80px', background: 'var(--bg)', borderRadius: '4px', overflow: 'hidden', border: '1px solid var(--line)' }}>
-                                    <TemplateThumbnail template={strip} />
-                                  </div>
-                                </td>
-                                <td style={{ padding: '12px 16px', fontWeight: '600', color: 'var(--ink)' }}>{strip.name}</td>
-                                <td style={{ padding: '12px 16px' }}>
-                                  {strip.processedFormat && (
-                                    <span className="catalog-badge" style={{ fontSize: '10px', padding: '2px 6px', background: 'var(--accent-bg)', color: 'var(--accent)', borderRadius: '4px', fontWeight: 700 }}>
-                                      {strip.processedFormat}
-                                    </span>
-                                  )}
-                                </td>
-                                <td style={{ padding: '12px 16px', color: 'var(--muted)', fontSize: '14px' }}>
-                                  {strip.processedSlotsCount}
-                                </td>
-                                <td style={{ padding: '12px 16px', color: 'var(--muted)', fontSize: '14px' }}>
-                                  {new Date(strip.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
-                                </td>
-                                <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                                    <Button
-                                      variant="ghost"
-                                      onClick={(e) => { e.stopPropagation(); loadTemplateToEditor(strip); }}
-                                      style={{ padding: '6px' }}
-                                      title="Edit Strip"
-                                    >
-                                      <Edit2 size={16} />
-                                    </Button>
-                                    <Button
-                                      variant="ghost"
-                                      onClick={(e) => handleDeleteTemplate(strip.id, e)}
-                                      style={{ padding: '6px', color: '#ef4444' }}
-                                      title="Delete Strip"
-                                    >
-                                      <Trash2 size={16} />
-                                    </Button>
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead style={{ width: '80px' }}>Preview</TableHead>
+                          <TableHead>Name</TableHead>
+                          <TableHead>Format</TableHead>
+                          <TableHead>Slots</TableHead>
+                          <TableHead>Created</TableHead>
+                          <TableHead style={{ textAlign: 'right' }}>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {paginatedStrips.map((strip) => {
+                          return (
+                            <TableRow
+                              key={strip.id}
+                              onClick={() => setSelectedStrip(strip)}
+                              interactive={true}
+                            >
+                              <TableCell>
+                                <div style={{ width: '60px', height: '80px', background: 'var(--bg)', borderRadius: '4px', overflow: 'hidden', border: '1px solid var(--line)' }}>
+                                  <TemplateThumbnail template={strip} />
+                                </div>
+                              </TableCell>
+                              <TableCell style={{ fontWeight: '600', color: 'var(--ink)' }}>{strip.name}</TableCell>
+                              <TableCell>
+                                {strip.processedFormat && (
+                                  <span className="catalog-badge" style={{ fontSize: '10px', padding: '2px 6px', background: 'var(--accent-bg)', color: 'var(--accent)', borderRadius: '4px', fontWeight: 700 }}>
+                                    {strip.processedFormat}
+                                  </span>
+                                )}
+                              </TableCell>
+                              <TableCell style={{ color: 'var(--muted)', fontSize: '14px' }}>
+                                {strip.processedSlotsCount}
+                              </TableCell>
+                              <TableCell style={{ color: 'var(--muted)', fontSize: '14px' }}>
+                                {new Date(strip.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                              </TableCell>
+                              <TableCell style={{ textAlign: 'right' }}>
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                                  <Button
+                                    variant="ghost"
+                                    onClick={(e) => { e.stopPropagation(); loadTemplateToEditor(strip); }}
+                                    style={{ padding: '6px' }}
+                                    title="Edit Strip"
+                                  >
+                                    <Edit2 size={16} />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    onClick={(e) => handleDeleteTemplate(strip.id, e)}
+                                    style={{ padding: '6px', color: '#ef4444' }}
+                                    title="Delete Strip"
+                                  >
+                                    <Trash2 size={16} />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', flexWrap: 'wrap', gap: '16px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span style={{ fontSize: '12px', color: 'var(--muted)' }}>Rows per page:</span>
-                        <select
+                        <Select
                           value={itemsPerPage}
                           onChange={(e) => { setItemsPerPage(Number(e.target.value)); setCurrentPage(1); }}
-                          style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border)', background: 'linear-gradient(180deg, var(--bg) 0%, var(--border) 100%)', boxShadow: '0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.4)', color: 'var(--ink)', fontSize: '12px', fontWeight: 600, outline: 'none', cursor: 'pointer', textShadow: '0 1px 0 rgba(255,255,255,0.8)' }}
                         >
                           <option value={5}>5</option>
                           <option value={10}>10</option>
                           <option value={25}>25</option>
                           <option value={50}>50</option>
-                        </select>
+                        </Select>
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -594,9 +582,9 @@ export default function ProfileScreen({ navigate }) {
                   <div className="profile-empty-copy">
                     Your saved photo strips will appear here. Start creating beautiful memories in the editor!
                   </div>
-                  <button className="primary" style={{ marginTop: '24px' }} onClick={() => setIsWizardOpen(true)}>
+                  <Button variant="primary" style={{ marginTop: '24px' }} onClick={() => setIsWizardOpen(true)}>
                     Go to Editor
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -612,115 +600,118 @@ export default function ProfileScreen({ navigate }) {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
-          className="profile-page profile-settings-page"
+          style={{ width: '100%', display: 'flex', flexDirection: 'column' }}
         >
-          <div className="profile-settings-card">
-            <h2 className="profile-section-title">
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <User size={20} style={{ color: 'var(--accent)' }} /> Profile Information
-              </span>
-            </h2>
-            <p className="profile-settings-copy">
-              Update your account's profile information and email address.
-            </p>
+          <ProfileTabHeader 
+            title="Account Settings" 
+            subtitle="Manage your profile information and security." 
+          />
+          <Card style={{ marginBottom: '32px' }}>
+            <CardHeader>
+              <CardTitle>
+                <User size={18} style={{ color: 'var(--accent)' }} /> Profile Information
+              </CardTitle>
+              <CardDescription>
+                Update your account's profile information and email address.
+              </CardDescription>
+            </CardHeader>
 
-            {profileStatus && (
-              <div className={`profile-status-message ${profileStatus.type}`}>
-                {profileStatus.message}
-              </div>
-            )}
+            <CardContent>
+              {profileStatus && (
+                <div className={`profile-status-message ${profileStatus.type}`}>
+                  {profileStatus.message}
+                </div>
+              )}
 
-            <form onSubmit={handleProfileSubmit} className="profile-settings-form">
-              <div className="profile-field">
-                <label className="profile-field-label">Name</label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="profile-field-input"
-                  required
-                />
-              </div>
-              <div className="profile-field">
-                <label className="profile-field-label">Email</label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="profile-field-input"
-                  required
-                />
-              </div>
-              <div className="profile-form-actions">
-                <button
-                  type="submit"
-                  className="primary"
-                  disabled={isUpdatingProfile}
-                >
-                  {isUpdatingProfile ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div>
-            </form>
-          </div>
+              <form onSubmit={handleProfileSubmit} className="profile-settings-form">
+                <div className="profile-field">
+                  <Label>Name</Label>
+                  <Input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="profile-field">
+                  <Label>Email</Label>
+                  <Input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="profile-form-actions">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={isUpdatingProfile}
+                  >
+                    {isUpdatingProfile ? 'Saving...' : 'Save Changes'}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
 
-          <div className="profile-settings-card">
-            <h2 className="profile-section-title">
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Card>
+            <CardHeader>
+              <CardTitle>
                 <Key size={20} style={{ color: 'var(--accent)' }} /> Update Password
-              </span>
-            </h2>
-            <p className="profile-settings-copy">
-              Ensure your account is using a long, random password to stay secure.
-            </p>
+              </CardTitle>
+              <CardDescription>
+                Ensure your account is using a long, random password to stay secure.
+              </CardDescription>
+            </CardHeader>
 
-            {passwordStatus && (
-              <div className={`profile-status-message ${passwordStatus.type}`}>
-                {passwordStatus.message}
-              </div>
-            )}
+            <CardContent>
+              {passwordStatus && (
+                <div className={`profile-status-message ${passwordStatus.type}`}>
+                  {passwordStatus.message}
+                </div>
+              )}
 
-            <form onSubmit={handlePasswordSubmit} className="profile-settings-form">
-              <div className="profile-field">
-                <label className="profile-field-label">Current Password</label>
-                <input
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="profile-field-input"
-                  required
-                />
-              </div>
-              <div className="profile-field">
-                <label className="profile-field-label">New Password</label>
-                <input
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="profile-field-input"
-                  required
-                />
-              </div>
-              <div className="profile-field">
-                <label className="profile-field-label">Confirm Password</label>
-                <input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="profile-field-input"
-                  required
-                />
-              </div>
-              <div className="profile-form-actions">
-                <button
-                  type="submit"
-                  className="primary"
-                  disabled={isUpdatingPassword}
-                >
-                  {isUpdatingPassword ? 'Saving...' : 'Save Password'}
-                </button>
-              </div>
-            </form>
-          </div>
+              <form onSubmit={handlePasswordSubmit} className="profile-settings-form">
+                <div className="profile-field">
+                  <Label>Current Password</Label>
+                  <Input
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="profile-field">
+                  <Label>New Password</Label>
+                  <Input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="profile-field">
+                  <Label>Confirm Password</Label>
+                  <Input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="profile-form-actions">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={isUpdatingPassword}
+                  >
+                    {isUpdatingPassword ? 'Updating...' : 'Update Password'}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         </motion.div>
       );
     }
@@ -734,61 +725,61 @@ export default function ProfileScreen({ navigate }) {
           exit={{ opacity: 0, y: -10 }}
           className="profile-page profile-settings-page"
         >
-          <div className="profile-settings-card">
-            <h2 className="profile-section-title">
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Card>
+            <CardHeader>
+              <CardTitle>
                 <Printer size={20} style={{ color: 'var(--accent)' }} /> Printer Settings
-              </span>
-            </h2>
-            <p className="profile-settings-copy">
-              Configure auto-printing settings. If enabled, clicking "Print" will print immediately to the selected printer without showing a print dialog.
-            </p>
-            <div className="profile-settings-form">
-              <div className="profile-field" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  id="printer-enabled"
-                  checked={printerSettings?.enabled || false}
-                  onChange={(e) => setPrinterSettings({ ...printerSettings, enabled: e.target.checked })}
-                  style={{ width: 'auto', margin: 0 }}
-                />
-                <label htmlFor="printer-enabled" style={{ margin: 0, fontWeight: 'normal', cursor: 'pointer' }}>Enable Automatic Printing (Skip Dialog)</label>
+              </CardTitle>
+              <CardDescription>
+                Configure auto-printing settings. If enabled, clicking "Print" will print immediately to the selected printer without showing a print dialog.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="profile-settings-form">
+                <div className="profile-field" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    id="printer-enabled"
+                    checked={printerSettings?.enabled || false}
+                    onChange={(e) => setPrinterSettings({ ...printerSettings, enabled: e.target.checked })}
+                    style={{ width: 'auto', margin: 0 }}
+                  />
+                  <Label htmlFor="printer-enabled" style={{ margin: 0, fontWeight: 'normal', cursor: 'pointer' }}>Enable Automatic Printing (Skip Dialog)</Label>
+                </div>
+
+                {printerSettings?.enabled && (
+                  <>
+                    <div className="profile-field">
+                      <Label>Select Printer</Label>
+                      <Select
+                        value={printerSettings?.deviceName || ''}
+                        onChange={(e) => setPrinterSettings({ ...printerSettings, deviceName: e.target.value })}
+                        style={{ width: '100%' }}
+                      >
+                        <option value="">-- Select a Printer --</option>
+                        {availablePrinters.map((printer) => (
+                          <option key={printer.name} value={printer.name}>
+                            {printer.name} {printer.isDefault ? '(Default)' : ''}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+
+                    <div className="profile-field">
+                      <Label>Copies</Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        max="99"
+                        value={printerSettings?.copies || 1}
+                        onChange={(e) => setPrinterSettings({ ...printerSettings, copies: Math.max(1, parseInt(e.target.value) || 1) })}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
-
-              {printerSettings?.enabled && (
-                <>
-                  <div className="profile-field">
-                    <label className="profile-field-label">Select Printer</label>
-                    <select
-                      value={printerSettings?.deviceName || ''}
-                      onChange={(e) => setPrinterSettings({ ...printerSettings, deviceName: e.target.value })}
-                      className="profile-field-input"
-                      style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--bg-card)', color: 'var(--text)' }}
-                    >
-                      <option value="">-- Select a Printer --</option>
-                      {availablePrinters.map((printer) => (
-                        <option key={printer.name} value={printer.name}>
-                          {printer.name} {printer.isDefault ? '(Default)' : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="profile-field">
-                    <label className="profile-field-label">Copies</label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="99"
-                      value={printerSettings?.copies || 1}
-                      onChange={(e) => setPrinterSettings({ ...printerSettings, copies: Math.max(1, parseInt(e.target.value) || 1) })}
-                      className="profile-field-input"
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </motion.div>
       );
     }
@@ -800,77 +791,50 @@ export default function ProfileScreen({ navigate }) {
       showBackButton={true}
       onBack={() => navigate('/')}
       menu={menu}
+      statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
+      statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
       <main className="editor-layout" style={{ gridTemplateColumns: '300px 1fr' }}>
-        <aside className="panel">
-          <div style={{ padding: '24px 20px 16px 20px', borderBottom: '1px solid var(--border)' }}>
-            <h1 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-h)', lineHeight: '1.2' }}>My Account</h1>
-            <p style={{ fontSize: '12px', color: 'var(--text)', margin: '8px 0 0 0', lineHeight: '1.4' }}>Manage your account profile, settings, and data.</p>
-          </div>
-          <CollapsibleSection title="ACCOUNT" note="Manage profile" defaultCollapsed={false}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
-              <div
-                onClick={() => setActiveTab('profile')}
-                style={{
-                  cursor: 'pointer',
-                  opacity: activeTab === 'profile' ? 1 : 0.6,
-                  transition: 'opacity 0.2s ease'
-                }}
-              >
-                <strong style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <User size={16} /> Creator's Dashboard
-                </strong>
-                <br />View your analytics & insights.
-              </div>
-              <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
-              <div
-                onClick={() => setActiveTab('strips')}
-                style={{
-                  cursor: 'pointer',
-                  opacity: activeTab === 'strips' ? 1 : 0.6,
-                  transition: 'opacity 0.2s ease'
-                }}
-              >
-                <strong style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <ImageIcon size={16} /> My Strips
-                </strong>
-                <br />View your creations.
-              </div>
-              <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
-              <div
-                onClick={() => setActiveTab('settings')}
-                style={{
-                  cursor: 'pointer',
-                  opacity: activeTab === 'settings' ? 1 : 0.6,
-                  transition: 'opacity 0.2s ease'
-                }}
-              >
-                <strong style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Settings size={16} /> Settings
-                </strong>
-                <br />Edit email and password.
-              </div>
-              {isElectron() && (
-                <>
-                  <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
-                  <div
-                    onClick={() => setActiveTab('printer')}
-                    style={{
-                      cursor: 'pointer',
-                      opacity: activeTab === 'printer' ? 1 : 0.6,
-                      transition: 'opacity 0.2s ease'
-                    }}
-                  >
-                    <strong style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Printer size={16} /> Printer
-                    </strong>
-                    <br />Configure auto-printing.
-                  </div>
-                </>
-              )}
-            </div>
-          </CollapsibleSection>
-        </aside>
+        <Sidebar>
+          <SidebarHeader title="My Account" description="Manage your account profile, settings, and data." />
+          <SidebarGroup title="ACCOUNT">
+            <SidebarItem
+              icon={<User size={16} />}
+              title="Creator's Dashboard"
+              description="View your analytics & insights."
+              active={activeTab === 'profile'}
+              onClick={() => setActiveTab('profile')}
+            />
+            <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
+            <SidebarItem
+              icon={<ImageIcon size={16} />}
+              title="My Strips"
+              description="View your creations."
+              active={activeTab === 'strips'}
+              onClick={() => setActiveTab('strips')}
+            />
+            <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
+            <SidebarItem
+              icon={<Settings size={16} />}
+              title="Settings"
+              description="Edit email and password."
+              active={activeTab === 'settings'}
+              onClick={() => setActiveTab('settings')}
+            />
+            {isElectron() && (
+              <>
+                <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
+                <SidebarItem
+                  icon={<Printer size={16} />}
+                  title="Printer"
+                  description="Configure auto-printing."
+                  active={activeTab === 'printer'}
+                  onClick={() => setActiveTab('printer')}
+                />
+              </>
+            )}
+          </SidebarGroup>
+        </Sidebar>
 
         <section className="workspace catalog-workspace" style={{ padding: '32px', overflowY: 'auto', flex: 1, position: 'relative' }}>
           <AnimatePresence mode="wait">

@@ -1,12 +1,12 @@
 # Terms of Service
 
-**Last Updated:** July 16, 2026
+**Last Updated:** July 25, 2026
 
 Please read these Terms of Service ("Terms") carefully before using the **iBooth** application (the "Service") operated by us.
 
 ## 1. Acceptance of Terms
 
-By accessing or using the Service, you agree to be bound by these Terms. If you disagree with any part of the terms, then you may not access the Service. By using the Service, you also consent to the collection of anonymized telemetry and usage data as described in our Privacy Policy.
+By accessing or using the Service, you agree to be bound by these Terms. If you disagree with any part of the terms, then you may not access the Service. By using the Service, you also consent to the collection of telemetry, usage data, and engagement metrics (such as likes and ratings) as described in our Privacy Policy.
 
 ## 2. User Content
 

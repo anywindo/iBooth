@@ -25,7 +25,7 @@ We do not share your personal information or photos with third parties except in
 
 ## 4. Telemetry and Analytics
 
-We collect anonymized telemetry and usage data (such as the number of times a template is printed or exported, and how long it takes to generate images) to help creators understand how their templates perform and to help us improve the app's performance. This data does not include personally identifiable information or actual photos.
+We collect telemetry and usage data to help creators understand how their templates perform and to help us improve the app's performance. This includes tracking template usage (such as the number of times a template is printed or exported, and how long it takes to generate images), user engagement (including template likes, favorites, and ratings), and session events (when you start or complete a photo booth session using a template). This telemetry data is associated with your account to provide these personalized features (like showing your liked templates) but does not include actual photos taken during sessions.
 
 ## 5. Security
 
