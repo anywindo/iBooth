@@ -247,13 +247,6 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
                     <h3 style={{ margin: '0 0 8px 0', fontSize: '24px', color: 'var(--text-h)' }}>{template.name}</h3>
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <button
-                        onClick={handleShare}
-                        style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--panel)', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '100px', color: 'var(--text)', cursor: 'pointer', transition: 'all 0.2s' }}
-                      >
-                        <Share2 size={16} />
-                        <span style={{ fontSize: '13px', fontWeight: 600 }}>Share</span>
-                      </button>
-                      <button
                         onClick={(e) => { 
                           e.stopPropagation(); 
                           if (!isAuthenticated || user?.id === 'local') {
@@ -362,16 +355,21 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
                 )}
               </div>
 
-              <div style={{ padding: '24px', borderTop: '1px solid var(--border)', display: 'flex', gap: '12px', background: 'linear-gradient(180deg, var(--bg) 0%, var(--panel) 100%)' }}>
-                <Button variant="primary" style={{ flex: 2 }} onClick={onStart}>Start Session</Button>
-                {(isAuthenticated && (user?.role === 'super_admin' || user?.id === template.owner_id || template.owner_id === 'local')) && (
-                  <Button style={{ flex: 1 }} onClick={onEdit}>Edit</Button>
-                )}
-                {onUpload && (
-                  <Button style={{ flex: 1, display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center' }} onClick={onUpload}>
-                    <CloudUpload size={16} /> Upload
-                  </Button>
-                )}
+              <div style={{ padding: '24px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '12px', background: 'linear-gradient(180deg, var(--bg) 0%, var(--panel) 100%)' }}>
+                <Button onClick={handleShare} style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center', background: 'var(--panel)', border: '1px solid var(--border)', color: 'var(--text-h)' }}>
+                  <Share2 size={16} /> Share Template
+                </Button>
+                <div style={{ display: 'flex', gap: '12px' }}>
+                  <Button variant="primary" style={{ flex: 2 }} onClick={onStart}>Start Session</Button>
+                  {(isAuthenticated && (user?.role === 'super_admin' || user?.id === template.owner_id || template.owner_id === 'local')) && (
+                    <Button style={{ flex: 1 }} onClick={onEdit}>Edit</Button>
+                  )}
+                  {onUpload && (
+                    <Button style={{ flex: 1, display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center' }} onClick={onUpload}>
+                      <CloudUpload size={16} /> Upload
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           </motion.div>
