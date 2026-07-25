@@ -6,6 +6,7 @@ import { useStore, normalizeTemplate } from '../core/useStore.js';
 import { AppShell } from '../components/AppShell.jsx';
 import { Button } from '../components/Button.jsx';
 import Dialog from '../components/Dialog.jsx';
+import { TemplateCreationWizard } from '../components/TemplateCreationWizard.jsx';
 import { useAuthStore } from '../store/authStore';
 import packageJson from '../../package.json';
 import { AboutModal } from '../components/AboutModal.jsx';
@@ -140,14 +141,22 @@ export default function CatalogScreen({ navigate }) {
 
   const [helpMenuOpen, setHelpMenuOpen] = useState(false);
   const [showAboutModal, setShowAboutModal] = useState(false);
-
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
 
   const handleEditorClick = () => {
     if (!isAuthenticated && !isElectron()) {
       showToast('You will need to login to access the editor', 'warning');
       return;
     }
-    resetTemplate();
+    setIsWizardOpen(true);
+  };
+
+  const handleOpenAdvanced = (initialTemplate) => {
+    if (initialTemplate) {
+      setTemplate(initialTemplate);
+    } else {
+      resetTemplate();
+    }
     navigate('/editor', { state: { returnTo: '/catalog' } });
   };
 
@@ -173,17 +182,7 @@ export default function CatalogScreen({ navigate }) {
     <div style={{ display: 'flex', gap: '8px' }}>
       <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
       <button className="menu-dropdown-button" onClick={() => navigate('/catalog')}>Catalog</button>
-      <button className="menu-dropdown-button" onClick={handleEditorClick} disabled={!isAuthenticated}>Editor</button>
-      {/* <div className="menu-dropdown" onMouseLeave={() => setHelpMenuOpen(false)}>
-        <button className="menu-dropdown-button" onPointerDown={() => setHelpMenuOpen(!helpMenuOpen)}>Help</button>
-        {helpMenuOpen && (
-          <div className="menu-dropdown-content" onClick={() => setHelpMenuOpen(false)}>
-            <button className="menu-dropdown-item" onClick={() => setShowAboutModal(true)}>
-              About iBooth
-            </button>
-          </div>
-        )}
-      </div> */}
+      <button className="menu-dropdown-button" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>Editor</button>
     </div>
   );
 
@@ -402,7 +401,7 @@ export default function CatalogScreen({ navigate }) {
       onBack={() => navigate('/')}
       statusLabel={loading ? 'Loading' : 'Clear'}
       menu={menu}
-      actions={<Button variant="primary" onClick={() => navigate('/editor')} disabled={!isAuthenticated}>New Template</Button>}
+      actions={<Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>New Template</Button>}
       statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
@@ -858,6 +857,12 @@ export default function CatalogScreen({ navigate }) {
       />
 
       {showAboutModal && <AboutModal onClose={() => setShowAboutModal(false)} />}
+
+      <TemplateCreationWizard
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        onOpenAdvanced={handleOpenAdvanced}
+      />
 
       <Dialog
         isOpen={Boolean(templateToDelete)}

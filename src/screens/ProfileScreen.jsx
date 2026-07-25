@@ -12,6 +12,7 @@ import { TemplateThumbnail, getInitials, getRandomColor } from './CatalogScreen'
 import { TemplateDrawer } from '../components/TemplateDrawer';
 import { Button } from '../components/Button';
 import Dialog from '../components/Dialog';
+import { TemplateCreationWizard } from '../components/TemplateCreationWizard.jsx';
 
 function CollapsibleSection({ title, note, noteClassName = "section-note", headingClassName = "section-heading", children, defaultCollapsed = false }) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
@@ -48,7 +49,7 @@ export default function ProfileScreen({ navigate }) {
     <div style={{ display: 'flex', gap: '8px' }}>
       <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
       <button className="menu-dropdown-button" onClick={() => navigate('/catalog')}>Catalog</button>
-      <button className="menu-dropdown-button" onClick={() => navigate('/editor', { state: { returnTo: '/profile' } })}>Editor</button>
+      <button className="menu-dropdown-button" onClick={() => setIsWizardOpen(true)}>Editor</button>
       {/* <div className="menu-dropdown" onMouseLeave={() => setHelpMenuOpen(false)}>
         <button className="menu-dropdown-button" onPointerDown={() => setHelpMenuOpen(!helpMenuOpen)}>Help</button>
         {helpMenuOpen && (
@@ -109,6 +110,17 @@ export default function ProfileScreen({ navigate }) {
   const [selectedStrip, setSelectedStrip] = useState(null);
   const [deleteStatus, setDeleteStatus] = useState(null);
   const [stripToDelete, setStripToDelete] = useState(null);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const resetTemplate = useStore((store) => store.resetTemplate);
+
+  const handleOpenAdvanced = (initialTemplate) => {
+    if (initialTemplate) {
+      setTemplate(initialTemplate);
+    } else {
+      resetTemplate();
+    }
+    navigate('/editor', { state: { returnTo: '/profile' } });
+  };
 
   const fetchTemplatesMethod = useStore((store) => store.fetchTemplates);
   const deleteTemplateMethod = useStore((store) => store.deleteTemplate);
@@ -485,7 +497,7 @@ export default function ProfileScreen({ navigate }) {
                   {userStrips.length} {userStrips.length === 1 ? 'Strip' : 'Strips'}
                 </span>
               </div>
-              <Button variant="primary" onClick={() => navigate('/editor', { state: { returnTo: '/profile' } })} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Button variant="primary" onClick={() => setIsWizardOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Plus size={16} /> Create New Strip
               </Button>
             </div>
@@ -672,7 +684,7 @@ export default function ProfileScreen({ navigate }) {
                   <div className="profile-empty-copy">
                     Your saved photo strips will appear here. Start creating beautiful memories in the editor!
                   </div>
-                  <button className="primary" style={{ marginTop: '24px' }} onClick={() => navigate('/editor', { state: { returnTo: '/profile' } })}>
+                  <button className="primary" style={{ marginTop: '24px' }} onClick={() => setIsWizardOpen(true)}>
                     Go to Editor
                   </button>
                 </div>
@@ -988,6 +1000,11 @@ export default function ProfileScreen({ navigate }) {
       >
         Are you sure you want to delete this strip? This action cannot be undone.
       </Dialog>
+      <TemplateCreationWizard
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        onOpenAdvanced={handleOpenAdvanced}
+      />
     </AppShell>
   );
 }

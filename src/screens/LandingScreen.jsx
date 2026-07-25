@@ -17,6 +17,7 @@ import changelogText from '../../CHANGELOG.md?raw';
 import { InfiniteSlider } from '../../components/motion-primitives/infinite-slider';
 import { CreditsSandbox } from '../components/CreditsSandbox.jsx';
 import { InteractiveDots } from '../components/InteractiveDots.jsx';
+import { TemplateCreationWizard } from '../components/TemplateCreationWizard.jsx';
 
 
 export function InfiniteSliderVertical() {
@@ -269,12 +270,25 @@ export default function LandingScreen() {
     };
   }, [fetchTemplates]);
 
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const resetTemplate = useStore((store) => store.resetTemplate);
+
+  const handleOpenAdvanced = (initialTemplate) => {
+    if (initialTemplate) {
+      // You can set the initial template here if LandingScreen sets it directly
+      // setTemplate(initialTemplate);
+    } else {
+      resetTemplate();
+    }
+    navigate('/editor');
+  };
+
   const handleEditorClick = () => {
     if (!isAuthenticated) {
       showToast('You will need to login to access the editor', 'warning');
       return;
     }
-    navigate('/editor');
+    setIsWizardOpen(true);
   };
 
   const handleBecomeCreatorClick = () => {
@@ -282,7 +296,7 @@ export default function LandingScreen() {
       navigate('/auth?view=register');
       return;
     }
-    navigate('/editor');
+    setIsWizardOpen(true);
   };
 
   useEffect(() => {
@@ -779,6 +793,12 @@ export default function LandingScreen() {
       </div>
 
       {showAboutModal && <AboutModal onClose={() => setShowAboutModal(false)} />}
+      
+      <TemplateCreationWizard
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        onOpenAdvanced={handleOpenAdvanced}
+      />
     </AppShell>
   );
 }

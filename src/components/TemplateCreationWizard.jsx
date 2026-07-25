@@ -1,0 +1,290 @@
+import React, { useState, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, Upload, Sparkles, FileEdit, Check, ArrowRight } from 'lucide-react';
+import { Button } from './Button.jsx';
+import { useStore } from '../core/useStore.js';
+import { analyzeFrameSlots } from '../core/frameSlotAi.js';
+import { readFileAsDataUrl, readImageSize, compressToTransparentWebp } from '../core/platform.js';
+
+export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
+  const [step, setStep] = useState('choose'); // 'choose', 'simplified'
+  const [name, setName] = useState('');
+  const [format, setFormat] = useState('4x6');
+  const [frameImage, setFrameImage] = useState(null);
+  const [frameSize, setFrameSize] = useState({ width: 0, height: 0 });
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analyzedSlots, setAnalyzedSlots] = useState([]);
+  const [isSaving, setIsSaving] = useState(false);
+  
+  const fileInputRef = useRef(null);
+  const user = useStore(state => state.user);
+  const saveTemplate = useStore(state => state.saveTemplate);
+  const showToast = useStore(state => state.showToast);
+
+  const resetState = () => {
+    setStep('choose');
+    setName('');
+    setFormat('4x6');
+    setFrameImage(null);
+    setFrameSize({ width: 0, height: 0 });
+    setIsAnalyzing(false);
+    setAnalyzedSlots([]);
+    setIsSaving(false);
+  };
+
+  const handleClose = () => {
+    resetState();
+    onClose();
+  };
+
+  const handleOpenAdvanced = () => {
+    // If they already uploaded an image/slots in simplified mode, we can pass them
+    let initialTemplate = null;
+    if (frameImage) {
+      initialTemplate = {
+        name,
+        details: { format, slotsCount: analyzedSlots.length },
+        slots: analyzedSlots,
+        frameImage,
+        width: frameSize.width,
+        height: frameSize.height
+      };
+    }
+    handleClose();
+    onOpenAdvanced(initialTemplate);
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    try {
+      setIsAnalyzing(true);
+      const compressedBlob = await compressToTransparentWebp(file, 2);
+      const dataUrl = await readFileAsDataUrl(compressedBlob);
+      const size = await readImageSize(dataUrl);
+      
+      setFrameImage(dataUrl);
+      setFrameSize(size);
+
+      // Temporary template object for AI
+      const tempTemplate = { width: size.width, height: size.height };
+      const result = await analyzeFrameSlots(dataUrl, tempTemplate);
+      
+      if (result.slots && result.slots.length > 0) {
+        setAnalyzedSlots(result.slots);
+        showToast(`AI detected ${result.slots.length} slots.`, 'success');
+      } else {
+        showToast('AI could not detect slots clearly.', 'warning');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Error analyzing image', 'error');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleSavePublish = async () => {
+    if (!name.trim()) {
+      showToast('Please enter a template name', 'warning');
+      return;
+    }
+    if (!frameImage) {
+      showToast('Please upload a frame image', 'warning');
+      return;
+    }
+    if (analyzedSlots.length === 0) {
+      showToast('No slots detected. Use Advanced Editor to add them manually.', 'warning');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const newTemplate = {
+        name,
+        details: { format, slotsCount: analyzedSlots.length },
+        slots: analyzedSlots,
+        frameImage,
+        width: frameSize.width,
+        height: frameSize.height,
+        background: '#ffffff'
+      };
+
+      const { success, error } = await saveTemplate(newTemplate, user.id, null);
+      if (!success) throw new Error(error || 'Failed to save');
+      
+      showToast('Template published successfully!', 'success');
+      handleClose();
+    } catch (err) {
+      console.error(err);
+      showToast('Error publishing template', 'error');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={handleClose}
+            style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
+          />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            style={{
+              position: 'relative', width: '600px', maxWidth: '90vw', background: 'var(--panel)',
+              borderRadius: '16px', border: '1px solid var(--border)', boxShadow: '0 24px 48px rgba(0,0,0,0.4)',
+              overflow: 'hidden', display: 'flex', flexDirection: 'column'
+            }}
+          >
+            {/* Header */}
+            <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg)' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: 'var(--text-h)' }}>
+                {step === 'choose' ? 'Create New Template' : 'Simplified Editor'}
+              </h2>
+              <Button variant="ghost" onClick={handleClose} style={{ padding: '6px' }}><X size={18} /></Button>
+            </div>
+
+            {/* Body */}
+            <div style={{ padding: '32px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              
+              {step === 'choose' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                  <button 
+                    onClick={() => setStep('simplified')}
+                    style={{ background: 'var(--bg)', border: '2px solid var(--accent)', borderRadius: '12px', padding: '24px', textAlign: 'left', cursor: 'pointer', transition: 'all 0.2s', display: 'flex', flexDirection: 'column', gap: '12px' }}
+                    className="hover-lift"
+                  >
+                    <div style={{ background: 'var(--accent-bg)', width: '40px', height: '40px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>
+                      <Sparkles size={20} />
+                    </div>
+                    <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-h)' }}>Simplified Editor</h3>
+                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--text)', lineHeight: 1.5 }}>Upload an image and let AI detect slots automatically. Fast and easy.</p>
+                  </button>
+
+                  <button 
+                    onClick={handleOpenAdvanced}
+                    style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '12px', padding: '24px', textAlign: 'left', cursor: 'pointer', transition: 'all 0.2s', display: 'flex', flexDirection: 'column', gap: '12px' }}
+                    className="hover-lift"
+                  >
+                    <div style={{ background: 'rgba(255,255,255,0.05)', width: '40px', height: '40px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text)' }}>
+                      <FileEdit size={20} />
+                    </div>
+                    <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-h)' }}>Advanced Editor</h3>
+                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--text)', lineHeight: 1.5 }}>Start from scratch with full manual control over slots, metadata, and design.</p>
+                  </button>
+                </div>
+              )}
+
+              {step === 'simplified' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                  <div style={{ display: 'flex', gap: '16px' }}>
+                    <div style={{ flex: 2, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Template Name</label>
+                      <input 
+                        type="text" 
+                        value={name} 
+                        onChange={(e) => setName(e.target.value)} 
+                        placeholder="e.g. Vintage Photobooth"
+                        style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none' }}
+                      />
+                    </div>
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Format</label>
+                      <select 
+                        value={format} 
+                        onChange={(e) => setFormat(e.target.value)}
+                        style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none' }}
+                      >
+                        <option value="2x6">2x6 Strip</option>
+                        <option value="4x6">4x6 Postcard</option>
+                        <option value="Square">Square</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Frame Image</label>
+                    
+                    {!frameImage ? (
+                      <div 
+                        onClick={() => fileInputRef.current?.click()}
+                        style={{ border: '2px dashed var(--border)', borderRadius: '12px', padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', cursor: 'pointer', background: 'rgba(255,255,255,0.02)', transition: 'background 0.2s' }}
+                      >
+                        {isAnalyzing ? (
+                          <div className="loading-spinner" style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                        ) : (
+                          <>
+                            <Upload size={24} color="var(--text)" />
+                            <div style={{ textAlign: 'center' }}>
+                              <p style={{ margin: '0 0 4px 0', fontWeight: 600, color: 'var(--text-h)' }}>Click to upload frame</p>
+                              <p style={{ margin: 0, fontSize: '12px', color: 'var(--text)' }}>PNG with transparent windows</p>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      <div style={{ position: 'relative', border: '1px solid var(--border)', borderRadius: '8px', background: 'var(--code-bg)', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '20px', minHeight: '200px' }}>
+                        <div style={{ position: 'relative', width: 'auto', height: '100%', maxHeight: '300px', aspectRatio: `${frameSize.width}/${frameSize.height}` }}>
+                          <img src={frameImage} alt="Frame preview" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                          {/* AI Slots Overlay */}
+                          {analyzedSlots.map(slot => (
+                            <div key={slot.id} style={{
+                              position: 'absolute',
+                              left: `${(slot.x / frameSize.width) * 100}%`,
+                              top: `${(slot.y / frameSize.height) * 100}%`,
+                              width: `${(slot.width / frameSize.width) * 100}%`,
+                              height: `${(slot.height / frameSize.height) * 100}%`,
+                              border: '2px solid var(--accent)',
+                              background: 'rgba(var(--accent-rgb), 0.2)',
+                              display: 'flex', alignItems: 'center', justifyContent: 'center'
+                            }}>
+                              <span style={{ background: 'var(--accent)', color: '#fff', fontSize: '10px', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>Slot {slot.order}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <Button 
+                          variant="ghost" 
+                          size="small"
+                          onClick={() => { setFrameImage(null); setAnalyzedSlots([]); }}
+                          style={{ position: 'absolute', top: '8px', right: '8px', background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}
+                        >
+                          <X size={14} />
+                        </Button>
+                      </div>
+                    )}
+                    <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept="image/png,image/jpeg,image/webp" style={{ display: 'none' }} />
+                  </div>
+
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            {step === 'simplified' && (
+              <div style={{ padding: '16px 24px', borderTop: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Button variant="ghost" onClick={() => setStep('choose')}>Back</Button>
+                <div style={{ display: 'flex', gap: '12px' }}>
+                  <Button variant="secondary" onClick={handleOpenAdvanced} disabled={isSaving || isAnalyzing}>
+                    <FileEdit size={16} /> Open Advanced
+                  </Button>
+                  <Button variant="primary" onClick={handleSavePublish} disabled={isSaving || isAnalyzing || !frameImage}>
+                    {isSaving ? 'Publishing...' : <><Check size={16} /> Save & Publish</>}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+};

@@ -4,6 +4,7 @@ import { useStore, normalizeTemplate, uid } from '../core/useStore.js';
 import { CANVAS_PRESETS, formatMm, getCanvasPreset } from '../core/constants.js';
 import { AppShell } from '../components/AppShell.jsx';
 import { AboutModal } from '../components/AboutModal.jsx';
+import { TemplateCreationWizard } from '../components/TemplateCreationWizard.jsx';
 import { Button } from '../components/Button.jsx';
 import { analyzeFrameSlots } from '../core/frameSlotAi.js';
 import { motion } from 'framer-motion';
@@ -150,6 +151,7 @@ export default function EditorScreen({ navigate }) {
   const [saveStatus, setSaveStatus] = useState(() => (
     template.id === 'default-template' ? 'unsaved' : 'saved'
   ));
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [isGeneratingMetadata, setIsGeneratingMetadata] = useState(false);
   useEffect(() => {
     const isExplicitAction = location.state?.isExplicitEdit;
@@ -873,7 +875,7 @@ Instructions:
     <div style={{ display: 'flex', gap: '8px' }}>
       <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
       <button className="menu-dropdown-button" onClick={() => navigate('/catalog')}>Catalog</button>
-      <button className="menu-dropdown-button" onClick={() => navigate('/editor')} disabled={!isAuthenticated}>Editor</button>
+      <button className="menu-dropdown-button" onClick={() => setIsWizardOpen(true)} disabled={!isAuthenticated}>Editor</button>
       {!(isElectron() && isMac()) && (
         <>
           <div className="menu-dropdown" onMouseLeave={() => setMenuOpen(false)}>
@@ -881,8 +883,7 @@ Instructions:
             {menuOpen && (
               <div className="menu-dropdown-content" onClick={() => setMenuOpen(false)}>
                 <button className="menu-dropdown-item" onClick={() => {
-                  resetTemplate();
-                  showToast('Started new template', 'success');
+                  setIsWizardOpen(true);
                 }}>New Template</button>
                 <div className="menu-divider" />
                 <button className="menu-dropdown-item" onClick={saveTemplateToBackend} style={{ color: '#10b981', fontWeight: 'bold' }}>Save Template</button>
@@ -1234,6 +1235,17 @@ Instructions:
       )}
 
       {showAboutModal && <AboutModal onClose={() => setShowAboutModal(false)} />}
+      <TemplateCreationWizard
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        onOpenAdvanced={(initialTemplate) => {
+          if (initialTemplate) {
+            setTemplate(initialTemplate);
+          } else {
+            resetTemplate();
+          }
+        }}
+      />
     </AppShell>
   );
 }
