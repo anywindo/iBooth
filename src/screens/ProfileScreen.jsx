@@ -119,7 +119,7 @@ export default function ProfileScreen({ navigate }) {
     } else {
       resetTemplate();
     }
-    navigate('/editor', { state: { returnTo: '/profile' } });
+    navigate('/editor', { state: { returnTo: '/profile', isExplicitEdit: true } });
   };
 
   const fetchTemplatesMethod = useStore((store) => store.fetchTemplates);

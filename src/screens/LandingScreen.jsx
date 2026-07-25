@@ -272,15 +272,15 @@ export default function LandingScreen() {
 
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const resetTemplate = useStore((store) => store.resetTemplate);
+  const setTemplate = useStore((store) => store.setTemplate);
 
   const handleOpenAdvanced = (initialTemplate) => {
     if (initialTemplate) {
-      // You can set the initial template here if LandingScreen sets it directly
-      // setTemplate(initialTemplate);
+      setTemplate(initialTemplate);
     } else {
       resetTemplate();
     }
-    navigate('/editor');
+    navigate('/editor', { state: { isExplicitEdit: true } });
   };
 
   const handleEditorClick = () => {

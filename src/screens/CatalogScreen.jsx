@@ -157,7 +157,7 @@ export default function CatalogScreen({ navigate }) {
     } else {
       resetTemplate();
     }
-    navigate('/editor', { state: { returnTo: '/catalog' } });
+    navigate('/editor', { state: { returnTo: '/catalog', isExplicitEdit: true } });
   };
 
   const handleUpload = async (template) => {

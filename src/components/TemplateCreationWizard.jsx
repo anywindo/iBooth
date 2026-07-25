@@ -3,21 +3,44 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Upload, Sparkles, FileEdit, Check, ArrowRight } from 'lucide-react';
 import { Button } from './Button.jsx';
 import { useStore } from '../core/useStore.js';
+import { useAuthStore } from '../store/authStore.js';
 import { analyzeFrameSlots } from '../core/frameSlotAi.js';
-import { readFileAsDataUrl, readImageSize, compressToTransparentWebp } from '../core/platform.js';
+import { compressToTransparentWebp } from '../utils/compressor.js';
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function readImageSize(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.width, height: img.height });
+    img.onerror = reject;
+    img.src = src;
+  });
+}
 
 export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
+  const { user } = useAuthStore();
   const [step, setStep] = useState('choose'); // 'choose', 'simplified'
   const [name, setName] = useState('');
   const [format, setFormat] = useState('4x6');
+  const [description, setDescription] = useState('');
+  const [tags, setTags] = useState('');
+  const [theme, setTheme] = useState('General');
+  const [colorStyle, setColorStyle] = useState('Light');
   const [frameImage, setFrameImage] = useState(null);
   const [frameSize, setFrameSize] = useState({ width: 0, height: 0 });
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analyzedSlots, setAnalyzedSlots] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
-  
+
   const fileInputRef = useRef(null);
-  const user = useStore(state => state.user);
   const saveTemplate = useStore(state => state.saveTemplate);
   const showToast = useStore(state => state.showToast);
 
@@ -25,6 +48,10 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
     setStep('choose');
     setName('');
     setFormat('4x6');
+    setDescription('');
+    setTags('');
+    setTheme('General');
+    setColorStyle('Light');
     setFrameImage(null);
     setFrameSize({ width: 0, height: 0 });
     setIsAnalyzing(false);
@@ -38,16 +65,24 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
   };
 
   const handleOpenAdvanced = () => {
-    // If they already uploaded an image/slots in simplified mode, we can pass them
+    // Pass whatever data they've inputted so far to the advanced editor
     let initialTemplate = null;
-    if (frameImage) {
+    if (name || description || frameImage || tags || theme !== 'General' || colorStyle !== 'Light') {
       initialTemplate = {
         name,
-        details: { format, slotsCount: analyzedSlots.length },
-        slots: analyzedSlots,
-        frameImage,
-        width: frameSize.width,
-        height: frameSize.height
+        description,
+        tags: tags ? tags.split(',').map(t => t.trim()).filter(Boolean) : [],
+        theme,
+        colorStyle,
+        details: {
+          format,
+          slotsCount: analyzedSlots.length || 0,
+        },
+        slots: analyzedSlots || [],
+        frameImage: frameImage || null,
+        width: frameSize?.width || 1200,
+        height: frameSize?.height || 1800,
+        background: '#ffffff'
       };
     }
     handleClose();
@@ -63,14 +98,24 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
       const compressedBlob = await compressToTransparentWebp(file, 2);
       const dataUrl = await readFileAsDataUrl(compressedBlob);
       const size = await readImageSize(dataUrl);
-      
+
       setFrameImage(dataUrl);
       setFrameSize(size);
+
+      // Auto-detect format based on aspect ratio
+      const ratio = size.width / size.height;
+      if (ratio >= 0.9 && ratio <= 1.1) {
+        setFormat('Square');
+      } else if (ratio <= 0.45 || ratio >= 2.2) {
+        setFormat('2x6');
+      } else {
+        setFormat('4x6');
+      }
 
       // Temporary template object for AI
       const tempTemplate = { width: size.width, height: size.height };
       const result = await analyzeFrameSlots(dataUrl, tempTemplate);
-      
+
       if (result.slots && result.slots.length > 0) {
         setAnalyzedSlots(result.slots);
         showToast(`AI detected ${result.slots.length} slots.`, 'success');
@@ -103,7 +148,14 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
     try {
       const newTemplate = {
         name,
-        details: { format, slotsCount: analyzedSlots.length },
+        details: {
+          format,
+          slotsCount: analyzedSlots.length,
+          description,
+          tags: tags.split(',').map(t => t.trim()).filter(Boolean),
+          theme,
+          colorStyle
+        },
         slots: analyzedSlots,
         frameImage,
         width: frameSize.width,
@@ -113,7 +165,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
 
       const { success, error } = await saveTemplate(newTemplate, user.id, null);
       if (!success) throw new Error(error || 'Failed to save');
-      
+
       showToast('Template published successfully!', 'success');
       handleClose();
     } catch (err) {
@@ -140,9 +192,9 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             style={{
-              position: 'relative', width: '600px', maxWidth: '90vw', background: 'var(--panel)',
+              position: 'relative', width: step === 'simplified' ? '900px' : '600px', maxWidth: '90vw', background: 'var(--panel)',
               borderRadius: '16px', border: '1px solid var(--border)', boxShadow: '0 24px 48px rgba(0,0,0,0.4)',
-              overflow: 'hidden', display: 'flex', flexDirection: 'column'
+              overflow: 'hidden', display: 'flex', flexDirection: 'column', transition: 'width 0.3s ease'
             }}
           >
             {/* Header */}
@@ -155,10 +207,10 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
 
             {/* Body */}
             <div style={{ padding: '32px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-              
+
               {step === 'choose' && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-                  <button 
+                  <button
                     onClick={() => setStep('simplified')}
                     style={{ background: 'var(--bg)', border: '2px solid var(--accent)', borderRadius: '12px', padding: '24px', textAlign: 'left', cursor: 'pointer', transition: 'all 0.2s', display: 'flex', flexDirection: 'column', gap: '12px' }}
                     className="hover-lift"
@@ -170,7 +222,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                     <p style={{ margin: 0, fontSize: '13px', color: 'var(--text)', lineHeight: 1.5 }}>Upload an image and let AI detect slots automatically. Fast and easy.</p>
                   </button>
 
-                  <button 
+                  <button
                     onClick={handleOpenAdvanced}
                     style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '12px', padding: '24px', textAlign: 'left', cursor: 'pointer', transition: 'all 0.2s', display: 'flex', flexDirection: 'column', gap: '12px' }}
                     className="hover-lift"
@@ -185,37 +237,80 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
               )}
 
               {step === 'simplified' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                  <div style={{ display: 'flex', gap: '16px' }}>
-                    <div style={{ flex: 2, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'flex', gap: '32px' }}>
+                  {/* Left Column: Form */}
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Template Name</label>
-                      <input 
-                        type="text" 
-                        value={name} 
-                        onChange={(e) => setName(e.target.value)} 
+                      <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
                         placeholder="e.g. Vintage Photobooth"
-                        style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none' }}
+                        style={{ boxSizing: 'border-box', height: '42px', padding: '0 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none', width: '100%' }}
                       />
                     </div>
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Format</label>
-                      <select 
-                        value={format} 
-                        onChange={(e) => setFormat(e.target.value)}
-                        style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none' }}
-                      >
-                        <option value="2x6">2x6 Strip</option>
-                        <option value="4x6">4x6 Postcard</option>
-                        <option value="Square">Square</option>
-                      </select>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Description</label>
+                      <textarea
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        placeholder="Template description..."
+                        style={{ boxSizing: 'border-box', minHeight: '80px', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none', width: '100%', resize: 'vertical' }}
+                      />
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '16px' }}>
+                      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Theme</label>
+                        <select
+                          value={theme}
+                          onChange={(e) => setTheme(e.target.value)}
+                          style={{ boxSizing: 'border-box', height: '42px', padding: '0 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none', width: '100%' }}
+                        >
+                          <option value="General">General</option>
+                          <option value="Wedding">Wedding</option>
+                          <option value="Birthday">Birthday</option>
+                          <option value="Corporate">Corporate</option>
+                          <option value="Holiday">Holiday</option>
+                          <option value="Vintage">Vintage</option>
+                        </select>
+                      </div>
+                      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Color Style</label>
+                        <select
+                          value={colorStyle}
+                          onChange={(e) => setColorStyle(e.target.value)}
+                          style={{ boxSizing: 'border-box', height: '42px', padding: '0 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none', width: '100%' }}
+                        >
+                          <option value="Light">Light</option>
+                          <option value="Dark">Dark</option>
+                          <option value="Monochrome">Monochrome</option>
+                          <option value="Colorful">Colorful</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Tags (comma separated)</label>
+                      <input
+                        type="text"
+                        value={tags}
+                        onChange={(e) => setTags(e.target.value)}
+                        placeholder="e.g. minimal, polaroid, clean"
+                        style={{ boxSizing: 'border-box', height: '42px', padding: '0 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none', width: '100%' }}
+                      />
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {/* Right Column: Frame Image */}
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Frame Image</label>
-                    
+
+
                     {!frameImage ? (
-                      <div 
+                      <div
                         onClick={() => fileInputRef.current?.click()}
                         style={{ border: '2px dashed var(--border)', borderRadius: '12px', padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', cursor: 'pointer', background: 'rgba(255,255,255,0.02)', transition: 'background 0.2s' }}
                       >
@@ -251,8 +346,8 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                             </div>
                           ))}
                         </div>
-                        <Button 
-                          variant="ghost" 
+                        <Button
+                          variant="ghost"
                           size="small"
                           onClick={() => { setFrameImage(null); setAnalyzedSlots([]); }}
                           style={{ position: 'absolute', top: '8px', right: '8px', background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}
@@ -274,7 +369,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                 <Button variant="ghost" onClick={() => setStep('choose')}>Back</Button>
                 <div style={{ display: 'flex', gap: '12px' }}>
                   <Button variant="secondary" onClick={handleOpenAdvanced} disabled={isSaving || isAnalyzing}>
-                    <FileEdit size={16} /> Open Advanced
+                    <FileEdit size={16} /> Open in Advanced Editor
                   </Button>
                   <Button variant="primary" onClick={handleSavePublish} disabled={isSaving || isAnalyzing || !frameImage}>
                     {isSaving ? 'Publishing...' : <><Check size={16} /> Save & Publish</>}
