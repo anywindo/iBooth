@@ -1,11 +1,14 @@
 ## [0.0.1-stable] - 2026-07-25 - Template Creation Wizard & Stability Improvements
 
+### Known Bugs
+- See REFBUG1.
+
 ### Changelogs
 - Introduced a new Template Creation Wizard offering a simplified, AI-powered flow for auto-detecting photo slots in uploaded frames and seamlessly passing configuration to the Advanced Editor.
 
 ## [0.0.1-beta] - 2026-07-25 - Cloud Integration, UI Polish & Fixes
 
-### Known Bugs
+### Known Bugs (REFBUG1)
 - When printing 4x6 copies on the desktop versions, it only prints 1 page instead of N pages.
 - When printing a 2×6 photo strip with bleed enabled (where the print option automatically places two strips on a single page), the bleed is currently applied to each individual strip. Instead, the bleed should be applied around the outer edges of the entire page layout, wrapping both strips as a single print composition.
 
