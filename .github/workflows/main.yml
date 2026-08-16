@@ -1,8 +1,8 @@
-name: Ping Supabase
+name: Ping Supabase to Prevent Pausing
 
 on:
   schedule:
-    - cron: '0 9 * * 1,4' # 9:00 AM UTC every Monday and Thursday
+    - cron: '0 9 * * 1,4'
   workflow_dispatch:
 
 jobs:
@@ -11,12 +11,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Install Supabase Client
         run: npm install @supabase/supabase-js
@@ -37,7 +37,7 @@ jobs:
               );
 
               const { data, error } = await supabase
-                .from('your_table')
+                .from('songs')
                 .select('*')
                 .limit(1);
 
