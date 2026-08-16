@@ -37,7 +37,7 @@ jobs:
               );
 
               const { data, error } = await supabase
-                .from('songs')
+                .from('templates')
                 .select('*')
                 .limit(1);
 
