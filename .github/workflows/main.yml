@@ -1,0 +1,98 @@
+name: Ping Supabase to Prevent Pausing
+
+on:
+  schedule:
+    - cron: '0 9 * * 1,4' # Monday and Thursday at 09:00 UTC
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: Ping Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.NEXT_SERVICE_ROLE_KEY }}
+        run: |
+          node <<'NODE'
+          const url = process.env.SUPABASE_URL?.trim();
+          const key = process.env.SUPABASE_KEY?.trim();
+
+          if (!url) {
+            throw new Error('SUPABASE_URL is missing. Check the NEXT_PUBLIC_SUPABASE_URL repository secret.');
+          }
+
+          if (!key) {
+            throw new Error('SUPABASE_KEY is missing. Check the NEXT_SERVICE_ROLE_KEY repository secret.');
+          }
+
+          let baseUrl;
+          try {
+            baseUrl = new URL(url);
+          } catch {
+            throw new Error('SUPABASE_URL is not a valid URL.');
+          }
+
+          if (baseUrl.protocol !== 'https:') {
+            throw new Error('SUPABASE_URL must use HTTPS.');
+          }
+
+          const endpoint = new URL('/rest/v1/templates?select=id&limit=1', baseUrl);
+          const maxAttempts = 3;
+
+          async function ping() {
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+              const controller = new AbortController();
+              const timeout = setTimeout(() => controller.abort(), 15_000);
+
+              try {
+                const response = await fetch(endpoint, {
+                  method: 'GET',
+                  headers: {
+                    apikey: key,
+                    Authorization: `Bearer ${key}`,
+                    Accept: 'application/json',
+                  },
+                  signal: controller.signal,
+                });
+
+                if (response.ok) {
+                  console.log(`Supabase ping successful at ${new Date().toISOString()}`);
+                  return;
+                }
+
+                if (response.status >= 400 && response.status < 500) {
+                  throw new Error(`Supabase rejected the request with HTTP ${response.status}. Check the URL, table, and repository secrets.`);
+                }
+
+                throw new Error(`Supabase returned HTTP ${response.status}.`);
+              } catch (error) {
+                const message = error.name === 'AbortError'
+                  ? 'request timed out after 15 seconds'
+                  : error.message;
+
+                if (attempt === maxAttempts) {
+                  throw new Error(`Supabase ping failed after ${maxAttempts} attempts: ${message}`);
+                }
+
+                const delay = attempt * 2_000;
+                console.warn(`Supabase ping attempt ${attempt}/${maxAttempts} failed: ${message}. Retrying in ${delay / 1000}s...`);
+                await new Promise((resolve) => setTimeout(resolve, delay));
+              } finally {
+                clearTimeout(timeout);
+              }
+            }
+          }
+
+          ping().catch((error) => {
+            console.error(error.message);
+            process.exit(1);
+          });
+          NODE
