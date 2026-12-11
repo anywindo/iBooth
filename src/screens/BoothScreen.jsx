@@ -1,14 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import { useStore, storeFinalSession } from '../core/useStore.js';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
+import { useStore, storeFinalSession, normalizeTemplate } from '../core/useStore.js';
+import { supabase } from '../utils/supabase.js';
 import { AppShell } from '../components/AppShell.jsx';
 import { Button } from '../components/Button.jsx';
+import { Card } from '../components/ui/Card';
+import { Select } from '../components/ui/Select';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
 import TemplateCanvas, { drawTemplateToCanvas } from '../components/TemplateCanvas.jsx';
 import Dialog from '../components/Dialog.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
 import rioImage from '../assets/rio.jpg';
 import shutterBeepSound from '../assets/SHUTTER BEEP.mp3';
 import shutterSound from '../assets/SHUTTER.mp3';
+import { FlipHorizontal } from 'lucide-react';
 
 
 
@@ -20,7 +25,7 @@ function createSession(template) {
     templateId: template.id,
     slotIds: template.slots.map((slot) => slot.id),
     currentIndex: 0,
-    captures: template.slots.map(() => null)
+    captures: template.slots.map(() => [])
   };
 }
 
@@ -36,9 +41,13 @@ function sessionMatchesTemplate(session, template) {
   );
 }
 
-function hasAllRequiredCaptures(session, template) {
+function hasAllRequiredCaptures(session, template, captureMode = 'single') {
+  const reqShots = captureMode === 'gif' ? 3 : 1;
   return template.slots.length > 0
-    && template.slots.every((_, index) => Boolean(session.captures[index]));
+    && template.slots.every((_, index) => {
+      const caps = session.captures[index];
+      return Array.isArray(caps) ? (caps.length === reqShots && caps.every(c => Boolean(c))) : Boolean(caps);
+    });
 }
 
 const EFFECTS = [
@@ -73,9 +82,9 @@ function EffectCell({ effect, stream, onSelect }) {
     if (videoRef.current && stream) videoRef.current.srcObject = stream;
   }, [stream]);
   return (
-    <motion.button 
-      type="button" 
-      className="effect-cell" 
+    <motion.button
+      type="button"
+      className="effect-cell"
       onClick={() => onSelect(effect)}
       variants={{
         hidden: { opacity: 0, scale: 0.9 },
@@ -83,7 +92,7 @@ function EffectCell({ effect, stream, onSelect }) {
       }}
     >
       <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: 0, overflow: 'hidden' }}>
-        <video ref={videoRef} autoPlay playsInline muted style={{ filter: effect.filter }} />
+        <video ref={videoRef} autoPlay playsInline muted disablePictureInPicture style={{ filter: effect.filter }} />
         {effect.overlay && (
           <div style={{
             position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
@@ -102,10 +111,13 @@ function EffectCell({ effect, stream, onSelect }) {
 
 export default function BoothScreen({ navigate }) {
   const location = useLocation();
+  const { templateId } = useParams();
   const returnTo = location.state?.returnTo || '/';
   const videoRef = useRef(null);
   const previewWrapRef = useRef(null);
   const template = useStore((store) => store.template);
+  const setTemplate = useStore((store) => store.setTemplate);
+  const setSelectedSlotId = useStore((store) => store.setSelectedSlotId);
   const cameraStream = useStore((store) => store.cameraStream);
   const setCameraStream = useStore((store) => store.setCameraStream);
   const booth = useStore((store) => store.booth);
@@ -117,14 +129,38 @@ export default function BoothScreen({ navigate }) {
     if (template?.id) incrementUsage(template.id);
   }, [template?.id, incrementUsage]);
 
+  useEffect(() => {
+    if (templateId && template?.id !== templateId) {
+      supabase.from('templates').select('*').eq('id', templateId).single().then(({ data, error }) => {
+        if (data && !error) {
+          const normalized = normalizeTemplate(data);
+          setTemplate(normalized);
+          setSelectedSlotId(normalized.slots?.[0]?.id || null);
+        }
+      });
+    }
+  }, [templateId, template?.id, setTemplate, setSelectedSlotId]);
+
   const [countdown, setCountdown] = useState(null);
   const [flash, setFlash] = useState(false);
   const [previewScale, setPreviewScale] = useState(1);
   const [activeEffect, setActiveEffect] = useState(EFFECTS[0]);
   const [availableCameras, setAvailableCameras] = useState([]);
-  const [selectedCameraId, setSelectedCameraId] = useState('');
+  const [selectedCameraId, setSelectedCameraId] = useState(() => localStorage.getItem('last_camera_id') || '');
   const [isAutoCapturing, setIsAutoCapturing] = useState(false);
+  const [isAutoShootMode, setIsAutoShootMode] = useState(true);
   const [timerDuration, setTimerDuration] = useState(3);
+  const newSessionRef = useRef(null);
+  if (!newSessionRef.current || !sessionMatchesTemplate(newSessionRef.current, template)) {
+    newSessionRef.current = createSession(template);
+  }
+  const session = sessionMatchesTemplate(booth, template) ? booth : newSessionRef.current;
+
+  const preferredCaptureMode = useStore((store) => store.preferredCaptureMode);
+  const setPreferredCaptureMode = useStore((store) => store.setPreferredCaptureMode);
+  const captureMode = preferredCaptureMode;
+  const setCaptureMode = setPreferredCaptureMode;
+
   const [isMirrored, setIsMirrored] = useState(true);
   const [showExitDialog, setShowExitDialog] = useState(false);
   const countdownIntervalRef = useRef(null);
@@ -132,12 +168,7 @@ export default function BoothScreen({ navigate }) {
   const countdownAudioRef = useRef(new Audio(shutterBeepSound));
   const shutterAudioRef = useRef(new Audio(shutterSound));
   const isCountdownRunningRef = useRef(false);
-  const newSessionRef = useRef(null);
-  if (!newSessionRef.current || !sessionMatchesTemplate(newSessionRef.current, template)) {
-    newSessionRef.current = createSession(template);
-  }
-  const session = sessionMatchesTemplate(booth, template) ? booth : newSessionRef.current;
-  const isComplete = hasAllRequiredCaptures(session, template);
+  const isComplete = hasAllRequiredCaptures(session, template, captureMode);
 
   const sessionRef = useRef(session);
   useEffect(() => {
@@ -179,10 +210,16 @@ export default function BoothScreen({ navigate }) {
         const devices = await navigator.mediaDevices.enumerateDevices();
         const videoDevices = devices.filter(d => d.kind === 'videoinput');
         setAvailableCameras(videoDevices);
-        if (videoDevices.length > 0 && !selectedCameraId) {
-          const firstCam = videoDevices[0].deviceId;
-          setSelectedCameraId(firstCam);
-          startCamera(firstCam);
+        if (videoDevices.length > 0) {
+          const lastCamId = localStorage.getItem('last_camera_id');
+          const isValidLastCam = videoDevices.some(d => d.deviceId === lastCamId);
+          const firstCam = isValidLastCam ? lastCamId : videoDevices[0].deviceId;
+          if (!selectedCameraId || !videoDevices.some(d => d.deviceId === selectedCameraId)) {
+            setSelectedCameraId(firstCam);
+            startCamera(firstCam);
+          } else {
+            startCamera(selectedCameraId);
+          }
         }
       } catch (e) {
         console.error('Failed to load cameras', e);
@@ -194,6 +231,7 @@ export default function BoothScreen({ navigate }) {
   const handleCameraChange = (e) => {
     const newId = e.target.value;
     setSelectedCameraId(newId);
+    localStorage.setItem('last_camera_id', newId);
     startCamera(newId);
   };
 
@@ -235,7 +273,7 @@ export default function BoothScreen({ navigate }) {
       if (event.key === 'ArrowRight') moveSlot(1);
       if (event.key === 'Enter') {
         if (hasAllRequiredCaptures(sessionRef.current, template)) finishSession();
-        else if (sessionRef.current.captures[sessionRef.current.currentIndex]) moveSlot(1);
+        else if (sessionRef.current.captures[sessionRef.current.currentIndex]?.length === 3) moveSlot(1);
       }
       if (event.key === 'Escape') {
         setCountdown(null);
@@ -252,7 +290,7 @@ export default function BoothScreen({ navigate }) {
     const deviceId = typeof deviceIdParam === 'string' ? deviceIdParam : selectedCameraId;
     if (cameraStream && !deviceId) return;
     if (cameraStream) stopCameraStream();
-    
+
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setCountdown('No HTTPS');
@@ -287,13 +325,13 @@ export default function BoothScreen({ navigate }) {
 
   function retakeCurrent() {
     const captures = [...session.captures];
-    captures[session.currentIndex] = null;
+    captures[session.currentIndex] = [];
     updateSession({ captures });
   }
 
   function resetAllCaptures() {
     updateSession({
-      captures: template.slots.map(() => null),
+      captures: template.slots.map(() => []),
       currentIndex: 0
     });
   }
@@ -356,7 +394,7 @@ export default function BoothScreen({ navigate }) {
       ctx.filter = activeEffect.filter;
     }
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    
+
     if (activeEffect.overlay) {
       ctx.filter = 'none';
       ctx.globalCompositeOperation = activeEffect.blendMode || 'source-over';
@@ -370,40 +408,73 @@ export default function BoothScreen({ navigate }) {
       });
       ctx.globalCompositeOperation = 'source-over'; // Reset
     }
-    
+
     const currentSession = sessionRef.current;
     const captures = [...currentSession.captures];
-    captures[currentSession.currentIndex] = canvas.toDataURL('image/png');
+    const currentSlotCaptures = [...(captures[currentSession.currentIndex] || [])];
+    currentSlotCaptures.push(canvas.toDataURL('image/png'));
+    captures[currentSession.currentIndex] = currentSlotCaptures;
+
     setFlash(true);
     setTimeout(() => setFlash(false), 220);
+
+    // Only advance if we have the required captures for this slot
+    const reqShots = captureMode === 'gif' ? 3 : 1;
+    const shouldAdvance = currentSlotCaptures.length >= reqShots;
+    const nextIndex = shouldAdvance && currentSession.currentIndex < template.slots.length - 1
+      ? currentSession.currentIndex + 1
+      : currentSession.currentIndex;
+
     updateSession({
       captures,
-      currentIndex: currentSession.currentIndex < template.slots.length - 1 ? currentSession.currentIndex + 1 : currentSession.currentIndex
+      currentIndex: nextIndex
     });
   }
 
   useEffect(() => {
-    if (isAutoCapturing && !countdown) {
-      const currentSession = sessionRef.current;
-      if (hasAllRequiredCaptures(currentSession, template)) {
+    if (countdown) {
+      clearAutoCaptureTimeout();
+      return;
+    }
+
+    const currentSession = sessionRef.current;
+    const reqShots = captureMode === 'gif' ? 3 : 1;
+    const currentCaps = currentSession.captures[currentSession.currentIndex];
+
+    // 1. Always complete a partially captured slot, even if isAutoCapturing is false
+    if (currentCaps && currentCaps.length > 0 && currentCaps.length < reqShots) {
+      clearAutoCaptureTimeout();
+      autoCaptureTimeoutRef.current = setTimeout(() => {
+        autoCaptureTimeoutRef.current = null;
+        captureWithCountdown();
+      }, 1200);
+      return;
+    }
+
+    // 2. Handle moving to the next slot if isAutoCapturing is true
+    if (isAutoCapturing) {
+      if (hasAllRequiredCaptures(currentSession, template, captureMode)) {
         setIsAutoCapturing(false);
         clearAutoCaptureTimeout();
-      } else if (!currentSession.captures[currentSession.currentIndex]) {
-        clearAutoCaptureTimeout();
-        autoCaptureTimeoutRef.current = setTimeout(() => {
-          autoCaptureTimeoutRef.current = null;
-          captureWithCountdown();
-        }, 1200); // 1.2s delay before starting next countdown
       } else {
         clearAutoCaptureTimeout();
-        const nextUncaptured = currentSession.captures.findIndex(c => !c);
-        if (nextUncaptured !== -1) selectSlot(nextUncaptured);
+        const nextUncaptured = currentSession.captures.findIndex(c => !Array.isArray(c) || c.length < reqShots);
+
+        if (nextUncaptured !== -1) {
+          if (nextUncaptured === currentSession.currentIndex) {
+            autoCaptureTimeoutRef.current = setTimeout(() => {
+              autoCaptureTimeoutRef.current = null;
+              captureWithCountdown();
+            }, 1200);
+          } else {
+            selectSlot(nextUncaptured);
+          }
+        }
       }
     } else {
       clearAutoCaptureTimeout();
     }
-    return () => clearAutoCaptureTimeout();
-  }, [isAutoCapturing, countdown, session.captures, session.currentIndex]);
+  }, [isAutoCapturing, countdown, session.captures, session.currentIndex, captureMode]);
 
   useEffect(() => {
     return () => {
@@ -414,47 +485,55 @@ export default function BoothScreen({ navigate }) {
 
   async function finishSession() {
     const currentSession = sessionRef.current;
-    if (!hasAllRequiredCaptures(currentSession, template)) return;
-    
+    if (!hasAllRequiredCaptures(currentSession, template, captureMode)) return;
+
     const startTime = performance.now();
-    
+
     const canvas = document.createElement('canvas');
     canvas.width = template.width;
     canvas.height = template.height;
     await drawTemplateToCanvas(template, canvas, currentSession.captures, -1);
-    
+
     const endTime = performance.now();
     useStore.getState().logTemplateEvent(template.id, 'render', {
       render_time_ms: Math.round(endTime - startTime),
       photoCount: template.slots.length
     });
-    
+
     canvas.toBlob((blob) => {
       const sessionToStore = { ...currentSession };
       delete sessionToStore.captures; // Remove massive base64 arrays to save space
-      storeFinalSession({ 
-        ...sessionToStore, 
-        image: URL.createObjectURL(blob), 
-        templateName: template.name 
+      storeFinalSession({
+        ...sessionToStore,
+        image: URL.createObjectURL(blob),
+        templateName: template.name
       });
       navigate(`/preview/${currentSession.id}`, { state: { returnTo } });
     }, 'image/png');
   }
 
+  const isModeLocked = session.captures.some(c => c && c.length > 0);
+
   const actions = (
-    <>
-      {/* Empty actions since Exit moved to bottom controls */}
-    </>
+    <SegmentedControl
+      options={[
+        { label: 'Single Photo', value: 'single' },
+        { label: '3-shots GIF', value: 'gif' }
+      ]}
+      value={captureMode}
+      onChange={setCaptureMode}
+      disabled={isModeLocked}
+    />
   );
 
   return (
-    <AppShell title="iBooth" actions={actions}>
+    <AppShell title="iBooth" menu={actions}>
       <main className="booth-layout">
         <section className="booth-main">
           <div className="camera-pane">
             <aside className="effects-sidebar">
               <div className="effects-sidebar-title">Effects</div>
-              <motion.div 
+              <motion.div
                 className="effects-list"
                 initial="hidden"
                 animate="visible"
@@ -466,16 +545,16 @@ export default function BoothScreen({ navigate }) {
                 }}
               >
                 {EFFECTS.map(eff => (
-                  <EffectCell 
-                    key={eff.name} 
-                    effect={eff} 
-                    stream={cameraStream} 
-                    onSelect={(f) => setActiveEffect(f)} 
+                  <EffectCell
+                    key={eff.name}
+                    effect={eff}
+                    stream={cameraStream}
+                    onSelect={(f) => setActiveEffect(f)}
                   />
                 ))}
               </motion.div>
             </aside>
-            <motion.div 
+            <motion.div
               className="camera-preview-stage"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -483,10 +562,10 @@ export default function BoothScreen({ navigate }) {
               transition={{ duration: 0.2 }}
             >
               <div style={{ position: 'relative', display: 'flex', width: '100%', height: '100%' }}>
-                <video ref={videoRef} autoPlay playsInline muted style={{ 
-                  filter: activeEffect.filter !== 'none' ? activeEffect.filter : 'none', 
-                  width: '100%', 
-                  height: '100%', 
+                <video ref={videoRef} autoPlay playsInline muted disablePictureInPicture style={{
+                  filter: activeEffect.filter !== 'none' ? activeEffect.filter : 'none',
+                  width: '100%',
+                  height: '100%',
                   objectFit: 'cover',
                   transform: isMirrored ? 'scaleX(-1)' : 'none'
                 }} />
@@ -500,24 +579,84 @@ export default function BoothScreen({ navigate }) {
                     pointerEvents: 'none'
                   }} />
                 )}
+                <div style={{
+                  position: 'absolute',
+                  bottom: '16px',
+                  left: '16px',
+                  display: 'flex',
+                  gap: '8px',
+                  zIndex: 10,
+                  alignItems: 'center'
+                }}>
+                  <button
+                    type="button"
+                    onClick={() => setIsMirrored(!isMirrored)}
+                    style={{
+                      width: '44px',
+                      height: '44px',
+                      borderRadius: '50%',
+                      background: 'rgba(0,0,0,0.5)',
+                      border: '1px solid rgba(255,255,255,0.2)',
+                      color: 'white',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                      backdropFilter: 'blur(8px)',
+                      transition: 'all 0.2s'
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(0,0,0,0.7)'}
+                    onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(0,0,0,0.5)'}
+                    title={isMirrored ? "Unmirror Camera" : "Mirror Camera"}
+                  >
+                    <FlipHorizontal size={22} />
+                  </button>
+                  <select
+                    style={{
+                      width: 'auto',
+                      padding: '0 12px',
+                      height: '44px',
+                      borderRadius: '22px',
+                      background: 'rgba(0,0,0,0.5)',
+                      border: '1px solid rgba(255,255,255,0.2)',
+                      color: 'white',
+                      cursor: 'pointer',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                      backdropFilter: 'blur(8px)',
+                      transition: 'all 0.2s',
+                      outline: 'none',
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(0,0,0,0.7)'}
+                    onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(0,0,0,0.5)'}
+                    value={timerDuration}
+                    onChange={(e) => setTimerDuration(Number(e.target.value))}
+                  >
+                    <option value={0} style={{ color: 'black' }}>Burst (0s)</option>
+                    <option value={3} style={{ color: 'black' }}>3s Timer</option>
+                    <option value={5} style={{ color: 'black' }}>5s Timer</option>
+                    <option value={10} style={{ color: 'black' }}>10s Timer</option>
+                  </select>
+                </div>
               </div>
               <AnimatePresence>
                 {countdown && (
-                  <motion.div 
+                  <motion.div
                     className="countdown show"
                     key={countdown}
                     initial={{ scale: 0.5, opacity: 0 }}
                     animate={{ scale: 1.2, opacity: 1 }}
                     exit={{ scale: 2, opacity: 0 }}
                     transition={{ duration: 0.3 }}
+                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
                   >
-                    {countdown}
+                    <div>{countdown}</div>
                   </motion.div>
                 )}
               </AnimatePresence>
               <AnimatePresence>
                 {flash && (
-                  <motion.div 
+                  <motion.div
                     className="flash show"
                     initial={{ opacity: 1 }}
                     animate={{ opacity: 0 }}
@@ -525,6 +664,23 @@ export default function BoothScreen({ navigate }) {
                   />
                 )}
               </AnimatePresence>
+
+              {captureMode === 'gif' && (
+                <div style={{
+                  position: 'absolute',
+                  top: '16px',
+                  left: '16px',
+                  background: 'rgba(0,0,0,0.6)',
+                  color: 'white',
+                  padding: '6px 12px',
+                  borderRadius: '16px',
+                  fontSize: '18px',
+                  fontWeight: 'bold',
+                  zIndex: 20
+                }}>
+                  Shot {(session.captures[session.currentIndex]?.length || 0) + 1}/3
+                </div>
+              )}
               {availableCameras.length > 0 && (
                 <select className="camera-select" value={selectedCameraId} onChange={handleCameraChange}>
                   {availableCameras.map(cam => (
@@ -536,7 +692,7 @@ export default function BoothScreen({ navigate }) {
               )}
             </motion.div>
           </div>
-          <motion.div 
+          <motion.div
             className="strip-pane booth-preview-pane"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -544,8 +700,8 @@ export default function BoothScreen({ navigate }) {
             transition={{ duration: 0.2 }}
           >
 
-            <motion.div 
-              ref={previewWrapRef} 
+            <motion.div
+              ref={previewWrapRef}
               className="booth-preview-canvas-wrap"
               initial={{ x: 20, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
@@ -556,6 +712,7 @@ export default function BoothScreen({ navigate }) {
                 template={template}
                 captures={session.captures}
                 activeIndex={session.currentIndex}
+                frameIndex={2}
                 onSlotClick={isAutoCapturing || countdown ? undefined : selectSlot}
                 style={{ width: template.width * previewScale, height: template.height * previewScale }}
               />
@@ -566,7 +723,7 @@ export default function BoothScreen({ navigate }) {
             </div>
           </motion.div>
         </section>
-        <motion.section 
+        <motion.section
           style={{ display: 'grid', gridTemplateColumns: 'minmax(620px, 1fr) 430px', gap: '18px', width: '100%' }}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -576,58 +733,77 @@ export default function BoothScreen({ navigate }) {
           {/* Left Panel Controls */}
           <div className="booth-controls" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <button className="danger" style={{ width: '80px', padding: '0 12px' }} onClick={() => setShowExitDialog(true)}>Exit</button>
-            
-            <div className="button-row" style={{ flex: 1, justifyContent: 'center', display: 'flex', gap: '8px' }}>
+
+            <div className="button-row" style={{ flex: 1, justifyContent: 'center', display: 'flex', gap: '8px', alignItems: 'center' }}>
               {isAutoCapturing ? (
                 <button
                   className="danger"
+                  style={{ width: '64px', height: '64px', borderRadius: '50%', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid white', boxShadow: '0 0 0 2px var(--danger)' }}
                   onClick={() => {
                     setIsAutoCapturing(false);
                     setCountdown(null);
                     clearCountdownInterval();
                     clearAutoCaptureTimeout();
                   }}
+                  title="Stop Auto Capture"
                 >
-                  Stop Auto Capture
+                  <div style={{ width: '24px', height: '24px', backgroundColor: 'white', borderRadius: '4px' }}></div>
                 </button>
               ) : (
                 <>
                   <button
-                    className="secondary"
-                    onClick={() => setIsMirrored(!isMirrored)}
-                    style={{ marginRight: '8px' }}
+                    style={{
+                      width: '64px',
+                      height: '64px',
+                      borderRadius: '50%',
+                      padding: 0,
+                      background: 'white',
+                      border: '4px solid var(--accent)',
+                      cursor: !!countdown || (session.captures[session.currentIndex]?.length >= (captureMode === 'gif' ? 3 : 1)) ? 'not-allowed' : 'pointer',
+                      opacity: !!countdown || (session.captures[session.currentIndex]?.length >= (captureMode === 'gif' ? 3 : 1)) ? 0.5 : 1,
+                      transition: 'transform 0.1s, opacity 0.2s',
+                      outline: 'none',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                    }}
+                    onMouseDown={(e) => {
+                      if (!countdown && !(session.captures[session.currentIndex]?.length >= (captureMode === 'gif' ? 3 : 1))) {
+                        e.currentTarget.style.transform = 'scale(0.95)';
+                      }
+                    }}
+                    onMouseUp={(e) => {
+                      e.currentTarget.style.transform = 'scale(1)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'scale(1)';
+                    }}
+                    onClick={() => {
+                      if (isAutoShootMode) {
+                        setIsAutoCapturing(true);
+                      } else {
+                        captureWithCountdown();
+                      }
+                    }}
+                    disabled={!!countdown || (session.captures[session.currentIndex]?.length >= (captureMode === 'gif' ? 3 : 1))}
+                    title={isAutoShootMode ? "Start Auto Capture" : "Capture"}
                   >
-                    {isMirrored ? 'Unmirror' : 'Mirror'}
-                  </button>
-                  <select 
-                    style={{ width: 'auto', padding: '0 8px' }} 
-                    value={timerDuration} 
-                    onChange={(e) => setTimerDuration(Number(e.target.value))}
-                  >
-                    <option value={0}>Burst (0s)</option>
-                    <option value={3}>3s Timer</option>
-                    <option value={5}>5s Timer</option>
-                    <option value={10}>10s Timer</option>
-                  </select>
-                  <button
-                    className="primary"
-                    onClick={captureWithCountdown}
-                    disabled={!!countdown || !!session.captures[session.currentIndex]}
-                  >
-                    Capture
-                  </button>
-                  <button
-                    className="primary"
-                    onClick={() => setIsAutoCapturing(true)}
-                    disabled={!!countdown || isComplete}
-                  >
-                    Start Auto Capture
+                    <div style={{ width: '48px', height: '48px', margin: 'auto', backgroundColor: 'var(--accent)', borderRadius: '50%', transition: 'background-color 0.2s' }}></div>
                   </button>
                 </>
               )}
             </div>
-            
-            <div style={{ width: '80px' }}></div> {/* Spacer to perfectly center the main buttons */}
+
+            <div style={{ width: '80px', display: 'flex', justifyContent: 'flex-end', overflow: 'visible' }}>
+              {!isAutoCapturing && (
+                <SegmentedControl
+                  options={[
+                    { label: 'Auto', value: 'auto' },
+                    { label: 'Single', value: 'single' }
+                  ]}
+                  value={isAutoShootMode ? 'auto' : 'single'}
+                  onChange={(val) => setIsAutoShootMode(val === 'auto')}
+                />
+              )}
+            </div>
           </div>
 
           {/* Right Panel Controls */}
@@ -646,6 +822,7 @@ export default function BoothScreen({ navigate }) {
           <>
             <Button onClick={() => setShowExitDialog(false)}>Cancel</Button>
             <Button variant="danger" onClick={() => {
+              setBooth(null);
               setShowExitDialog(false);
               navigate(returnTo);
             }}>Exit</Button>

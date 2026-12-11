@@ -138,6 +138,9 @@ export const useStore = create((set, get) => {
     booth: null,
     previewZoom: 0.44,
     theme: initialTheme,
+    
+    preferredCaptureMode: 'single',
+    setPreferredCaptureMode: (mode) => set({ preferredCaptureMode: mode }),
     toast: { message: '', type: 'info', visible: false, id: null },
     printerSettings: (() => {
       try {

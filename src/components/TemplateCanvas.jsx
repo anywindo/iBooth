@@ -102,7 +102,7 @@ function loadImage(src) {
   });
 }
 
-export async function drawTemplateToCanvas(template, canvas, captures = [], activeIndex = -1) {
+export async function drawTemplateToCanvas(template, canvas, captures = [], activeIndex = -1, frameIndex = 0) {
   const context = canvas.getContext("2d");
   context.clearRect(0, 0, canvas.width, canvas.height);
   drawBaseFrame(template, context);
@@ -122,8 +122,10 @@ export async function drawTemplateToCanvas(template, canvas, captures = [], acti
     context.lineWidth = 2;
     context.strokeRect(0, 0, slot.width, slot.height);
 
-    if (captures[index]) {
-      const image = await loadImage(captures[index]);
+    const caps = captures[index];
+    if (caps && (!Array.isArray(caps) || caps.length > 0)) {
+      const src = Array.isArray(caps) ? caps[Math.min(frameIndex, caps.length - 1)] : caps;
+      const image = await loadImage(src);
       drawFittedImage(context, image, 0, 0, slot.width, slot.height, slot.fit, false);
     } else {
       context.fillStyle = "#47625d";
@@ -155,14 +157,14 @@ function pointInSlot(point, slot) {
   return localX >= 0 && localX <= slot.width && localY >= 0 && localY <= slot.height;
 }
 
-export default function TemplateCanvas({ template, captures = [], activeIndex = -1, className, style, onSlotClick }) {
+export default function TemplateCanvas({ template, captures = [], activeIndex = -1, frameIndex = 0, className, style, onSlotClick }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
     if (canvasRef.current && template) {
-      drawTemplateToCanvas(template, canvasRef.current, captures, activeIndex);
+      drawTemplateToCanvas(template, canvasRef.current, captures, activeIndex, frameIndex);
     }
-  }, [template, captures, activeIndex]);
+  }, [template, captures, activeIndex, frameIndex]);
 
   if (!template) return null;
 
