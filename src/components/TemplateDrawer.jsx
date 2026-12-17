@@ -81,7 +81,7 @@ export const InteractivePreview = ({ template, style }) => {
         }}
       >
         {/* Front Face */}
-        <div style={{ position: 'absolute', inset: 0, transform: 'translateZ(1px)', background: '#fff', backfaceVisibility: 'hidden', overflow: 'hidden', borderRadius: '2px', boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
+        <div style={{ position: 'absolute', inset: 0, transform: 'translateZ(1px)', background: '#fff', backfaceVisibility: 'hidden', overflow: 'hidden', borderRadius: '2px', border: '1px solid var(--line)' }}>
           {template.slots?.map(slot => (
             <div key={slot.id} style={{
               position: 'absolute',
@@ -153,10 +153,10 @@ export const InteractivePreview = ({ template, style }) => {
       </motion.div>
 
       {/* Toolbar Overlay */}
-      <div
-        onPointerDown={(e) => e.stopPropagation()}
-        onWheel={(e) => e.stopPropagation()}
-        style={{ position: 'absolute', bottom: '16px', display: 'flex', gap: '8px', background: 'var(--bg)', padding: '6px', borderRadius: '8px', border: '1px solid var(--border)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 10 }}
+      <div 
+        onPointerDown={(e) => e.stopPropagation()} 
+        onWheel={(e) => e.stopPropagation()} 
+        style={{ position: 'absolute', bottom: '16px', display: 'flex', gap: '8px', background: 'var(--panel)', padding: '6px', borderRadius: '12px', border: '1px solid var(--line)', zIndex: 10 }}
       >
         <button onClick={handleZoomIn} style={{ background: 'transparent', border: 'none', color: 'var(--text)', cursor: 'pointer', padding: '6px', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Zoom In">
           <ZoomIn size={18} />
@@ -221,9 +221,9 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            style={{
-              position: 'relative', width: '1000px', maxWidth: '100vw', background: 'var(--bg)',
-              borderLeft: '1px solid var(--border)', boxShadow: '-8px 0 32px rgba(0,0,0,0.2)',
+            style={{ 
+              position: 'relative', width: '1000px', maxWidth: '100vw', background: 'var(--bg)', 
+              borderLeft: '1px solid var(--line)', boxShadow: 'none',
               display: 'flex', flexDirection: 'row', padding: '24px', gap: '24px'
             }}
           >

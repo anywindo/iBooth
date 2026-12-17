@@ -1226,7 +1226,7 @@ Instructions:
               <Button variant="secondary" onClick={() => setShowSaveSuccessModal(false)}>
                 Continue Editing
               </Button>
-              <Button variant="primary" onClick={() => navigate('/catalog')}>
+              <Button variant="primary" onClick={() => navigate('/')}>
                 Go to Catalog
               </Button>
             </div>

@@ -68,7 +68,7 @@ export default function DownloadScreen() {
 
   const menu = (
     <div style={{ display: 'flex', gap: '8px' }}>
-      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
+      {/* <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button> */}
     </div>
   );
 

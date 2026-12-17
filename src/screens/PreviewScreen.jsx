@@ -6,7 +6,8 @@ import { AppShell } from '../components/AppShell.jsx';
 import { Button } from '../components/Button.jsx';
 import TemplateCanvas from '../components/TemplateCanvas.jsx';
 import Dialog from '../components/Dialog.jsx';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Printer, Download, ArrowLeft, RotateCcw, LogOut, SlidersHorizontal, ChevronDown, ZoomIn, ZoomOut, Maximize, Minus, Plus } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
 
 function slug(value) {
@@ -44,12 +45,24 @@ export default function PreviewScreen({ navigate }) {
   const [filename, setFilename] = useState(slug(session.templateName || template.name));
   const [format, setFormat] = useState('png');
   const [ppi, setPpi] = useState(output.dpi);
+  const [showExportSettings, setShowExportSettings] = useState(false);
   const [colorMode, setColorMode] = useState('rgb');
   const [includeBleed, setIncludeBleed] = useState(output.enableBleed);
   const [previewBleed, setPreviewBleed] = useState(output.bleed);
   const [previewBleedColor, setPreviewBleedColor] = useState(output.bleedColor);
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [showNewSessionDialog, setShowNewSessionDialog] = useState(false);
+  const [printCopies, setPrintCopies] = useState(1);
+
+  const scale = ppi / output.dpi;
+  const imageWidth = Math.round(output.width * scale);
+  const imageHeight = Math.round(output.height * scale);
+  const bleedPixels = includeBleed ? Math.round(previewBleed / 25.4 * ppi) : 0;
+  const exportWidth = imageWidth + 2 * bleedPixels;
+  const exportHeight = imageHeight + 2 * bleedPixels;
+  const targetWidth = session.image ? exportWidth : output.width;
+  const targetHeight = session.image ? exportHeight : output.height;
+  const minZoom = Math.min(0.1, fitZoom || 0.1);
 
   useEffect(() => {
     const node = paneRef.current;
@@ -57,7 +70,7 @@ export default function PreviewScreen({ navigate }) {
     const resize = () => {
       const availableWidth = Math.max(160, node.clientWidth - 72);
       const availableHeight = Math.max(160, node.clientHeight - 72);
-      const nextFitZoom = Math.min(availableWidth / output.width, availableHeight / output.height, 1);
+      const nextFitZoom = Math.min(availableWidth / targetWidth, availableHeight / targetHeight, 1);
       setFitZoom(nextFitZoom);
       setPreviewZoom(nextFitZoom);
     };
@@ -65,7 +78,7 @@ export default function PreviewScreen({ navigate }) {
     const observer = new ResizeObserver(resize);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [output.width, output.height, setPreviewZoom]);
+  }, [targetWidth, targetHeight, setPreviewZoom]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -106,20 +119,13 @@ export default function PreviewScreen({ navigate }) {
         e.preventDefault();
         const zoomSensitivity = 0.005;
         const zoomChange = e.deltaY * -zoomSensitivity;
-        setPreviewZoom((prev) => Math.min(Math.max(0.18, prev + zoomChange), 1.6));
+        setPreviewZoom((prev) => Math.min(Math.max(minZoom, prev + zoomChange), 1.6));
       }
     };
 
     pane.addEventListener('wheel', handleWheel, { passive: false });
     return () => pane.removeEventListener('wheel', handleWheel);
-  }, [setPreviewZoom]);
-
-  const scale = ppi / output.dpi;
-  const imageWidth = Math.round(output.width * scale);
-  const imageHeight = Math.round(output.height * scale);
-  const bleedPixels = includeBleed ? Math.round(previewBleed / 25.4 * ppi) : 0;
-  const exportWidth = imageWidth + 2 * bleedPixels;
-  const exportHeight = imageHeight + 2 * bleedPixels;
+  }, [setPreviewZoom, minZoom]);
 
   async function downloadFinal() {
     if (!session.image) return;
@@ -252,14 +258,13 @@ export default function PreviewScreen({ navigate }) {
       colorMode 
     });
 
+    const rawCopies = Math.max(1, printCopies || 1);
+    const targetCopies = isStrip ? Math.ceil(rawCopies / 2) : rawCopies;
+
     if (isElectron()) {
       const ps = useStore.getState().printerSettings;
       const showToast = useStore.getState().showToast;
       showToast('Sending to printer...', 'info');
-
-      // Double strip prints 2 per sheet. Calculate physical sheets to print.
-      const rawCopies = ps.enabled ? (ps.copies || 1) : 1;
-      const targetCopies = isStrip ? Math.ceil(rawCopies / 2) : rawCopies;
 
       window.electronAPI.print.printImage({
         imagePath: finalCanvas.toDataURL('image/png'),
@@ -279,17 +284,21 @@ export default function PreviewScreen({ navigate }) {
 
     const win = window.open('', '_blank', 'width=900,height=1200');
     if (!win) return;
+    const dataUrl = finalCanvas.toDataURL('image/png');
+    const pagesHtml = Array.from({ length: targetCopies }, () => `<div class="print-page"><img src="${dataUrl}" /></div>`).join('');
     win.document.write(`
       <html>
         <head>
           <title>Print Photobooth Strip</title>
           <style>
             @page { margin: 0; }
-            body, html { margin: 0; padding: 0; width: 100%; height: 100%; }
-            img { width: 100%; height: 100%; display: block; object-fit: fill; }
+            html, body { margin: 0; padding: 0; width: 100%; font-size: 0; line-height: 0; }
+            .print-page { width: 100vw; height: 100vh; overflow: hidden; page-break-after: always; break-after: page; page-break-inside: avoid; break-inside: avoid; }
+            .print-page:last-child { page-break-after: auto; break-after: auto; }
+            .print-page img { width: 100%; height: 100%; display: block; object-fit: fill; }
           </style>
         </head>
-        <body><img src="${finalCanvas.toDataURL('image/png')}" /></body>
+        <body>${pagesHtml}</body>
       </html>
     `);
     win.document.close();
@@ -297,121 +306,270 @@ export default function PreviewScreen({ navigate }) {
     setTimeout(() => win.print(), 250);
   }
 
-  const actions = (
-    <>
-      <Button variant="warning" onClick={() => setShowNewSessionDialog(true)}>New Session</Button>
-    </>
-  );
-
   return (
-    <AppShell title="Preview" actions={actions}>
-      <main className="preview-layout" style={{ display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(620px, 1fr) 340px', gap: '24px', flex: 1, overflow: 'hidden' }}>
-          <motion.section
-            ref={paneRef}
-            className="final-pane"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
-          >
-          <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.5, type: 'spring' }}
-            style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}
-          >
-            {session.image ? (
-              <canvas
-                ref={canvasRef}
-                className="preview-canvas"
-                width={exportWidth}
-                height={exportHeight}
-                style={{
-                  width: exportWidth * previewZoom,
-                  height: exportHeight * previewZoom,
-                  boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
-                }}
-              />
-            ) : (
-              <TemplateCanvas className="preview-canvas" template={template} style={{ width: output.width * previewZoom, height: output.height * previewZoom }} />
-            )}
-          </motion.div>
-          <div className="zoom-hud">
-            <Button variant="icon" title="Zoom out" onClick={() => setPreviewZoom(Math.max(0.18, previewZoom / 1.15))}>-</Button>
-            <Button title="Fit to screen" onClick={() => setPreviewZoom(fitZoom)}>Fit</Button>
-            <Button title="100%" onClick={() => setPreviewZoom(1)}>100%</Button>
-            <Button variant="icon" title="Zoom in" onClick={() => setPreviewZoom(Math.min(1.6, previewZoom * 1.15))}>+</Button>
-            <span className="zoom-value">{Math.round(previewZoom * 100)}%</span>
-          </div>
-        </motion.section>
-        <aside className="export-pane">
-          <h2 className="panel-title">Export Settings</h2>
-          <label>File name<input value={filename} onChange={e => setFilename(e.target.value)} /></label>
-          <label>Format
-            <select value={format} onChange={e => setFormat(e.target.value)}>
-              <option value="png">PNG</option>
-              <option value="jpeg">JPEG</option>
-            </select>
-          </label>
-          <label>PPI
-            <select value={ppi} onChange={e => setPpi(Number(e.target.value))}>
-              <option value="150">150</option>
-              <option value="300">300</option>
-              <option value="600">600</option>
-            </select>
-          </label>
-          <label>Color Mode
-            <select value={colorMode} onChange={e => setColorMode(e.target.value)}>
-              <option value="rgb">RGB (Digital)</option>
-              <option value="cmyk">CMYK (Print)</option>
-            </select>
-          </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', marginTop: '8px', marginBottom: '8px' }}>
-            <input type="checkbox" style={{ width: 'auto', margin: 0 }} checked={includeBleed} onChange={e => setIncludeBleed(e.target.checked)} />
-            <span style={{ fontWeight: 'normal' }}>Include Bleed</span>
-          </label>
-          
-          {includeBleed && (
-            <div className="form-grid" style={{ marginBottom: '16px' }}>
-              <label>Bleed amount (mm)
-                <input type="number" min="0" step="1" value={previewBleed || 2} onChange={(event) => setPreviewBleed(Number(event.target.value))} />
-              </label>
-              <label>Bleed Color
-                <input type="color" value={previewBleedColor || '#ffffff'} onChange={(event) => setPreviewBleedColor(event.target.value)} />
-              </label>
-            </div>
-          )}
-
-          <div className="info-grid" style={{ marginTop: '16px' }}>
-            <div className="info-row"><span>Pixels</span><strong>{exportWidth} x {exportHeight}</strong></div>
-            <div className="info-row"><span>Print size</span><strong>{formatMm(output.mmWidth + (includeBleed ? previewBleed * 2 : 0))} mm x {formatMm(output.mmHeight + (includeBleed ? previewBleed * 2 : 0))} mm</strong></div>
-            <div className="info-row"><span>Resolution</span><strong>{ppi} DPI</strong></div>
-            <div className="info-row"><span>Color</span><strong>{colorMode.toUpperCase()}</strong></div>
-          </div>
-        </aside>
-        </div>
-
-        {/* Bottom Bar */}
-        <motion.section 
-          style={{ display: 'grid', gridTemplateColumns: 'minmax(620px, 1fr) 340px', gap: '24px', width: '100%', marginTop: '24px', flexShrink: 0 }}
-          initial={{ opacity: 0, y: 10 }}
+    <AppShell
+      title="Preview"
+      onBack={() => navigate(`/booth/${template.id}`, { state: { returnTo } })}
+      onNavigateAttempt={(action) => {
+        setShowExitDialog(true);
+      }}
+    >
+      <main className="preview-layout preview-touch-layout">
+        <motion.section
+          ref={paneRef}
+          className="final-pane preview-touch-stage"
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
+          exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2 }}
         >
-          {/* Left Panel Controls */}
-          <div className="booth-controls" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
-            <Button variant="secondary" onClick={() => navigate(`/booth/${template.id}`, { state: { returnTo } })}>Back to Booth</Button>
-            <Button variant="danger" style={{ marginLeft: '12px' }} onClick={() => setShowExitDialog(true)}>Exit</Button>
+          <div className="preview-stage-viewport">
+            <motion.div
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.35, type: 'spring' }}
+              style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+            >
+              {session.image ? (
+                <canvas
+                  ref={canvasRef}
+                  className="preview-canvas"
+                  width={exportWidth}
+                  height={exportHeight}
+                  style={{
+                    width: exportWidth * previewZoom,
+                    height: exportHeight * previewZoom
+                  }}
+                />
+              ) : (
+                <TemplateCanvas className="preview-canvas" template={template} style={{ width: output.width * previewZoom, height: output.height * previewZoom }} />
+              )}
+            </motion.div>
           </div>
-          
-          {/* Right Panel Controls */}
-          <div className="button-row" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <Button variant="primary" style={{ width: '100%' }} onClick={downloadFinal}>Download</Button>
-            <Button style={{ width: '100%' }} onClick={printFinal}>Print</Button>
+          <div className="zoom-hud touch-zoom-hud">
+            <button type="button" className="touch-zoom-btn" title="Zoom out" aria-label="Zoom out" onClick={() => setPreviewZoom(Math.max(minZoom, previewZoom / 1.15))}>
+              <ZoomOut size={18} />
+            </button>
+            <button type="button" className="touch-zoom-btn touch-zoom-label" title="Fit to screen" onClick={() => setPreviewZoom(fitZoom)}>
+              <Maximize size={16} />
+              <span>Fit</span>
+            </button>
+            <button type="button" className="touch-zoom-btn touch-zoom-label" title="100%" onClick={() => setPreviewZoom(1)}>
+              <span>{Math.round(previewZoom * 100)}%</span>
+            </button>
+            <button type="button" className="touch-zoom-btn" title="Zoom in" aria-label="Zoom in" onClick={() => setPreviewZoom(Math.min(1.6, previewZoom * 1.15))}>
+              <ZoomIn size={18} />
+            </button>
           </div>
         </motion.section>
+
+        <aside className="export-pane preview-touch-sidebar">
+          <div className="preview-touch-header">
+            <h1 className="preview-touch-title">Your Photo is Ready</h1>
+            <p className="preview-touch-subtitle">
+              {exportWidth} × {exportHeight} px · {formatMm(output.mmWidth + (includeBleed ? previewBleed * 2 : 0))} × {formatMm(output.mmHeight + (includeBleed ? previewBleed * 2 : 0))} mm · {ppi} DPI
+            </p>
+          </div>
+
+          {/* Primary Touch Actions */}
+          <div className="preview-touch-primary-actions">
+            <div className="touch-copies-control">
+              <span className="touch-copies-label">Print Copies</span>
+              <div className="touch-copies-stepper">
+                <button
+                  type="button"
+                  className="touch-copies-btn"
+                  aria-label="Decrease copies"
+                  disabled={printCopies <= 1}
+                  onClick={() => setPrintCopies((c) => Math.max(1, c - 1))}
+                >
+                  <Minus size={18} />
+                </button>
+                <span className="touch-copies-value" aria-live="polite">{printCopies}</span>
+                <button
+                  type="button"
+                  className="touch-copies-btn"
+                  aria-label="Increase copies"
+                  disabled={printCopies >= 99}
+                  onClick={() => setPrintCopies((c) => Math.min(99, c + 1))}
+                >
+                  <Plus size={18} />
+                </button>
+              </div>
+            </div>
+            <button type="button" className="primary touch-action-btn touch-action-hero" onClick={printFinal}>
+              <Printer size={22} />
+              <span>{printCopies > 1 ? `Print ${printCopies} Copies` : 'Print Photo'}</span>
+            </button>
+            <button type="button" className="touch-action-btn touch-action-secondary" onClick={downloadFinal}>
+              <Download size={20} />
+              <span>Download {format.toUpperCase()}</span>
+            </button>
+          </div>
+
+          {/* Collapsible Export Settings */}
+          <div className="touch-settings-card">
+            <button
+              type="button"
+              className="touch-settings-trigger"
+              onClick={() => setShowExportSettings((prev) => !prev)}
+              aria-expanded={showExportSettings}
+            >
+              <span className="touch-settings-trigger-left">
+                <SlidersHorizontal size={18} />
+                <span>Export Settings</span>
+              </span>
+              <ChevronDown
+                size={18}
+                style={{
+                  transform: showExportSettings ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 150ms ease'
+                }}
+              />
+            </button>
+
+            <AnimatePresence initial={false}>
+              {showExportSettings && (
+                <motion.div
+                  className="touch-settings-body"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.18 }}
+                  style={{ overflow: 'hidden' }}
+                >
+                  <div className="touch-settings-fields">
+                    <label className="touch-field">
+                      <span>File Name</span>
+                      <input className="touch-input" value={filename} onChange={e => setFilename(e.target.value)} />
+                    </label>
+
+                    <div className="touch-field">
+                      <span>Format</span>
+                      <div className="touch-segmented">
+                        {['png', 'jpeg'].map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            className={`touch-seg-btn ${format === opt ? 'active' : ''}`}
+                            onClick={() => setFormat(opt)}
+                          >
+                            {opt.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="touch-field">
+                      <span>Quality (PPI)</span>
+                      <div className="touch-segmented">
+                        {[150, 300, 600].map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            className={`touch-seg-btn ${ppi === opt ? 'active' : ''}`}
+                            onClick={() => setPpi(opt)}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="touch-field">
+                      <span>Color Mode</span>
+                      <div className="touch-segmented">
+                        {[
+                          { id: 'rgb', label: 'RGB (Digital)' },
+                          { id: 'cmyk', label: 'CMYK (Print)' }
+                        ].map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className={`touch-seg-btn ${colorMode === opt.id ? 'active' : ''}`}
+                            onClick={() => setColorMode(opt.id)}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className={`touch-toggle-row ${includeBleed ? 'active' : ''}`}
+                      onClick={() => setIncludeBleed(!includeBleed)}
+                      aria-pressed={includeBleed}
+                    >
+                      <span>Include Print Bleed</span>
+                      <span className={`touch-switch ${includeBleed ? 'on' : ''}`}>
+                        <span className="touch-switch-knob" />
+                      </span>
+                    </button>
+
+                    {includeBleed && (
+                      <div className="form-grid">
+                        <label className="touch-field">
+                          <span>Bleed (mm)</span>
+                          <input
+                            className="touch-input"
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={previewBleed || 2}
+                            onChange={(event) => setPreviewBleed(Number(event.target.value))}
+                          />
+                        </label>
+                        <label className="touch-field">
+                          <span>Bleed Color</span>
+                          <input
+                            className="touch-input"
+                            type="color"
+                            value={previewBleedColor || '#ffffff'}
+                            onChange={(event) => setPreviewBleedColor(event.target.value)}
+                            style={{ padding: '4px' }}
+                          />
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <div className="preview-touch-spacer" />
+
+          {/* Secondary Navigation Touch Actions */}
+          <div className="preview-touch-footer-actions">
+            <button
+              type="button"
+              className="touch-action-btn touch-action-subtle"
+              onClick={() => navigate(`/booth/${template.id}`, { state: { returnTo } })}
+            >
+              <ArrowLeft size={18} />
+              <span>Back to Booth</span>
+            </button>
+            <div className="preview-touch-footer-row">
+              <button
+                type="button"
+                className="touch-action-btn touch-action-subtle"
+                onClick={() => setShowNewSessionDialog(true)}
+              >
+                <RotateCcw size={18} />
+                <span>New Session</span>
+              </button>
+              <button
+                type="button"
+                className="touch-action-btn touch-action-danger"
+                onClick={() => setShowExitDialog(true)}
+              >
+                <LogOut size={18} />
+                <span>Exit</span>
+              </button>
+            </div>
+          </div>
+        </aside>
       </main>
 
       <Dialog

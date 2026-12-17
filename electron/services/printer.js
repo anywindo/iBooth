@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import fs from 'fs';
 import os from 'os';
 
-function createHiddenPrintWindow(imagePath, onSuccess, onError) {
+function createHiddenPrintWindow(imagePath, copies, onSuccess, onError) {
   const printWindow = new BrowserWindow({
     show: false,
     webPreferences: {
@@ -33,7 +33,7 @@ function createHiddenPrintWindow(imagePath, onSuccess, onError) {
   ipcMain.on('print-error', errorHandler);
 
   printWindow.webContents.on('did-finish-load', () => {
-    printWindow.webContents.send('print-init', { imagePath });
+    printWindow.webContents.send('print-init', { imagePath, copies });
   });
 
   return printWindow;
@@ -79,25 +79,63 @@ export async function printImage({ imagePath, copies = 1, silent = false, device
   // Convert to CMYK colour space in the background
   const cmykImagePath = await convertToCmyk(imagePath);
 
+  const normalizedCopies = Math.max(1, Math.floor(Number(copies) || 1));
+
   return new Promise((resolve, reject) => {
-    createHiddenPrintWindow(cmykImagePath, (printWindow) => {
-      const printOptions = {
-        silent,
-        printBackground: true,
-        color: true,
-        copies,
-      };
-      if (deviceName) {
-        printOptions.deviceName = deviceName;
-      }
-      printWindow.webContents.print(printOptions, (success, failureReason) => {
-        printWindow.close();
-        if (!success) {
-          reject(new Error(`Print failed: ${failureReason}`));
-        } else {
+    createHiddenPrintWindow(cmykImagePath, normalizedCopies, async (printWindow) => {
+      try {
+        const trimmedDeviceName = typeof deviceName === 'string' ? deviceName.trim() : '';
+
+        if (trimmedDeviceName === 'Save as PDF') {
+          const base64Data = imagePath.replace(/^data:image\/\w+;base64,/, '');
+          const meta = await sharp(Buffer.from(base64Data, 'base64')).metadata();
+          const isLandscape = (meta.width || 0) > (meta.height || 0);
+          const pdfBuffer = await printWindow.webContents.printToPDF({
+            printBackground: true,
+            margins: { top: 0, bottom: 0, left: 0, right: 0 },
+            pageSize: isLandscape ? { width: 6, height: 4 } : { width: 4, height: 6 },
+          });
+          if (!printWindow.isDestroyed()) printWindow.close();
+          const tempPath = path.join(os.tmpdir(), `ibooth-print-${Date.now()}.pdf`);
+          fs.writeFileSync(tempPath, pdfBuffer);
+          await shell.openPath(tempPath);
           resolve(true);
+          return;
         }
-      });
+
+        if (trimmedDeviceName) {
+          const printers = await printWindow.webContents.getPrintersAsync();
+          const matched = printers.find((p) => p.name === trimmedDeviceName);
+          if (!matched) {
+            if (!printWindow.isDestroyed()) printWindow.close();
+            reject(new Error(`Printer "${trimmedDeviceName}" is not available. Please check your printer settings.`));
+            return;
+          }
+        }
+
+        const printOptions = {
+          silent: Boolean(silent),
+          printBackground: true,
+          color: true,
+          // Multi-copy pagination is handled in print-template.html because
+          // Electron/Chromium ignores printOptions.copies on macOS and some drivers.
+          copies: 1,
+        };
+        if (trimmedDeviceName) {
+          printOptions.deviceName = trimmedDeviceName;
+        }
+        printWindow.webContents.print(printOptions, (success, failureReason) => {
+          if (!printWindow.isDestroyed()) printWindow.close();
+          if (!success) {
+            reject(new Error(`Print failed: ${failureReason}`));
+          } else {
+            resolve(true);
+          }
+        });
+      } catch (err) {
+        if (!printWindow.isDestroyed()) printWindow.close();
+        reject(err);
+      }
     }, reject);
   });
 }

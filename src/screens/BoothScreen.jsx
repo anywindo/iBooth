@@ -6,6 +6,7 @@ import { Button } from '../components/Button.jsx';
 import TemplateCanvas, { drawTemplateToCanvas } from '../components/TemplateCanvas.jsx';
 import Dialog from '../components/Dialog.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
+import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2, Maximize2, Minimize2, Repeat } from 'lucide-react';
 import rioImage from '../assets/rio.jpg';
 import shutterBeepSound from '../assets/SHUTTER BEEP.mp3';
 import shutterSound from '../assets/SHUTTER.mp3';
@@ -67,7 +68,7 @@ const EFFECTS = [
   { name: 'Brightness', filter: 'brightness(150%)' },
 ];
 
-function EffectCell({ effect, stream, onSelect }) {
+function EffectCell({ effect, stream, isActive, onSelect }) {
   const videoRef = useRef(null);
   useEffect(() => {
     if (videoRef.current && stream) videoRef.current.srcObject = stream;
@@ -75,7 +76,7 @@ function EffectCell({ effect, stream, onSelect }) {
   return (
     <motion.button 
       type="button" 
-      className="effect-cell" 
+      className={`effect-cell ${isActive ? 'active' : ''}`} 
       onClick={() => onSelect(effect)}
       variants={{
         hidden: { opacity: 0, scale: 0.9 },
@@ -124,9 +125,11 @@ export default function BoothScreen({ navigate }) {
   const [availableCameras, setAvailableCameras] = useState([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [isAutoCapturing, setIsAutoCapturing] = useState(false);
+  const [autoMode, setAutoMode] = useState(false);
   const [timerDuration, setTimerDuration] = useState(3);
   const [isMirrored, setIsMirrored] = useState(true);
-  const [showExitDialog, setShowExitDialog] = useState(false);
+  const [isPreviewMaximized, setIsPreviewMaximized] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState(null);
   const countdownIntervalRef = useRef(null);
   const autoCaptureTimeoutRef = useRef(null);
   const countdownAudioRef = useRef(new Audio(shutterBeepSound));
@@ -138,6 +141,13 @@ export default function BoothScreen({ navigate }) {
   }
   const session = sessionMatchesTemplate(booth, template) ? booth : newSessionRef.current;
   const isComplete = hasAllRequiredCaptures(session, template);
+  const capturedCount = session.captures.filter(Boolean).length;
+  const totalSlots = template.slots.length;
+  const TIMER_OPTIONS = [0, 3, 5, 10];
+  const cycleTimerDuration = () => {
+    const idx = TIMER_OPTIONS.indexOf(timerDuration);
+    setTimerDuration(TIMER_OPTIONS[(idx + 1) % TIMER_OPTIONS.length]);
+  };
 
   const sessionRef = useRef(session);
   useEffect(() => {
@@ -222,7 +232,7 @@ export default function BoothScreen({ navigate }) {
     const observer = new ResizeObserver(resize);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [template.width, template.height]);
+  }, [template.width, template.height, isPreviewMaximized]);
 
   useEffect(() => {
     const handler = (event) => {
@@ -296,6 +306,22 @@ export default function BoothScreen({ navigate }) {
       captures: template.slots.map(() => null),
       currentIndex: 0
     });
+  }
+
+  function stopAutoCapture() {
+    setIsAutoCapturing(false);
+    setCountdown(null);
+    clearCountdownInterval();
+    clearAutoCaptureTimeout();
+  }
+
+  function handleCaptureClick() {
+    if (autoMode) {
+      if (isComplete || isAutoCapturing) return;
+      setIsAutoCapturing(true);
+      return;
+    }
+    captureWithCountdown();
   }
 
   function captureWithCountdown() {
@@ -448,9 +474,14 @@ export default function BoothScreen({ navigate }) {
   );
 
   return (
-    <AppShell title="iBooth" actions={actions}>
+    <AppShell
+      title="iBooth"
+      actions={actions}
+      onBack={() => setPendingNavigation(() => () => navigate(returnTo))}
+      onNavigateAttempt={(action) => setPendingNavigation(() => action)}
+    >
       <main className="booth-layout">
-        <section className="booth-main">
+        <section className={`booth-main ${isPreviewMaximized ? 'is-maximized' : ''}`}>
           <div className="camera-pane">
             <aside className="effects-sidebar">
               <div className="effects-sidebar-title">Effects</div>
@@ -470,6 +501,7 @@ export default function BoothScreen({ navigate }) {
                     key={eff.name} 
                     effect={eff} 
                     stream={cameraStream} 
+                    isActive={activeEffect.name === eff.name}
                     onSelect={(f) => setActiveEffect(f)} 
                   />
                 ))}
@@ -487,7 +519,7 @@ export default function BoothScreen({ navigate }) {
                   filter: activeEffect.filter !== 'none' ? activeEffect.filter : 'none', 
                   width: '100%', 
                   height: '100%', 
-                  objectFit: 'cover',
+                  objectFit: 'contain',
                   transform: isMirrored ? 'scaleX(-1)' : 'none'
                 }} />
                 {activeEffect.overlay && (
@@ -525,6 +557,65 @@ export default function BoothScreen({ navigate }) {
                   />
                 )}
               </AnimatePresence>
+              <div className="camera-preview-gradient" aria-hidden="true" />
+              <button
+                type="button"
+                className={`primary booth-preview-capture ${isAutoCapturing ? 'is-stop' : ''}`}
+                onClick={isAutoCapturing ? stopAutoCapture : handleCaptureClick}
+                disabled={!isAutoCapturing && (!!countdown || (autoMode ? isComplete : !!session.captures[session.currentIndex]))}
+                title={isAutoCapturing
+                  ? 'Stop auto capture'
+                  : autoMode
+                    ? 'Take all remaining photos automatically'
+                    : 'Take one photo for the selected slot'}
+              >
+                {isAutoCapturing ? <><Square size={20} /> Stop</> : <><Camera size={22} /> Capture</>}
+              </button>
+              <div className="camera-overlay-left">
+                <button
+                  type="button"
+                  className="camera-maximize-btn"
+                  onClick={() => setIsPreviewMaximized((prev) => !prev)}
+                  title={isPreviewMaximized ? 'Show strip preview' : 'Maximize video preview'}
+                  aria-label={isPreviewMaximized ? 'Show strip preview' : 'Maximize video preview'}
+                >
+                  {isPreviewMaximized ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+                </button>
+
+                <button
+                  type="button"
+                  className={`camera-overlay-btn ${isMirrored ? 'active' : ''}`}
+                  aria-pressed={isMirrored}
+                  aria-label={isMirrored ? 'Mirror is on' : 'Mirror is off'}
+                  onClick={() => setIsMirrored(!isMirrored)}
+                  title={isMirrored ? 'Mirror is on. Tap to turn off.' : 'Mirror is off. Tap to turn on.'}
+                >
+                  <FlipHorizontal size={18} />
+                </button>
+
+                <button
+                  type="button"
+                  className={`camera-overlay-pill ${timerDuration > 0 ? 'active' : ''}`}
+                  onClick={cycleTimerDuration}
+                  title="Tap to change countdown timer"
+                  aria-label={`Countdown timer: ${timerDuration === 0 ? 'No delay' : `${timerDuration} seconds`}`}
+                >
+                  <Timer size={17} />
+                  <span>{timerDuration === 0 ? 'No delay' : `${timerDuration}s`}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`camera-overlay-pill ${autoMode ? 'active' : ''}`}
+                  aria-pressed={autoMode}
+                  disabled={isAutoCapturing || !!countdown || isComplete}
+                  onClick={() => setAutoMode((prev) => !prev)}
+                  title="When on, Capture takes all remaining photos automatically"
+                >
+                  <Repeat size={17} />
+                  <span>Auto</span>
+                </button>
+              </div>
               {availableCameras.length > 0 && (
                 <select className="camera-select" value={selectedCameraId} onChange={handleCameraChange}>
                   {availableCameras.map(cam => (
@@ -543,6 +634,12 @@ export default function BoothScreen({ navigate }) {
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
           >
+            <div className="strip-pane-header">
+              <span className="strip-pane-progress">
+                {isComplete ? `All ${totalSlots} photos ready` : `Shot ${Math.min(capturedCount + 1, totalSlots)} of ${totalSlots}`}
+              </span>
+              <span className="strip-pane-hint">Tap a slot to select</span>
+            </div>
 
             <motion.div 
               ref={previewWrapRef} 
@@ -560,94 +657,58 @@ export default function BoothScreen({ navigate }) {
                 style={{ width: template.width * previewScale, height: template.height * previewScale }}
               />
             </motion.div>
-            <div className="preview-pane-actions">
-              <Button onClick={retakeCurrent} disabled={!session.captures[session.currentIndex]}>Retake</Button>
-              <Button variant="danger" onClick={resetAllCaptures} disabled={!session.captures.some(Boolean)}>Reset All</Button>
+            <div className="strip-pane-actions" role="group" aria-label="Photos and finish">
+              <button
+                type="button"
+                className="booth-finish-btn"
+                onClick={finishSession}
+                disabled={!isComplete}
+                title={isComplete ? 'Create the finished photo strip' : 'Take all photos first'}
+              >
+                <Check size={20} />
+                <span>Finish</span>
+              </button>
+
+              <div className="strip-pane-secondary-row">
+                <button
+                  type="button"
+                  className="booth-secondary-action"
+                  onClick={retakeCurrent}
+                  disabled={!session.captures[session.currentIndex]}
+                  title="Delete the photo in the selected slot and take it again"
+                >
+                  <RotateCcw size={18} />
+                  <span>Retake</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="booth-secondary-action booth-danger-text"
+                  onClick={resetAllCaptures}
+                  disabled={!session.captures.some(Boolean)}
+                  title="Delete all photos and start again"
+                >
+                  <Trash2 size={18} />
+                  <span>Reset All</span>
+                </button>
+              </div>
             </div>
           </motion.div>
         </section>
-        <motion.section 
-          style={{ display: 'grid', gridTemplateColumns: 'minmax(620px, 1fr) 430px', gap: '18px', width: '100%' }}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.2 }}
-        >
-          {/* Left Panel Controls */}
-          <div className="booth-controls" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <button className="danger" style={{ width: '80px', padding: '0 12px' }} onClick={() => setShowExitDialog(true)}>Exit</button>
-            
-            <div className="button-row" style={{ flex: 1, justifyContent: 'center', display: 'flex', gap: '8px' }}>
-              {isAutoCapturing ? (
-                <button
-                  className="danger"
-                  onClick={() => {
-                    setIsAutoCapturing(false);
-                    setCountdown(null);
-                    clearCountdownInterval();
-                    clearAutoCaptureTimeout();
-                  }}
-                >
-                  Stop Auto Capture
-                </button>
-              ) : (
-                <>
-                  <button
-                    className="secondary"
-                    onClick={() => setIsMirrored(!isMirrored)}
-                    style={{ marginRight: '8px' }}
-                  >
-                    {isMirrored ? 'Unmirror' : 'Mirror'}
-                  </button>
-                  <select 
-                    style={{ width: 'auto', padding: '0 8px' }} 
-                    value={timerDuration} 
-                    onChange={(e) => setTimerDuration(Number(e.target.value))}
-                  >
-                    <option value={0}>Burst (0s)</option>
-                    <option value={3}>3s Timer</option>
-                    <option value={5}>5s Timer</option>
-                    <option value={10}>10s Timer</option>
-                  </select>
-                  <button
-                    className="primary"
-                    onClick={captureWithCountdown}
-                    disabled={!!countdown || !!session.captures[session.currentIndex]}
-                  >
-                    Capture
-                  </button>
-                  <button
-                    className="primary"
-                    onClick={() => setIsAutoCapturing(true)}
-                    disabled={!!countdown || isComplete}
-                  >
-                    Start Auto Capture
-                  </button>
-                </>
-              )}
-            </div>
-            
-            <div style={{ width: '80px' }}></div> {/* Spacer to perfectly center the main buttons */}
-          </div>
-
-          {/* Right Panel Controls */}
-          <div className="booth-controls" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <button className="warning" style={{ width: '100%' }} onClick={finishSession} disabled={!isComplete}>Finish</button>
-          </div>
-        </motion.section>
       </main>
 
       <Dialog
-        isOpen={showExitDialog}
-        onClose={() => setShowExitDialog(false)}
+        isOpen={Boolean(pendingNavigation)}
+        onClose={() => setPendingNavigation(null)}
         title="Discard Photos & Exit?"
         size="sm"
         footer={
           <>
-            <Button onClick={() => setShowExitDialog(false)}>Cancel</Button>
+            <Button onClick={() => setPendingNavigation(null)}>Cancel</Button>
             <Button variant="danger" onClick={() => {
-              setShowExitDialog(false);
-              navigate(returnTo);
+              const action = pendingNavigation;
+              setPendingNavigation(null);
+              if (action) action();
             }}>Exit</Button>
           </>
         }

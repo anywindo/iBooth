@@ -7,13 +7,27 @@
     @page {
       margin: 0;
     }
-    body, html {
+    html, body {
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
+      font-size: 0;
+      line-height: 0;
     }
-    img {
+    .print-page {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .print-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .print-page img {
       width: 100%;
       height: 100%;
       display: block;
@@ -22,18 +36,31 @@
   </style>
 </head>
 <body>
-  <img id="print-image" src="" />
+  <div id="print-pages"></div>
   <script>
     const { ipcRenderer } = require('electron');
-    ipcRenderer.on('print-init', (event, { imagePath }) => {
-      const img = document.getElementById('print-image');
-      img.onload = () => {
-        ipcRenderer.send('print-ready');
-      };
-      img.onerror = () => {
-        ipcRenderer.send('print-error');
-      };
-      img.src = imagePath;
+    ipcRenderer.on('print-init', (event, { imagePath, copies = 1 }) => {
+      const container = document.getElementById('print-pages');
+      container.innerHTML = '';
+      const count = Math.max(1, Math.floor(Number(copies) || 1));
+      const loaders = [];
+
+      for (let i = 0; i < count; i++) {
+        const page = document.createElement('div');
+        page.className = 'print-page';
+        const img = document.createElement('img');
+        loaders.push(new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+        }));
+        img.src = imagePath;
+        page.appendChild(img);
+        container.appendChild(page);
+      }
+
+      Promise.all(loaders)
+        .then(() => ipcRenderer.send('print-ready'))
+        .catch(() => ipcRenderer.send('print-error'));
     });
   </script>
 </body>

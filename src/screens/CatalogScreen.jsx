@@ -17,6 +17,7 @@ import { CollapsibleSection } from '../components/ui/CollapsibleSection.jsx';
 import { CatalogCard, EmptySlotCard } from '../components/CatalogCard.jsx';
 export default function CatalogScreen({ navigate }) {
   const [templates, setTemplates] = useState([]);
+  const [tabCounts, setTabCounts] = useState({ local: null, cloud: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -89,7 +90,18 @@ export default function CatalogScreen({ navigate }) {
       if (res.success) {
         showToast('Template uploaded successfully!', 'success');
         const refreshResponse = await fetchTemplatesMethod(user?.id);
-        if (refreshResponse.success) setTemplates(refreshResponse.data);
+        if (refreshResponse.success) {
+          setTemplates(refreshResponse.data);
+          if (isElectron()) {
+            setTabCounts((prev) => ({ ...prev, local: refreshResponse.data.length }));
+            if (isOnline) {
+              const cloudRes = await fetchCloudTemplates();
+              if (cloudRes.success) {
+                setTabCounts((prev) => ({ ...prev, cloud: cloudRes.data.length }));
+              }
+            }
+          }
+        }
         setSelectedTemplate(null);
       } else {
         showToast(res.error, 'error');
@@ -108,6 +120,28 @@ export default function CatalogScreen({ navigate }) {
   );
 
   useEffect(() => {
+    if (!isElectron()) return;
+    let cancelled = false;
+    async function loadCounts() {
+      try {
+        const [localRes, cloudRes] = await Promise.all([
+          fetchTemplatesMethod(),
+          isOnline ? fetchCloudTemplates() : Promise.resolve({ success: true, data: [] })
+        ]);
+        if (cancelled) return;
+        setTabCounts({
+          local: localRes?.success ? localRes.data.length : 0,
+          cloud: cloudRes?.success ? cloudRes.data.length : 0
+        });
+      } catch {
+        // Ignore background count fetch errors
+      }
+    }
+    loadCounts();
+    return () => { cancelled = true; };
+  }, [user, fetchTemplatesMethod, fetchCloudTemplates, isOnline]);
+
+  useEffect(() => {
     async function loadData() {
       try {
         setLoading(true);
@@ -117,6 +151,7 @@ export default function CatalogScreen({ navigate }) {
           if (activeTab === 'cloud') {
             if (!isOnline) {
               setTemplates([]);
+              setTabCounts((prev) => ({ ...prev, cloud: 0 }));
               setLoading(false);
               return;
             }
@@ -133,6 +168,9 @@ export default function CatalogScreen({ navigate }) {
         if (isAuthenticated) {
           fetchUserLikes();
           fetchUserRatings();
+        }
+        if (isElectron() && (activeTab === 'local' || activeTab === 'cloud')) {
+          setTabCounts((prev) => ({ ...prev, [activeTab]: res.data.length }));
         }
       } catch (err) {
         setError(err.message);
@@ -263,7 +301,13 @@ export default function CatalogScreen({ navigate }) {
       const deleteMethod = useStore.getState().deleteTemplate;
       const res = await deleteMethod(templateToDelete, user?.id);
       if (!res.success) throw new Error(res.error);
-      setTemplates((current) => current.filter((template) => template.id !== templateToDelete));
+      setTemplates((current) => {
+        const next = current.filter((template) => template.id !== templateToDelete);
+        if (isElectron() && (activeTab === 'local' || activeTab === 'cloud')) {
+          setTabCounts((prev) => ({ ...prev, [activeTab]: next.length }));
+        }
+        return next;
+      });
       showToast('Template deleted', 'success');
     } catch (err) {
       console.error(err);
@@ -295,7 +339,7 @@ export default function CatalogScreen({ navigate }) {
     const normalized = getNormalizedTemplate(template);
     setTemplate(normalized);
     setSelectedSlotId(normalized.slots?.[0]?.id || null);
-    navigate('/editor', { state: { returnTo: '/catalog', isExplicitEdit: true } });
+    navigate('/editor', { state: { returnTo: '/', isExplicitEdit: true } });
   }
 
   function startBoothSession(template) {
@@ -303,7 +347,7 @@ export default function CatalogScreen({ navigate }) {
     const normalized = getNormalizedTemplate(template);
     setTemplate(normalized);
     setSelectedSlotId(normalized.slots?.[0]?.id || null);
-    navigate(`/booth/${normalized.id}`, { state: { returnTo: '/catalog' } });
+    navigate(`/booth/${normalized.id}`, { state: { returnTo: '/' } });
   }
 
   function resetFilters() {
@@ -332,83 +376,118 @@ export default function CatalogScreen({ navigate }) {
             title="Template Catalog" 
             subtitle="Pick a strip to start a photo booth session." 
           />
-          <CollapsibleSection title="FILTERS" note="Find templates">
-            <label>
-              Search
+          <CollapsibleSection title="FILTERS" note="Tap to filter">
+            <div className="touch-field">
+              <span>Search</span>
               <div className="catalog-search">
-                <Search size={15} />
+                <Search size={16} />
                 <input
                   type="text"
+                  className="touch-input"
                   placeholder="Search templates..."
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
+                  style={{ paddingRight: searchQuery ? '38px' : undefined }}
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setSearchQuery('')}
+                    className="catalog-search-clear"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
               </div>
-            </label>
+            </div>
 
-            <label style={{ marginTop: '12px', display: 'block' }}>
-              Format
-              <select value={filterFormat} onChange={(event) => setFilterFormat(event.target.value)}>
-                <option value="all">All Formats</option>
-                <option value="strip">Strip Layouts</option>
-                <option value="grid">Grid Layouts</option>
-                <option value="landscape">Landscape Layouts</option>
-              </select>
-            </label>
+            <div className="touch-field" style={{ marginTop: '14px' }}>
+              <span>Format</span>
+              <div className="touch-pill-grid">
+                {[
+                  { value: 'all', label: 'All' },
+                  { value: 'strip', label: 'Strip' },
+                  { value: 'grid', label: 'Grid' },
+                  { value: 'landscape', label: 'Landscape' }
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    className={`touch-filter-pill ${filterFormat === opt.value ? 'active' : ''}`}
+                    onClick={() => setFilterFormat(opt.value)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            <label style={{ marginTop: '12px', display: 'block' }}>
-              Slot Count
-              <select value={filterSlots} onChange={(event) => setFilterSlots(event.target.value)}>
-                <option value="all">Any Slots</option>
-                <option value="1">1 Photo</option>
-                <option value="2">2 Photos</option>
-                <option value="3">3 Photos</option>
-                <option value="4">4 Photos</option>
-                <option value="5+">5+ Photos</option>
-              </select>
-            </label>
+            <div className="touch-field" style={{ marginTop: '14px' }}>
+              <span>Slot Count</span>
+              <div className="touch-pill-grid touch-pill-grid-3">
+                {[
+                  { value: 'all', label: 'Any' },
+                  { value: '1', label: '1' },
+                  { value: '2', label: '2' },
+                  { value: '3', label: '3' },
+                  { value: '4', label: '4' },
+                  { value: '5+', label: '5+' }
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    className={`touch-filter-pill ${filterSlots === opt.value ? 'active' : ''}`}
+                    onClick={() => setFilterSlots(opt.value)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            <label style={{ marginTop: '12px', display: 'block' }}>
-              Sort By
-              <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}>
-                <option value="newest">Newest First</option>
-                <option value="popular">Most Popular</option>
-                <option value="top_rated">Top Rated</option>
-                <option value="oldest">Oldest First</option>
-                <option value="a-z">Name (A-Z)</option>
-                <option value="z-a">Name (Z-A)</option>
-              </select>
-            </label>
+            <div className="touch-field" style={{ marginTop: '14px' }}>
+              <span>Sort By</span>
+              <div className="touch-pill-grid">
+                {[
+                  { value: 'newest', label: 'Newest' },
+                  { value: 'popular', label: 'Popular' },
+                  { value: 'top_rated', label: 'Top Rated' },
+                  { value: 'oldest', label: 'Oldest' },
+                  { value: 'a-z', label: 'A – Z' },
+                  { value: 'z-a', label: 'Z – A' }
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    className={`touch-filter-pill ${sortOrder === opt.value ? 'active' : ''}`}
+                    onClick={() => setSortOrder(opt.value)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <Button
-              style={{ marginTop: '16px', width: '100%' }}
+              style={{ marginTop: '16px', width: '100%', minHeight: '44px', borderRadius: '10px', fontSize: '14px', fontWeight: 600 }}
               onClick={resetFilters}
-              disabled={!(searchQuery || sortOrder !== 'newest' || filterFormat !== 'all' || filterSlots !== 'all' || activeTab !== 'all')}
+              disabled={!(searchQuery || sortOrder !== 'newest' || filterFormat !== 'all' || filterSlots !== 'all')}
             >
               Reset Filters
             </Button>
           </CollapsibleSection>
 
-          <CollapsibleSection title="POPULAR KEYWORDS" note="Click to search">
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+          <CollapsibleSection title="POPULAR KEYWORDS" note="Tap to search">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               {popularKeywords.map(keyword => {
                 const isActive = searchQuery.toLowerCase().trim() === keyword;
                 return (
                   <button
                     key={keyword}
+                    type="button"
+                    className={`touch-keyword-pill ${isActive ? 'active' : ''}`}
                     onClick={() => setSearchQuery(isActive ? '' : keyword)}
-                    style={{
-                      padding: '4px 8px',
-                      fontSize: '11px',
-                      fontWeight: isActive ? 600 : 500,
-                      borderRadius: '16px',
-                      background: isActive ? 'var(--primary)' : 'var(--bg)',
-                      color: isActive ? '#fff' : 'var(--text)',
-                      border: '1px solid var(--border)',
-                      cursor: 'pointer',
-                      transition: 'all 0.1s ease',
-                      boxShadow: isActive ? 'inset 0 1px 1px rgba(255,255,255,0.2)' : 'none'
-                    }}
                   >
                     #{keyword}
                   </button>
@@ -423,11 +502,11 @@ export default function CatalogScreen({ navigate }) {
 
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
           {/* Tabbed Navigation */}
-          <div className="catalog-tab-bar" style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', padding: '8px 40px', borderBottom: '1px solid var(--border)', alignItems: 'center', background: 'var(--panel)', flex: '0 0 auto' }}>
+          <div className="catalog-tab-bar" style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '12px 32px', borderBottom: '1px solid var(--border)', alignItems: 'center', background: 'var(--panel)', flex: '0 0 auto' }}>
             <div style={{ display: 'flex', gap: '8px' }}>
               {(isElectron() ? [
-                { id: 'local', label: 'Local Templates', count: activeTab === 'local' ? templates.length : null },
-                { id: 'cloud', label: 'Cloud Templates', count: activeTab === 'cloud' ? templates.length : null }
+                { id: 'local', label: 'Local Templates', count: activeTab === 'local' ? templates.length : tabCounts.local },
+                { id: 'cloud', label: 'Cloud Templates', count: activeTab === 'cloud' ? templates.length : tabCounts.cloud }
               ] : [
                 { id: 'all', label: 'All Templates', count: templates.length },
                 { id: 'mine', label: 'My Templates', authenticatedOnly: true, count: templates.filter(t => t.owner_id === user?.id).length }
@@ -440,53 +519,47 @@ export default function CatalogScreen({ navigate }) {
                     className={`catalog-tab ${active ? 'active' : ''}`}
                     onClick={() => setActiveTab(tab.id)}
                     style={{
-                      background: active
-                        ? 'linear-gradient(180deg, #71abf5 0%, #4d84eb 100%)'
-                        : 'linear-gradient(180deg, var(--bg) 0%, var(--border) 100%)',
-                      border: active
-                        ? '1px solid #26437d'
-                        : '1px solid var(--border)',
-                      borderTopColor: active ? '#71abf5' : 'var(--border)',
-                      borderBottomColor: active ? '#26437d' : 'var(--border)',
-                      borderRadius: '6px',
-                      padding: '8px 16px',
-                      fontSize: '13px',
-                      fontWeight: active ? 700 : 500,
-                      color: active ? '#ffffff' : 'var(--text)',
+                      minHeight: '44px',
+                      background: active ? '#6000FF' : 'var(--panel)',
+                      border: active ? '1px solid #6000FF' : '1px solid var(--line)',
+                      borderRadius: '10px',
+                      padding: '0 18px',
+                      fontSize: '14px',
+                      fontWeight: active ? 600 : 500,
+                      color: active ? '#ffffff' : 'var(--ink)',
                       cursor: 'pointer',
-                      transition: 'all 0.1s ease',
+                      transition: 'all 0.15s ease',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '8px',
-                      boxShadow: active
-                        ? '0 1px 2px rgba(0,0,0,0.15), inset 0 1px 1px rgba(255,255,255,0.3)'
-                        : '0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.4)',
-                      textShadow: active ? '0 -1px 0 rgba(0,0,0,0.2)' : 'none',
-                      transform: active ? 'translateY(1px)' : 'none'
+                      boxShadow: 'none',
+                      textShadow: 'none',
+                      touchAction: 'manipulation'
                     }}
                   >
                     <span>{tab.label}</span>
-                    <span style={{
-                      fontSize: '10px',
-                      padding: '2px 6px',
-                      background: active ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.08)',
-                      color: active ? '#ffffff' : 'var(--text)',
-                      borderRadius: '10px',
-                      fontWeight: 700,
-                      boxShadow: active ? 'none' : 'inset 0 1px 2px rgba(0,0,0,0.1)'
-                    }}>
-                      {tab.count}
-                    </span>
+                    {tab.count !== null && (
+                      <span style={{
+                        fontSize: '12px',
+                        padding: '2px 8px',
+                        background: active ? 'rgba(255,255,255,0.22)' : 'var(--panel-2)',
+                        color: active ? '#ffffff' : 'var(--muted)',
+                        borderRadius: '999px',
+                        fontWeight: 600
+                      }}>
+                        {tab.count}
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
 
             {/* Pagination & Navigation controls */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
               {/* Show Limit Dropdown */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
-                <span style={{ color: 'var(--text)', fontWeight: 500 }}>Show:</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+                <span style={{ color: 'var(--muted)', fontWeight: 500 }}>Show:</span>
                 <select
                   value={itemsPerPage}
                   onChange={(e) => {
@@ -494,16 +567,18 @@ export default function CatalogScreen({ navigate }) {
                     setCurrentPage(1);
                   }}
                   style={{
-                    padding: '6px 12px',
-                    fontSize: '13px',
+                    padding: '0 12px',
+                    height: '44px',
+                    fontSize: '14px',
                     fontWeight: 600,
-                    borderRadius: '6px',
-                    border: '1px solid var(--border)',
-                    background: 'linear-gradient(180deg, var(--bg) 0%, var(--border) 100%)',
-                    color: 'var(--text-h)',
+                    borderRadius: '10px',
+                    border: '1px solid var(--line-strong)',
+                    background: 'var(--panel)',
+                    color: 'var(--ink)',
                     cursor: 'pointer',
-                    boxShadow: '0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.4)',
-                    outline: 'none'
+                    boxShadow: 'none',
+                    outline: 'none',
+                    touchAction: 'manipulation'
                   }}
                 >
                   <option value={8}>8</option>
@@ -519,37 +594,43 @@ export default function CatalogScreen({ navigate }) {
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                   style={{
-                    padding: '6px 12px',
-                    fontSize: '13px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--border)',
-                    background: currentPage === 1 ? 'var(--border)' : 'linear-gradient(180deg, var(--bg) 0%, var(--border) 100%)',
-                    color: currentPage === 1 ? 'var(--text)' : 'var(--text-h)',
+                    minHeight: '44px',
+                    minWidth: '72px',
+                    padding: '0 16px',
+                    fontSize: '14px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--line-strong)',
+                    background: currentPage === 1 ? 'var(--panel-2)' : 'var(--panel)',
+                    color: currentPage === 1 ? 'var(--muted)' : 'var(--ink)',
                     cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
                     opacity: currentPage === 1 ? 0.5 : 1,
-                    boxShadow: currentPage === 1 ? 'none' : '0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.4)',
-                    fontWeight: 600
+                    boxShadow: 'none',
+                    fontWeight: 600,
+                    touchAction: 'manipulation'
                   }}
                 >
                   Prev
                 </button>
-                <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-h)', minWidth: '60px', textAlign: 'center' }}>
+                <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink)', minWidth: '64px', textAlign: 'center' }}>
                   {currentPage} of {totalPages}
                 </span>
                 <button
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                   style={{
-                    padding: '6px 12px',
-                    fontSize: '13px',
-                    borderRadius: '6px',
-                    border: '1px solid var(--border)',
-                    background: currentPage === totalPages ? 'var(--border)' : 'linear-gradient(180deg, var(--bg) 0%, var(--border) 100%)',
-                    color: currentPage === totalPages ? 'var(--text)' : 'var(--text-h)',
+                    minHeight: '44px',
+                    minWidth: '72px',
+                    padding: '0 16px',
+                    fontSize: '14px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--line-strong)',
+                    background: currentPage === totalPages ? 'var(--panel-2)' : 'var(--panel)',
+                    color: currentPage === totalPages ? 'var(--muted)' : 'var(--ink)',
                     cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
                     opacity: currentPage === totalPages ? 0.5 : 1,
-                    boxShadow: currentPage === totalPages ? 'none' : '0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.4)',
-                    fontWeight: 600
+                    boxShadow: 'none',
+                    fontWeight: 600,
+                    touchAction: 'manipulation'
                   }}
                 >
                   Next
@@ -558,7 +639,7 @@ export default function CatalogScreen({ navigate }) {
             </div>
           </div>
 
-          <section className="workspace catalog-workspace" style={{ padding: '40px', overflowY: 'auto', position: 'relative', flex: '1 1 auto' }}>
+          <section className="workspace catalog-workspace" style={{ padding: '28px', overflowY: 'auto', position: 'relative', flex: '1 1 auto' }}>
             <div className="catalog-content" style={{ position: 'relative', zIndex: 1 }}>
 
               {/* Active Filter Chips */}

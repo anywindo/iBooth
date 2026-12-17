@@ -87,7 +87,8 @@ export default function ProfileScreen({ navigate }) {
     </div>
   );
 
-  const defaultTab = new URLSearchParams(location.search).get('tab') || 'profile';
+  const isLocalUser = user?.id === 'local';
+  const defaultTab = new URLSearchParams(location.search).get('tab') || (isLocalUser && isElectron() ? 'printer' : 'profile');
   const [activeTab, setActiveTab] = useState(defaultTab);
 
   useEffect(() => {

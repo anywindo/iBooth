@@ -18,7 +18,7 @@ import { useAuthStore } from './store/authStore';
 import { isElectron } from './core/platform.js';
 import { UpdateManager } from './components/UpdateManager.jsx';
 
-const ProtectedRoute = ({ children, redirectTo = '/catalog' }) => {
+const ProtectedRoute = ({ children, redirectTo = '/' }) => {
   const { isAuthenticated } = useAuthStore();
   const location = useLocation();
   
@@ -61,7 +61,9 @@ function AppContent() {
   return (
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
-        <Route path="/" element={<LandingScreen navigate={navigate} />} />
+        {/* Homepage is disabled for now. "/" is the catalog. */}
+        {/* <Route path="/" element={<LandingScreen navigate={navigate} />} /> */}
+        <Route path="/" element={<CatalogScreen navigate={navigate} />} />
         <Route 
           path="/editor" 
           element={
@@ -70,7 +72,7 @@ function AppContent() {
             </ProtectedRoute>
           } 
         />
-        <Route path="/catalog" element={<CatalogScreen navigate={navigate} />} />
+        <Route path="/catalog" element={<Navigate to="/" replace />} />
         <Route path="/download" element={<DownloadScreen />} />
         <Route path="/booth" element={<BoothScreen navigate={navigate} />} />
         <Route path="/booth/:templateId" element={<BoothScreen navigate={navigate} />} />

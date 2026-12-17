@@ -204,6 +204,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('print:getPrinters', async () => {
     const printers = await mainWindow.webContents.getPrintersAsync();
     const list = printers.map(p => ({ name: p.name, isDefault: p.isDefault }));
+    list.push({ name: 'Save as PDF', isDefault: false });
     list.push({ name: 'Dummy Printer (Test)', isDefault: false });
     return list;
   });

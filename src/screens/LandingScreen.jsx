@@ -339,8 +339,8 @@ export default function LandingScreen() {
 
   const menu = (
     <div style={{ display: 'flex', gap: '8px' }}>
-      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
-      <button className="menu-dropdown-button" onClick={() => navigate('/catalog')}>Catalog</button>
+      {/* <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button> */}
+      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Catalog</button>
       <button className="menu-dropdown-button" onClick={handleEditorClick} disabled={!isAuthenticated}>Editor</button>
       {/* <div className="menu-dropdown" onMouseLeave={() => setHelpMenuOpen(false)}>
         <button className="menu-dropdown-button" onPointerDown={() => setHelpMenuOpen(!helpMenuOpen)}>Help</button>
