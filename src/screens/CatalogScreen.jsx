@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info, Heart, Star, Share2 } from 'lucide-react';
 import { getLocalMediaUrl } from '../core/platform';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { useStore, normalizeTemplate } from '../core/useStore.js';
+import { useStore, normalizeTemplate, clearFinalSession } from '../core/useStore.js';
 import { AppShell } from '../components/AppShell.jsx';
 import { Button } from '../components/Button.jsx';
 import Dialog from '../components/Dialog.jsx';
@@ -50,6 +50,8 @@ export default function CatalogScreen({ navigate }) {
 
   const setTemplate = useStore((store) => store.setTemplate);
   const resetTemplate = useStore((store) => store.resetTemplate);
+  const setBooth = useStore((store) => store.setBooth);
+  const clearSessionMedia = useStore((store) => store.clearSessionMedia);
   const setSelectedSlotId = useStore((store) => store.setSelectedSlotId);
   const showToast = useStore((store) => store.showToast);
 
@@ -343,6 +345,9 @@ export default function CatalogScreen({ navigate }) {
   function startBoothSession(template) {
     if (!template) return;
     const normalized = getNormalizedTemplate(template);
+    setBooth(null);
+    clearSessionMedia();
+    clearFinalSession();
     setTemplate(normalized);
     setSelectedSlotId(normalized.slots?.[0]?.id || null);
     navigate(`/booth/${normalized.id}`, { state: { returnTo: '/' } });

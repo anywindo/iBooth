@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Download, Clock, Film, Image as ImageIcon, Images, Loader2, AlertCircle } from 'lucide-react';
+import { Download, Clock, Film, Image as ImageIcon, Images, Loader2, AlertCircle, Clapperboard } from 'lucide-react';
 import { getR2PublicUrl } from '../core/shareService.js';
 import logoLight from '../assets/ibootlogo-cb.png';
 import logoDark from '../assets/ibootlogo-cw.png';
@@ -148,7 +148,7 @@ export default function ShareSessionScreen() {
                   <div className="guest-share-card-head">
                     <span className="guest-share-card-title">
                       <Film size={18} />
-                      <span>Live Photo Video</span>
+                      <span>Live Photostrip</span>
                     </span>
                     <button
                       type="button"
@@ -156,12 +156,12 @@ export default function ShareSessionScreen() {
                       disabled={downloadingKey === 'live'}
                       onClick={() => downloadAsset(
                         manifest.files.liveVideo,
-                        `${slugName}-live.${manifest.files.liveVideo.endsWith('.webm') ? 'webm' : 'mp4'}`,
+                        `${slugName}-live-strip.${manifest.files.liveVideo.endsWith('.webm') ? 'webm' : 'mp4'}`,
                         'live'
                       )}
                     >
                       {downloadingKey === 'live' ? <Loader2 size={16} className="spin" /> : <Download size={16} />}
-                      <span>Save Video</span>
+                      <span>Save Strip Video</span>
                     </button>
                   </div>
                   <div className="guest-share-media-box">
@@ -174,6 +174,47 @@ export default function ShareSessionScreen() {
                       webkit-playsinline="true"
                       preload="metadata"
                       controls
+                      controlsList="nodownload noplaybackrate"
+                      disablePictureInPicture
+                      className="guest-share-media"
+                    />
+                  </div>
+                </section>
+              )}
+
+              {manifest.files?.liveReel && (
+                <section className="guest-share-card">
+                  <div className="guest-share-card-head">
+                    <span className="guest-share-card-title">
+                      <Clapperboard size={18} />
+                      <span>Live Photo Video</span>
+                    </span>
+                    <button
+                      type="button"
+                      className="primary guest-save-btn"
+                      disabled={downloadingKey === 'reel'}
+                      onClick={() => downloadAsset(
+                        manifest.files.liveReel,
+                        `${slugName}-live-photo.${manifest.files.liveReel.endsWith('.webm') ? 'webm' : 'mp4'}`,
+                        'reel'
+                      )}
+                    >
+                      {downloadingKey === 'reel' ? <Loader2 size={16} className="spin" /> : <Download size={16} />}
+                      <span>Save Video</span>
+                    </button>
+                  </div>
+                  <div className="guest-share-media-box">
+                    <video
+                      src={manifest.files.liveReel}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      webkit-playsinline="true"
+                      preload="metadata"
+                      controls
+                      controlsList="nodownload noplaybackrate"
+                      disablePictureInPicture
                       className="guest-share-media"
                     />
                   </div>
@@ -230,6 +271,37 @@ export default function ShareSessionScreen() {
                       alt="Photo Loop GIF"
                       className="guest-share-media"
                     />
+                  </div>
+                </section>
+              )}
+
+              {Array.isArray(manifest.files?.photos) && manifest.files.photos.length > 0 && (
+                <section className="guest-share-card">
+                  <div className="guest-share-card-head">
+                    <span className="guest-share-card-title">
+                      <ImageIcon size={18} />
+                      <span>Individual Photos ({manifest.files.photos.length})</span>
+                    </span>
+                  </div>
+                  <div className="guest-singles-grid">
+                    {manifest.files.photos.map((photoUrl, idx) => (
+                      <div key={photoUrl} className="guest-single-item">
+                        <img
+                          src={photoUrl}
+                          alt={`Photo ${idx + 1}`}
+                          className="guest-single-img"
+                        />
+                        <button
+                          type="button"
+                          className="primary guest-save-btn guest-single-save-btn"
+                          disabled={downloadingKey === `photo-${idx}`}
+                          onClick={() => downloadAsset(photoUrl, `${slugName}-photo-${idx + 1}.jpg`, `photo-${idx}`)}
+                        >
+                          {downloadingKey === `photo-${idx}` ? <Loader2 size={15} className="spin" /> : <Download size={15} />}
+                          <span>Save #{idx + 1}</span>
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 </section>
               )}

@@ -4878,16 +4878,20 @@ video {
 }
 
 .preview-mode-tabs {
-  position: relative;
-  z-index: 4;
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 12;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 4px;
-  margin: 12px auto 0;
+  margin: 0;
   border-radius: 12px;
   background: var(--panel);
   border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(10px);
 }
 
 .preview-mode-tab {
@@ -5184,4 +5188,105 @@ body.mobile-page-allowed #app {
   margin: 0;
   font-size: 20px;
   color: var(--text-h);
+}
+
+/* Individual Photos Grid (PreviewScreen & Guest Share) */
+.preview-singles-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.preview-singles-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.preview-singles-save-all {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.preview-singles-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.preview-single-thumb {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  padding: 0;
+  background: var(--panel-2);
+  cursor: pointer;
+  aspect-ratio: 16 / 9;
+}
+
+.preview-single-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.preview-single-badge {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.guest-singles-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 480px) {
+  .guest-singles-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.guest-single-item {
+  background: var(--panel-2);
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guest-single-img {
+  width: 100%;
+  border-radius: 8px;
+  object-fit: cover;
+  display: block;
+}
+
+.guest-single-save-btn {
+  width: 100%;
 }

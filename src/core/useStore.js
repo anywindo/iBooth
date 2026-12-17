@@ -383,7 +383,43 @@ export const useStore = create((set, get) => {
       }
     },
 
-    setTemplate: (template) => set({ template }),
+    setTemplate: (template) => {
+      set({ template });
+      try {
+        if (template && template.id !== 'default-template') {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(template));
+        }
+      } catch {
+        // Ignore storage quota errors.
+      }
+    },
+    fetchTemplateById: async (templateId) => {
+      if (!templateId || templateId === 'default-template') return null;
+      try {
+        if (isElectron()) {
+          const localTemplates = await window.electronAPI.templates.list();
+          const localMatch = localTemplates.find((t) => t.id === templateId);
+          if (localMatch) {
+            const normalized = normalizeTemplate(localMatch);
+            get().setTemplate(normalized);
+            return normalized;
+          }
+        }
+        const { data, error } = await supabase
+          .from('templates')
+          .select('*')
+          .eq('id', templateId)
+          .maybeSingle();
+        if (!error && data) {
+          const normalized = normalizeTemplate(data);
+          get().setTemplate(normalized);
+          return normalized;
+        }
+      } catch (err) {
+        console.warn('Failed to fetch template by ID:', err);
+      }
+      return null;
+    },
     setSelectedSlotId: (id) => set({ selectedSlotId: id }),
     setZoom: (zoom) => set({ zoom }),
     setPan: (pan) => set({ pan }),
@@ -825,8 +861,11 @@ export const useStore = create((set, get) => {
       liveClips: [],
       livePreviewFrames: [],
       livePreviewSize: null,
+      liveReelPreviewFrames: [],
+      liveReelPreviewSize: null,
       stillStripBlob: null,
       liveVideoBlob: null,
+      liveReelBlob: null,
       loopGifBlob: null,
       shareInfo: null,
     },
@@ -841,8 +880,11 @@ export const useStore = create((set, get) => {
         liveClips: [],
         livePreviewFrames: [],
         livePreviewSize: null,
+        liveReelPreviewFrames: [],
+        liveReelPreviewSize: null,
         stillStripBlob: null,
         liveVideoBlob: null,
+        liveReelBlob: null,
         loopGifBlob: null,
         shareInfo: null,
       },
@@ -860,4 +902,16 @@ export function loadFinalSession() {
 
 export function storeFinalSession(payload) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+}
+
+export function clearFinalSession() {
+  try {
+    const existing = loadFinalSession();
+    if (existing?.image && typeof existing.image === 'string' && existing.image.startsWith('blob:')) {
+      URL.revokeObjectURL(existing.image);
+    }
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Ignore storage failures.
+  }
 }

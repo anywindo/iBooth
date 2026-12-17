@@ -11,9 +11,15 @@ const ALLOWED_FILENAMES = new Set([
   "strip.jpg",
   "live.mp4",
   "live.webm",
+  "live-reel.mp4",
+  "live-reel.webm",
   "loop.gif",
   "manifest.json",
 ]);
+
+function isAllowedFilename(name: string): boolean {
+  return ALLOWED_FILENAMES.has(name) || /^photo_([1-9]|1[0-6])\.(jpg|png)$/.test(name);
+}
 
 const MAX_FILE_SIZE_BYTES = 30 * 1024 * 1024; // 30 MB
 const PRESIGN_EXPIRES_SECONDS = 600; // 10 minutes
@@ -165,7 +171,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (files.length === 0 || files.length > 6) {
+    if (files.length === 0 || files.length > 24) {
       return new Response(JSON.stringify({ error: "Invalid files payload" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -176,7 +182,7 @@ Deno.serve(async (req) => {
     for (const file of files) {
       const name = String(file?.name || "");
       const size = Number(file?.size || 0);
-      if (!ALLOWED_FILENAMES.has(name)) {
+      if (!isAllowedFilename(name)) {
         return new Response(JSON.stringify({ error: `Disallowed file name: ${name}` }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },

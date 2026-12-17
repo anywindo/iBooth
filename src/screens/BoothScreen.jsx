@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import { useStore, storeFinalSession } from '../core/useStore.js';
+import { useLocation, useParams } from 'react-router-dom';
+import { useStore, storeFinalSession, clearFinalSession } from '../core/useStore.js';
 import { AppShell } from '../components/AppShell.jsx';
 import { Button } from '../components/Button.jsx';
 import TemplateCanvas, { drawTemplateToCanvas } from '../components/TemplateCanvas.jsx';
@@ -158,21 +158,30 @@ function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, onSe
 
 export default function BoothScreen({ navigate }) {
   const location = useLocation();
+  const { templateId: routeTemplateId } = useParams();
   const returnTo = location.state?.returnTo || '/';
   const videoRef = useRef(null);
   const lutPreviewCanvasRef = useRef(null);
   const previewWrapRef = useRef(null);
   const template = useStore((store) => store.template);
+  const fetchTemplateById = useStore((store) => store.fetchTemplateById);
   const cameraStream = useStore((store) => store.cameraStream);
   const setCameraStream = useStore((store) => store.setCameraStream);
   const booth = useStore((store) => store.booth);
   const setBooth = useStore((store) => store.setBooth);
+  const clearSessionMedia = useStore((store) => store.clearSessionMedia);
   const incrementUsage = useStore((store) => store.incrementUsage);
   const stopCameraStream = useStore((store) => store.stopCameraStream);
 
   useEffect(() => {
     if (template?.id) incrementUsage(template.id);
   }, [template?.id, incrementUsage]);
+
+  useEffect(() => {
+    if (routeTemplateId && template?.id !== routeTemplateId) {
+      fetchTemplateById(routeTemplateId);
+    }
+  }, [routeTemplateId, template?.id, fetchTemplateById]);
 
   const [countdown, setCountdown] = useState(null);
   const [flash, setFlash] = useState(false);
@@ -186,7 +195,6 @@ export default function BoothScreen({ navigate }) {
   const [isMirrored, setIsMirrored] = useState(true);
   const [isPreviewMaximized, setIsPreviewMaximized] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
-  const [isLiveBufferActive, setIsLiveBufferActive] = useState(false);
   const activeEffectRef = useRef(activeEffect);
   const isMirroredRef = useRef(isMirrored);
   const ringBufferRef = useRef(null);
@@ -204,6 +212,16 @@ export default function BoothScreen({ navigate }) {
   const isComplete = hasAllRequiredCaptures(session, template);
   const capturedCount = session.captures.filter(Boolean).length;
   const totalSlots = template.slots.length;
+
+  useEffect(() => {
+    if (capturedCount === 0) return;
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [capturedCount]);
   const TIMER_OPTIONS = [0, 3, 5, 10];
   const cycleTimerDuration = () => {
     const idx = TIMER_OPTIONS.indexOf(timerDuration);
@@ -225,7 +243,6 @@ export default function BoothScreen({ navigate }) {
 
   useEffect(() => {
     if (!cameraStream) {
-      setIsLiveBufferActive(false);
       return;
     }
     const rb = createLiveRingBuffer({
@@ -241,11 +258,9 @@ export default function BoothScreen({ navigate }) {
     });
     ringBufferRef.current = rb;
     rb.start();
-    setIsLiveBufferActive(true);
     return () => {
       rb.dispose();
       if (ringBufferRef.current === rb) ringBufferRef.current = null;
-      setIsLiveBufferActive(false);
     };
   }, [cameraStream]);
 
@@ -737,12 +752,6 @@ export default function BoothScreen({ navigate }) {
                 )}
               </AnimatePresence>
               <div className="camera-preview-gradient" aria-hidden="true" />
-              {isLiveBufferActive && (
-                <div className="live-indicator-pill" title="Live Photo recording active (2.5s pre + 0.5s post)">
-                  <span className="live-indicator-dot" />
-                  <span>LIVE</span>
-                </div>
-              )}
               <button
                 type="button"
                 className={`primary booth-preview-capture ${isAutoCapturing ? 'is-stop' : ''}`}
@@ -893,6 +902,10 @@ export default function BoothScreen({ navigate }) {
             <Button variant="danger" onClick={() => {
               const action = pendingNavigation;
               setPendingNavigation(null);
+              liveClipPromisesRef.current = [];
+              setBooth(null);
+              clearSessionMedia();
+              clearFinalSession();
               if (action) action();
             }}>Exit</Button>
           </>

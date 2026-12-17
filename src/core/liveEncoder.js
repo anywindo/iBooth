@@ -368,3 +368,80 @@ export async function renderPhotoLoopGif({ stillCaptures = [], delayMs = 600, ma
     worker.postMessage({ frames: rgbaBuffers, width, height, delayMs }, rgbaBuffers);
   });
 }
+
+/**
+ * Compile all N 3s live clips sequentially into a single full-bleed MP4 video (Live Photo Reel).
+ */
+export async function renderLiveReelMp4({
+  liveClips = [],
+  fps = 20,
+  onProgress,
+  onCompositedFrames,
+}) {
+  const validClips = liveClips.filter((c) => c && Array.isArray(c.frames) && c.frames.length > 0);
+  if (validClips.length === 0) {
+    throw new Error('No live video clips captured for Live Photo reel');
+  }
+
+  const width = Math.max(2, Math.floor((validClips[0].width || 640) / 2) * 2);
+  const height = Math.max(2, Math.floor((validClips[0].height || 360) / 2) * 2);
+
+  const allBlobs = [];
+  for (const clip of validClips) {
+    for (const frameBlob of clip.frames) {
+      allBlobs.push(frameBlob);
+    }
+  }
+
+  if (typeof onCompositedFrames === 'function') {
+    onCompositedFrames({
+      frames: allBlobs,
+      width,
+      height,
+      fps,
+    });
+  }
+
+  const jpegBytesList = await Promise.all(
+    allBlobs.map(async (blob) => new Uint8Array(await blob.arrayBuffer()))
+  );
+
+  if (onProgress) onProgress(0.4);
+
+  if (isElectron() && window.electronAPI?.media?.isFfmpegAvailable) {
+    try {
+      const available = await window.electronAPI.media.isFfmpegAvailable();
+      if (available) {
+        const mp4Bytes = await window.electronAPI.media.encodeLiveStripMp4({
+          frames: jpegBytesList,
+          fps,
+          loopCount: 1,
+        });
+        if (onProgress) onProgress(1);
+        return new Blob([mp4Bytes], { type: 'video/mp4' });
+      }
+    } catch (err) {
+      console.warn('[liveEncoder] Electron FFmpeg reel failed, falling back to Web encoder:', err);
+    }
+  }
+
+  try {
+    return await encodeWithWebCodecs({
+      compositedJpegs: jpegBytesList,
+      width,
+      height,
+      fps,
+      loopCount: 1,
+      onProgress,
+    });
+  } catch (err) {
+    console.warn('[liveEncoder] WebCodecs reel failed, falling back to MediaRecorder:', err);
+    return encodeWithMediaRecorder({
+      compositedJpegs: jpegBytesList,
+      width,
+      height,
+      fps,
+      loopCount: 1,
+    });
+  }
+}

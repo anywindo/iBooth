@@ -43,15 +43,39 @@ async function uploadBlobToPresignedUrl(putUrl, contentType, blob) {
   return { ok: true, status: res.status };
 }
 
+async function dataUrlToJpegBlob(dataUrl, quality = 0.92) {
+  const img = await new Promise((resolve, reject) => {
+    const el = new Image();
+    el.crossOrigin = 'anonymous';
+    el.onload = () => resolve(el);
+    el.onerror = reject;
+    el.src = dataUrl;
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = img.naturalWidth || img.width || 1280;
+  canvas.height = img.naturalHeight || img.height || 720;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Failed to encode photo JPEG'))),
+      'image/jpeg',
+      quality
+    );
+  });
+}
+
 /**
- * Upload still strip, live video, loop GIF, and manifest.json to Cloudflare R2 via presigned URLs.
+ * Upload still strip, live strip video, live photo reel, loop GIF, single photos, and manifest.json to Cloudflare R2.
  */
 export async function uploadSessionToR2({
   sessionId,
   templateName,
   stillStripBlob,
   liveVideoBlob,
+  liveReelBlob,
   loopGifBlob,
+  stillCaptures = [],
   onProgress,
 }) {
   if (!sessionId) throw new Error('Missing sessionId for upload');
@@ -74,11 +98,36 @@ export async function uploadSessionToR2({
     });
   }
 
+  if (liveReelBlob) {
+    const isWebm = liveReelBlob.type.includes('webm');
+    fileItems.push({
+      name: isWebm ? 'live-reel.webm' : 'live-reel.mp4',
+      contentType: isWebm ? 'video/webm' : 'video/mp4',
+      blob: liveReelBlob,
+    });
+  }
+
   if (loopGifBlob) {
     fileItems.push({
       name: 'loop.gif',
       contentType: 'image/gif',
       blob: loopGifBlob,
+    });
+  }
+
+  const validStills = (stillCaptures || []).filter(Boolean).slice(0, 16);
+  if (validStills.length > 0) {
+    const singleBlobs = await Promise.all(
+      validStills.map((src) => dataUrlToJpegBlob(src, 0.92).catch(() => null))
+    );
+    singleBlobs.forEach((blob, idx) => {
+      if (blob) {
+        fileItems.push({
+          name: `photo_${idx + 1}.jpg`,
+          contentType: 'image/jpeg',
+          blob,
+        });
+      }
     });
   }
 
@@ -107,12 +156,18 @@ export async function uploadSessionToR2({
 
   const uploadByName = Object.fromEntries(data.uploads.map((u) => [u.name, u]));
 
+  const photoUrls = [];
   for (const item of fileItems) {
     const meta = uploadByName[item.name];
     if (!meta) continue;
     if (item.name === 'strip.png') manifestDraft.files.strip = meta.publicUrl;
     if (item.name.startsWith('live.')) manifestDraft.files.liveVideo = meta.publicUrl;
+    if (item.name.startsWith('live-reel.')) manifestDraft.files.liveReel = meta.publicUrl;
     if (item.name === 'loop.gif') manifestDraft.files.loopGif = meta.publicUrl;
+    if (item.name.startsWith('photo_')) photoUrls.push(meta.publicUrl);
+  }
+  if (photoUrls.length > 0) {
+    manifestDraft.files.photos = photoUrls;
   }
 
   const manifestBlob = new Blob([JSON.stringify(manifestDraft, null, 2)], {
