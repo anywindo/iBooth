@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AppShell } from '../components/AppShell';
@@ -25,14 +25,25 @@ export default function AuthScreen({ navigate }) {
   
   const [isLoading, setIsLoading] = useState(false);
   const [captchaToken, setCaptchaToken] = useState(null);
+  const turnstileRef = useRef(null);
   const showToast = useStore((store) => store.showToast);
   
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
   
   const { login, register, forgotPassword } = useAuthStore();
 
+  const resetCaptcha = () => {
+    setCaptchaToken(null);
+    turnstileRef.current?.reset();
+  };
+
+  useEffect(() => {
+    resetCaptcha();
+  }, [view]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isLoading) return;
     setIsLoading(true);
 
     if (view === 'login') {
@@ -41,11 +52,14 @@ export default function AuthScreen({ navigate }) {
         setIsLoading(false);
         return;
       }
-      const result = await login({ email, password, captchaToken });
+      const token = captchaToken;
+      setCaptchaToken(null);
+      const result = await login({ email, password, captchaToken: token });
       if (result.success) {
         showToast('Logged in successfully!', 'success');
         navigate('/profile', { replace: true });
       } else {
+        resetCaptcha();
         showToast(result.error, 'error');
       }
     } else if (view === 'register') {
@@ -75,7 +89,9 @@ export default function AuthScreen({ navigate }) {
         return;
       }
       
-      const result = await register({ name, email, password, password_confirmation: passwordConfirmation, captchaToken });
+      const token = captchaToken;
+      setCaptchaToken(null);
+      const result = await register({ name, email, password, password_confirmation: passwordConfirmation, captchaToken: token });
       if (result.success) {
         if (result.requiresEmailConfirmation) {
           showToast('Please check your email (including spam folder) to confirm your account before logging in.', 'success');
@@ -85,6 +101,7 @@ export default function AuthScreen({ navigate }) {
           navigate('/profile', { replace: true });
         }
       } else {
+        resetCaptcha();
         showToast(result.error, 'error');
       }
     } else if (view === 'forgot-password') {
@@ -283,10 +300,14 @@ export default function AuthScreen({ navigate }) {
               {(view === 'login' || view === 'register') && siteKey && (
                 <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem' }}>
                   <Turnstile 
+                    ref={turnstileRef}
                     siteKey={siteKey}
                     onSuccess={(token) => setCaptchaToken(token)}
+                    onExpire={() => resetCaptcha()}
+                    onError={() => setCaptchaToken(null)}
                     options={{
-                      theme: 'dark',
+                      theme: 'auto',
+                      refreshExpired: 'auto',
                     }}
                   />
                 </div>

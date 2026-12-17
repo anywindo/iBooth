@@ -153,6 +153,14 @@ export default function EditorScreen({ navigate }) {
   ));
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [isGeneratingMetadata, setIsGeneratingMetadata] = useState(false);
+  const [tagsInput, setTagsInput] = useState(() => (template.tags || []).join(', '));
+  const isEditingTagsRef = useRef(false);
+
+  useEffect(() => {
+    if (!isEditingTagsRef.current) {
+      setTagsInput((template.tags || []).join(', '));
+    }
+  }, [template.id, template.tags]);
   useEffect(() => {
     const isExplicitAction = location.state?.isExplicitEdit;
     if (!isExplicitAction) {
@@ -873,8 +881,7 @@ Instructions:
 
   const menu = (
     <div style={{ display: 'flex', gap: '8px' }}>
-      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
-      <button className="menu-dropdown-button" onClick={() => navigate('/catalog')}>Catalog</button>
+      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Catalog</button>
       <button className="menu-dropdown-button" onClick={() => setIsWizardOpen(true)} disabled={!isAuthenticated}>Editor</button>
       {!(isElectron() && isMac()) && (
         <>
@@ -972,8 +979,20 @@ Instructions:
             </label>
             <label>Tags (comma separated)
               <input
-                value={template.tags?.join(', ') || ''}
-                onChange={(event) => updateTemplate({ ...template, tags: event.target.value.split(',').map(t => t.trim()).filter(Boolean) })}
+                value={tagsInput}
+                onFocus={() => { isEditingTagsRef.current = true; }}
+                onChange={(event) => {
+                  const raw = event.target.value;
+                  setTagsInput(raw);
+                  updateTemplate({
+                    ...template,
+                    tags: raw.split(',').map((t) => t.trim()).filter(Boolean)
+                  });
+                }}
+                onBlur={() => {
+                  isEditingTagsRef.current = false;
+                  setTagsInput((template.tags || []).join(', '));
+                }}
                 placeholder="vintage, minimal, etc."
               />
             </label>

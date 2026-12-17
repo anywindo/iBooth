@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { useStore } from '../core/useStore';
 import { Button } from './Button.jsx';
@@ -17,6 +17,7 @@ export default function AuthModal({ onClose, initialView = 'login' }) {
   
   const [isLoading, setIsLoading] = useState(false);
   const [captchaToken, setCaptchaToken] = useState(null);
+  const turnstileRef = useRef(null);
   
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
   
@@ -24,8 +25,18 @@ export default function AuthModal({ onClose, initialView = 'login' }) {
   
   const { login, register, forgotPassword } = useAuthStore();
 
+  const resetCaptcha = () => {
+    setCaptchaToken(null);
+    turnstileRef.current?.reset();
+  };
+
+  useEffect(() => {
+    resetCaptcha();
+  }, [view]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isLoading) return;
     setIsLoading(true);
     setFormError('');
 
@@ -35,11 +46,14 @@ export default function AuthModal({ onClose, initialView = 'login' }) {
         setIsLoading(false);
         return;
       }
-      const result = await login({ email, password, captchaToken });
+      const token = captchaToken;
+      setCaptchaToken(null);
+      const result = await login({ email, password, captchaToken: token });
       if (result.success) {
         showToast('Logged in successfully!', 'success');
         onClose();
       } else {
+        resetCaptcha();
         setFormError(result.error || 'Invalid login credentials. Please sign up if you do not have an account.');
         showToast(result.error, 'error');
       }
@@ -70,7 +84,9 @@ export default function AuthModal({ onClose, initialView = 'login' }) {
         return;
       }
       
-      const result = await register({ name, email, password, password_confirmation: passwordConfirmation, captchaToken });
+      const token = captchaToken;
+      setCaptchaToken(null);
+      const result = await register({ name, email, password, password_confirmation: passwordConfirmation, captchaToken: token });
       if (result.success) {
         if (result.requiresEmailConfirmation) {
           showToast('Please check your email to confirm your account before logging in.', 'success');
@@ -80,6 +96,7 @@ export default function AuthModal({ onClose, initialView = 'login' }) {
           onClose();
         }
       } else {
+        resetCaptcha();
         setFormError(result.error);
         showToast(result.error, 'error');
       }
@@ -234,10 +251,14 @@ export default function AuthModal({ onClose, initialView = 'login' }) {
           {(view === 'login' || view === 'register') && siteKey && (
             <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.5rem' }}>
               <Turnstile 
+                ref={turnstileRef}
                 siteKey={siteKey}
                 onSuccess={(token) => setCaptchaToken(token)}
+                onExpire={() => resetCaptcha()}
+                onError={() => setCaptchaToken(null)}
                 options={{
-                  theme: 'light',
+                  theme: 'auto',
+                  refreshExpired: 'auto',
                 }}
               />
             </div>

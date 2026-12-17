@@ -71,8 +71,7 @@ export default function ProfileScreen({ navigate }) {
   const [showAboutModal, setShowAboutModal] = useState(false);
   const menu = (
     <div style={{ display: 'flex', gap: '8px' }}>
-      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
-      <button className="menu-dropdown-button" onClick={() => navigate('/catalog')}>Catalog</button>
+      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Catalog</button>
       <button className="menu-dropdown-button" onClick={() => setIsWizardOpen(true)}>Editor</button>
       {/* <div className="menu-dropdown" onMouseLeave={() => setHelpMenuOpen(false)}>
         <button className="menu-dropdown-button" onPointerDown={() => setHelpMenuOpen(!helpMenuOpen)}>Help</button>
@@ -764,17 +763,6 @@ export default function ProfileScreen({ navigate }) {
                           </option>
                         ))}
                       </Select>
-                    </div>
-
-                    <div className="profile-field">
-                      <Label>Copies</Label>
-                      <Input
-                        type="number"
-                        min="1"
-                        max="99"
-                        value={printerSettings?.copies || 1}
-                        onChange={(e) => setPrinterSettings({ ...printerSettings, copies: Math.max(1, parseInt(e.target.value) || 1) })}
-                      />
                     </div>
                   </>
                 )}
