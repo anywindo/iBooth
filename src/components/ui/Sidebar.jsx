@@ -16,19 +16,26 @@ export function Sidebar({ className = '', style, children, ...props }) {
   );
 }
 
-export function SidebarHeader({ className = '', style, title, description, children, ...props }) {
+export function SidebarHeader({ className = '', style, title, description, subtitle, children, ...props }) {
+  const desc = description ?? subtitle;
   return (
     <div
       className={`ui-sidebar-header ${className}`}
       style={{
-        padding: '24px 20px 16px 20px',
+        height: '72px',
+        padding: '0 20px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        flexShrink: 0,
+        boxSizing: 'border-box',
         borderBottom: '1px solid var(--border)',
         ...style
       }}
       {...props}
     >
-      {title && <h1 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-h)', lineHeight: '1.2' }}>{title}</h1>}
-      {description && <p style={{ fontSize: '12px', color: 'var(--text)', margin: '8px 0 0 0', lineHeight: '1.4' }}>{description}</p>}
+      {title && <h1 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: 'var(--text-h)', lineHeight: '1.2' }}>{title}</h1>}
+      {desc && <p style={{ fontSize: '12px', color: 'var(--text)', margin: '3px 0 0 0', lineHeight: '1.3' }}>{desc}</p>}
       {children}
     </div>
   );

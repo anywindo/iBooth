@@ -17,6 +17,7 @@ import { CookieConsent } from './components/CookieConsent.jsx';
 import { useAuthStore } from './store/authStore';
 import { isElectron } from './core/platform.js';
 import { UpdateManager } from './components/UpdateManager.jsx';
+import { ViewportGuard } from './components/ViewportGuard.jsx';
 
 const ProtectedRoute = ({ children, redirectTo = '/' }) => {
   const { isAuthenticated } = useAuthStore();
@@ -99,10 +100,12 @@ function AppContent() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AppContent />
-      <CookieConsent />
-      <Toast />
-      <UpdateManager />
+      <ViewportGuard>
+        <AppContent />
+        <CookieConsent />
+        <Toast />
+        <UpdateManager />
+      </ViewportGuard>
     </BrowserRouter>
   );
 }

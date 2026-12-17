@@ -501,7 +501,7 @@ export default function CatalogScreen({ navigate }) {
 
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
           {/* Tabbed Navigation */}
-          <div className="catalog-tab-bar" style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '12px 32px', borderBottom: '1px solid var(--border)', alignItems: 'center', background: 'var(--panel)', flex: '0 0 auto' }}>
+          <div className="catalog-tab-bar" style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', height: '72px', padding: '0 32px', boxSizing: 'border-box', borderBottom: '1px solid var(--border)', alignItems: 'center', background: 'var(--panel)', flex: '0 0 auto' }}>
             <div style={{ display: 'flex', gap: '8px' }}>
               {(isElectron() ? [
                 { id: 'local', label: 'Local Templates', count: activeTab === 'local' ? templates.length : tabCounts.local },
@@ -658,7 +658,13 @@ export default function CatalogScreen({ navigate }) {
                 </div>
               )}
 
-              {loading && <div className="catalog-state">Loading templates...</div>}
+              {loading && (
+                <div className="catalog-grid" aria-label="Loading templates">
+                  {Array.from({ length: itemsPerPage }).map((_, index) => (
+                    <EmptySlotCard key={`loading-slot-${index}`} shimmer />
+                  ))}
+                </div>
+              )}
               {error && <div className="catalog-state error">Error: {error}</div>}
 
               {!loading && !error && templates.length === 0 && activeTab === 'cloud' && !isOnline && isElectron() && (

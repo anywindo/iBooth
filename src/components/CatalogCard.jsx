@@ -194,26 +194,69 @@ export function CatalogCard({
   );
 }
 
-export function EmptySlotCard() {
+export function EmptySlotCard({ shimmer = false }) {
   return (
     <motion.article
-      className="catalog-card"
-      style={{ opacity: 0.2, borderStyle: 'dashed', borderColor: 'var(--border)', background: 'transparent', boxShadow: 'none' }}
-      variants={{
-        hidden: { opacity: 0, y: 14 },
-        show: { opacity: 0.2, y: 0 }
-      }}
+      className={`catalog-card catalog-card-empty${shimmer ? ' is-shimmer' : ''}`}
+      aria-hidden="true"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2 }}
     >
-      <div className="catalog-preview" style={{ background: 'transparent', borderBottomStyle: 'dashed', boxShadow: 'none' }}>
+      <div className="catalog-preview catalog-preview-empty-slot">
+        {shimmer && (
+          <>
+            <div
+              className="catalog-shimmer"
+              style={{
+                position: 'absolute',
+                top: '12px',
+                left: '12px',
+                width: '74px',
+                height: '24px',
+                borderRadius: '999px'
+              }}
+            />
+            <div
+              className="catalog-shimmer"
+              style={{
+                width: '150px',
+                height: '225px',
+                borderRadius: '10px'
+              }}
+            />
+          </>
+        )}
       </div>
-      <div className="catalog-card-body" style={{ opacity: 0 }}>
-        <div>
-          <h3>Placeholder</h3>
-          <p>Hidden</p>
-        </div>
-        <div className="catalog-card-actions">
-          <Button>Start</Button>
-        </div>
+      <div className="catalog-card-body">
+        {shimmer ? (
+          <>
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <div className="catalog-shimmer" style={{ width: '52%', height: '20px', borderRadius: '6px' }} />
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                  <div className="catalog-shimmer" style={{ width: '38px', height: '20px', borderRadius: '4px' }} />
+                  <div className="catalog-shimmer" style={{ width: '48px', height: '20px', borderRadius: '4px' }} />
+                </div>
+              </div>
+              <div className="catalog-shimmer" style={{ width: '38%', height: '14px', borderRadius: '6px', marginTop: '10px' }} />
+            </div>
+            <div className="catalog-card-actions">
+              <div className="catalog-shimmer" style={{ flex: 1, height: '48px', borderRadius: '10px' }} />
+              <div className="catalog-shimmer" style={{ flex: '0 0 48px', height: '48px', borderRadius: '10px' }} />
+            </div>
+          </>
+        ) : (
+          <div style={{ opacity: 0, display: 'flex', flexDirection: 'column', gap: '16px', flexGrow: 1, justifyContent: 'space-between' }}>
+            <div>
+              <h3>Placeholder</h3>
+              <p>Hidden</p>
+            </div>
+            <div className="catalog-card-actions">
+              <Button>Start</Button>
+            </div>
+          </div>
+        )}
       </div>
     </motion.article>
   );
