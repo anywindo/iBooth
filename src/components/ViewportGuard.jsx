@@ -6,8 +6,7 @@ import whiteLogo from '../assets/ibootlogo-cw.png';
 import iconLogo from '../assets/favicon.png';
 
 const MIN_WIDTH = 1024;
-const MIN_HEIGHT = 576; // 1024 x 576 = 16:9 landscape
-const MIN_ASPECT_RATIO = 16 / 9 - 0.01; // Allow tiny rounding tolerance for 16:9 viewports
+const MIN_HEIGHT = 576; // 1024 x 576 = 16:9 landscape minimum
 
 function detectMobileDevice() {
   if (typeof navigator === 'undefined') return false;
@@ -27,7 +26,6 @@ function getViewportState() {
 
   const width = window.innerWidth;
   const height = window.innerHeight;
-  const aspectRatio = height > 0 ? width / height : 0;
   const isPortrait = width <= height;
 
   if (isElectron()) {
@@ -47,8 +45,8 @@ function getViewportState() {
     return { blocked: true, reason: 'portrait', width, height };
   }
 
-  if (width < MIN_WIDTH || height < MIN_HEIGHT || aspectRatio < MIN_ASPECT_RATIO) {
-    return { blocked: true, reason: 'aspect', width, height };
+  if (width < MIN_WIDTH || height < MIN_HEIGHT) {
+    return { blocked: true, reason: 'size', width, height };
   }
 
   return { blocked: false, reason: null, width, height };
