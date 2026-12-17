@@ -72,7 +72,8 @@ function AppContent() {
             </ProtectedRoute>
           } 
         />
-        <Route path="/catalog" element={<Navigate to="/" replace />} />
+        <Route path="/catalog" element={<Navigate to={`/${location.search}`} replace />} />
+        <Route path="/share" element={<Navigate to={`/${location.search}`} replace />} />
         <Route path="/download" element={<DownloadScreen />} />
         <Route path="/booth" element={<BoothScreen navigate={navigate} />} />
         <Route path="/booth/:templateId" element={<BoothScreen navigate={navigate} />} />

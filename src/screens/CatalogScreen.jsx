@@ -180,21 +180,6 @@ export default function CatalogScreen({ navigate }) {
     loadData();
   }, [user, isAuthenticated, fetchTemplatesMethod, fetchCloudTemplates, activeTab, isOnline, fetchUserLikes, fetchUserRatings]);
 
-  useEffect(() => {
-    if (!loading && templates.length > 0) {
-      const urlParams = new URLSearchParams(window.location.search);
-      const t = urlParams.get('t');
-      if (t) {
-        const template = templates.find(temp => temp.id === t);
-        if (template) {
-          setSelectedTemplate(template);
-          // Clear the url param so refreshing doesn't keep opening it
-          window.history.replaceState({}, document.title, window.location.pathname);
-        }
-      }
-    }
-  }, [loading, templates]);
-
   const processedTemplates = useMemo(() => {
     return templates.map(t => {
       let layout = t.slots ? t : (t.layout || t);
@@ -224,6 +209,21 @@ export default function CatalogScreen({ navigate }) {
       };
     });
   }, [templates]);
+
+  useEffect(() => {
+    if (!loading && processedTemplates.length > 0) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const t = urlParams.get('t');
+      if (t) {
+        const template = processedTemplates.find(temp => String(temp.id) === String(t));
+        if (template) {
+          setSelectedTemplate(template);
+          // Clear the url param so refreshing doesn't keep opening it
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      }
+    }
+  }, [loading, processedTemplates]);
 
   const popularKeywords = useMemo(() => {
     const counts = {};
