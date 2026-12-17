@@ -35,6 +35,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
   const [theme, setTheme] = useState('General');
   const [colorStyle, setColorStyle] = useState('Light');
   const [frameImage, setFrameImage] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [frameSize, setFrameSize] = useState({ width: 0, height: 0 });
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analyzedSlots, setAnalyzedSlots] = useState([]);
@@ -89,8 +90,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
     onOpenAdvanced(initialTemplate);
   };
 
-  const handleFileUpload = async (e) => {
-    const file = e.target.files[0];
+  const handleFileUpload = async (file) => {
     if (!file) return;
 
     try {
@@ -305,14 +305,23 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                   </div>
 
                   {/* Right Column: Frame Image */}
-                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '280px' }}>
                     <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Frame Image</label>
 
 
                     {!frameImage ? (
                       <div
                         onClick={() => fileInputRef.current?.click()}
-                        style={{ border: '2px dashed var(--border)', borderRadius: '12px', padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', cursor: 'pointer', background: 'rgba(255,255,255,0.02)', transition: 'background 0.2s' }}
+                        onDragOver={(e) => { e.preventDefault(); if (!isAnalyzing) setIsDragging(true); }}
+                        onDragLeave={() => setIsDragging(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setIsDragging(false);
+                          if (isAnalyzing) return;
+                          const file = e.dataTransfer.files?.[0];
+                          if (file && file.type.startsWith('image/')) handleFileUpload(file);
+                        }}
+                        style={{ flex: 1, minHeight: '260px', border: `2px dashed ${isDragging ? 'var(--accent)' : 'var(--border)'}`, borderRadius: '12px', padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', cursor: 'pointer', background: isDragging ? 'rgba(var(--accent-rgb), 0.08)' : 'rgba(255,255,255,0.02)', transition: 'background 0.2s, border-color 0.2s' }}
                       >
                         {isAnalyzing ? (
                           <div className="loading-spinner" style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
@@ -322,6 +331,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                             <div style={{ textAlign: 'center' }}>
                               <p style={{ margin: '0 0 4px 0', fontWeight: 600, color: 'var(--text-h)' }}>Click to upload frame</p>
                               <p style={{ margin: 0, fontSize: '12px', color: 'var(--text)' }}>PNG with transparent windows</p>
+                              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text)' }}>or drag and drop a file here</p>
                             </div>
                           </>
                         )}
@@ -356,7 +366,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                         </Button>
                       </div>
                     )}
-                    <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept="image/png,image/jpeg,image/webp" style={{ display: 'none' }} />
+                    <input type="file" ref={fileInputRef} onChange={(e) => { handleFileUpload(e.target.files[0]); e.target.value = ''; }} accept="image/png,image/jpeg,image/webp" style={{ display: 'none' }} />
                   </div>
 
                 </div>

@@ -5,7 +5,7 @@ import fs from 'fs';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
 import { autoUpdater } from 'electron-updater';
 import { initStorage, listTemplates, saveTemplate, deleteTemplate, importFrame } from '../services/fileStorage.js';
-import { printImage, convertToCmyk } from '../services/printer.js';
+import { printImage, convertToCmyk, getPrinterOptions } from '../services/printer.js';
 import { getSyncState, saveSyncState } from '../services/sync.js';
 
 import icon from '../../build/icon.png?asset';
@@ -208,6 +208,7 @@ app.whenReady().then(async () => {
     list.push({ name: 'Dummy Printer (Test)', isDefault: false });
     return list;
   });
+  ipcMain.handle('print:getOptions', (_, deviceName) => getPrinterOptions(deviceName));
   ipcMain.handle('image:convertToCmyk', (_, dataUrl) => convertToCmyk(dataUrl));
 
   ipcMain.handle('sync:getState', () => getSyncState());

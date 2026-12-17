@@ -102,8 +102,27 @@ function loadImage(src) {
   });
 }
 
-export async function drawTemplateToCanvas(template, canvas, captures = [], activeIndex = -1) {
+export async function drawTemplateToCanvas(template, canvas, captures = [], activeIndex = -1, shouldCancel = null) {
+  // Preload all capture images and the frame overlay in parallel before
+  // touching the 2D context so concurrent/interleaved draws can never
+  // corrupt canvas clip/transform state across await boundaries.
+  const [loadedCaptures, frameImage] = await Promise.all([
+    Promise.all(
+      template.slots.map((_, index) =>
+        captures[index] ? loadImage(captures[index]).catch(() => null) : Promise.resolve(null)
+      )
+    ),
+    template.frameImage
+      ? loadImage(getLocalMediaUrl(template.frameImage)).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+
+  if (shouldCancel && shouldCancel()) return;
+
   const context = canvas.getContext("2d");
+  if (!context) return;
+
+  context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, canvas.width, canvas.height);
   drawBaseFrame(template, context);
 
@@ -122,8 +141,8 @@ export async function drawTemplateToCanvas(template, canvas, captures = [], acti
     context.lineWidth = 2;
     context.strokeRect(0, 0, slot.width, slot.height);
 
-    if (captures[index]) {
-      const image = await loadImage(captures[index]);
+    const image = loadedCaptures[index];
+    if (image) {
       drawFittedImage(context, image, 0, 0, slot.width, slot.height, slot.fit, false);
     } else {
       context.fillStyle = "#47625d";
@@ -135,7 +154,9 @@ export async function drawTemplateToCanvas(template, canvas, captures = [], acti
     context.restore();
   }
 
-  await drawFrameOverlay(template, context);
+  if (frameImage) {
+    context.drawImage(frameImage, 0, 0, template.width, template.height);
+  }
   // drawTemplateTitle(template, context);
 
   if (activeIndex >= 0 && template.slots[activeIndex]) {
@@ -159,9 +180,13 @@ export default function TemplateCanvas({ template, captures = [], activeIndex = 
   const canvasRef = useRef(null);
 
   useEffect(() => {
+    let cancelled = false;
     if (canvasRef.current && template) {
-      drawTemplateToCanvas(template, canvasRef.current, captures, activeIndex);
+      drawTemplateToCanvas(template, canvasRef.current, captures, activeIndex, () => cancelled);
     }
+    return () => {
+      cancelled = true;
+    };
   }, [template, captures, activeIndex]);
 
   if (!template) return null;

@@ -255,6 +255,11 @@ export default function AuthScreen({ navigate }) {
       showBackButton={true}
       onBack={() => navigate('/')}
       hideAuthButton={true}
+      menu={
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
+        </div>
+      }
     >
       <main>
         <section

@@ -42,14 +42,21 @@ export default function PreviewScreen({ navigate }) {
     enableBleed: session.enableBleed ?? template.enableBleed ?? false
   }), [session.width, session.height, session.mmWidth, session.mmHeight, session.dpi, session.bleed, session.bleedColor, session.enableBleed, template.width, template.height, template.bleed, template.bleedColor, template.enableBleed, preset]);
 
+  const exportSettings = useStore((store) => store.exportSettings);
   const [filename, setFilename] = useState(slug(session.templateName || template.name));
-  const [format, setFormat] = useState('png');
-  const [ppi, setPpi] = useState(output.dpi);
+  const [format, setFormat] = useState(exportSettings?.format || 'png');
+  const [ppi, setPpi] = useState(exportSettings?.ppi || output.dpi);
   const [showExportSettings, setShowExportSettings] = useState(false);
-  const [colorMode, setColorMode] = useState('rgb');
-  const [includeBleed, setIncludeBleed] = useState(output.enableBleed);
-  const [previewBleed, setPreviewBleed] = useState(output.bleed);
-  const [previewBleedColor, setPreviewBleedColor] = useState(output.bleedColor);
+  const [colorMode, setColorMode] = useState(exportSettings?.colorMode || 'rgb');
+  const [includeBleed, setIncludeBleed] = useState(
+    typeof exportSettings?.includeBleed === 'boolean' ? exportSettings.includeBleed : output.enableBleed
+  );
+  const [previewBleed, setPreviewBleed] = useState(
+    typeof exportSettings?.bleed === 'number' ? exportSettings.bleed : output.bleed
+  );
+  const [previewBleedColor, setPreviewBleedColor] = useState(
+    exportSettings?.bleedColor || output.bleedColor
+  );
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [showNewSessionDialog, setShowNewSessionDialog] = useState(false);
   const [printCopies, setPrintCopies] = useState(1);
@@ -270,7 +277,8 @@ export default function PreviewScreen({ navigate }) {
         imagePath: finalCanvas.toDataURL('image/png'),
         silent: ps.enabled && !!ps.deviceName,
         deviceName: ps.enabled ? ps.deviceName : '',
-        copies: targetCopies
+        copies: targetCopies,
+        printerOptions: ps.enabled && ps.deviceName ? (ps.optionsByPrinter?.[ps.deviceName] || {}) : {}
       })
       .then(() => {
         showToast('Printed successfully!', 'success');
@@ -309,6 +317,7 @@ export default function PreviewScreen({ navigate }) {
   return (
     <AppShell
       title="Preview"
+      hideAuthButton={true}
       onBack={() => navigate(`/booth/${template.id}`, { state: { returnTo } })}
       onNavigateAttempt={(action) => {
         setShowExitDialog(true);
@@ -508,29 +517,34 @@ export default function PreviewScreen({ navigate }) {
                     </button>
 
                     {includeBleed && (
-                      <div className="form-grid">
-                        <label className="touch-field">
-                          <span>Bleed (mm)</span>
-                          <input
-                            className="touch-input"
-                            type="number"
-                            min="0"
-                            step="1"
-                            value={previewBleed || 2}
-                            onChange={(event) => setPreviewBleed(Number(event.target.value))}
-                          />
-                        </label>
-                        <label className="touch-field">
-                          <span>Bleed Color</span>
-                          <input
-                            className="touch-input"
-                            type="color"
-                            value={previewBleedColor || '#ffffff'}
-                            onChange={(event) => setPreviewBleedColor(event.target.value)}
-                            style={{ padding: '4px' }}
-                          />
-                        </label>
-                      </div>
+                      <>
+                        <div className="form-grid">
+                          <label className="touch-field">
+                            <span>Bleed (mm)</span>
+                            <input
+                              className="touch-input"
+                              type="number"
+                              min="0"
+                              step="0.5"
+                              value={previewBleed ?? 2}
+                              onChange={(event) => setPreviewBleed(Math.max(0, Number(event.target.value) || 0))}
+                            />
+                          </label>
+                          <label className="touch-field">
+                            <span>Bleed Color</span>
+                            <input
+                              className="touch-input"
+                              type="color"
+                              value={previewBleedColor || '#ffffff'}
+                              onChange={(event) => setPreviewBleedColor(event.target.value)}
+                              style={{ padding: '4px' }}
+                            />
+                          </label>
+                        </div>
+                        <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.45, color: 'var(--muted)' }}>
+                          Compensates for borderless printer overscan/cropping (~3–5 mm per edge) so your original photo isn&apos;t cut off when printing.
+                        </p>
+                      </>
                     )}
                   </div>
                 </motion.div>

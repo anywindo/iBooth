@@ -113,8 +113,7 @@ export default function CatalogScreen({ navigate }) {
 
   const menu = (
     <div style={{ display: 'flex', gap: '8px' }}>
-      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Catalog</button>
-      <button className="menu-dropdown-button" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>Editor</button>
+      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
     </div>
   );
 

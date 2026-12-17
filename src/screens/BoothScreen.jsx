@@ -10,6 +10,12 @@ import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2
 import rioImage from '../assets/rio.jpg';
 import shutterBeepSound from '../assets/SHUTTER BEEP.mp3';
 import shutterSound from '../assets/SHUTTER.mp3';
+import chromeLutUrl from '../assets/luts/Chrome.cube?url';
+import disposableLutUrl from '../assets/luts/Disposable.cube?url';
+import g200LutUrl from '../assets/luts/G200.cube?url';
+import goldenLutUrl from '../assets/luts/Golden.cube?url';
+import p400LutUrl from '../assets/luts/P400.cube?url';
+import { loadLut, applyLutToCanvas, applyLutToImageData, createWebGlLutRenderer } from '../core/lut.js';
 
 
 
@@ -44,6 +50,11 @@ function hasAllRequiredCaptures(session, template) {
 
 const EFFECTS = [
   { name: 'Normal', filter: 'none' },
+  { name: 'Kodachrome', filter: 'none', lut: chromeLutUrl },
+  { name: 'Disposable', filter: 'none', lut: disposableLutUrl },
+  { name: 'Gold 200', filter: 'none', lut: g200LutUrl },
+  { name: 'Golden', filter: 'none', lut: goldenLutUrl },
+  { name: 'Portra 400', filter: 'none', lut: p400LutUrl },
   { name: 'Jakarta', filter: 'contrast(110%) brightness(110%) saturate(130%) sepia(20%)' },
   { name: 'Rio de Janeiro', filter: 'contrast(130%) saturate(150%) brightness(110%)', overlay: rioImage, blendMode: 'screen', overlaySize: '100% 100%' },
   { name: 'Paris', filter: 'contrast(90%) brightness(110%) sepia(30%) grayscale(20%)' },
@@ -56,23 +67,57 @@ const EFFECTS = [
   { name: 'Grayscale', filter: 'grayscale(100%)' },
   { name: 'B&W Contrast', filter: 'grayscale(100%) contrast(150%)' },
   { name: 'Sepia', filter: 'sepia(100%)' },
+  { name: 'Sepia Contrast', filter: 'sepia(100%) brightness(88%) contrast(132%)' },
   { name: 'Vintage', filter: 'sepia(50%) contrast(120%) brightness(90%) saturate(120%)' },
-  { name: 'Warm', filter: 'sepia(30%) saturate(150%) contrast(110%)' },
-  { name: 'Cool', filter: 'hue-rotate(180deg) saturate(150%)' },
   { name: 'Dreamy', filter: 'blur(1px) contrast(120%) brightness(110%)' },
   { name: 'Faded', filter: 'contrast(80%) brightness(120%) saturate(80%)' },
-  { name: 'Invert', filter: 'invert(100%)' },
-  { name: 'Contrast', filter: 'contrast(150%)' },
-  { name: 'Hue Rotate', filter: 'hue-rotate(90deg)' },
-  { name: 'Saturate', filter: 'saturate(300%)' },
-  { name: 'Brightness', filter: 'brightness(150%)' },
 ];
 
-function EffectCell({ effect, stream, isActive, onSelect }) {
+function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, onSelect }) {
   const videoRef = useRef(null);
+  const lutCanvasRef = useRef(null);
+
   useEffect(() => {
-    if (videoRef.current && stream) videoRef.current.srcObject = stream;
-  }, [stream]);
+    if (!effect.lut && videoRef.current && stream) {
+      videoRef.current.srcObject = stream;
+    }
+  }, [effect.lut, stream]);
+
+  useEffect(() => {
+    if (!effect.lut || !stream) return;
+    let cancelled = false;
+    let intervalId = null;
+
+    loadLut(effect.lut).then((lut) => {
+      if (cancelled || !lut) return;
+      const drawThumb = () => {
+        const video = sourceVideoRef?.current;
+        const canvas = lutCanvasRef.current;
+        if (!video || !canvas || video.readyState < 2) return;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return;
+        const vw = video.videoWidth || 160;
+        const vh = video.videoHeight || 90;
+        const cw = canvas.width;
+        const ch = canvas.height;
+        const scale = Math.max(cw / vw, ch / vh);
+        const dw = vw * scale;
+        const dh = vh * scale;
+        ctx.drawImage(video, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+        const imageData = ctx.getImageData(0, 0, cw, ch);
+        applyLutToImageData(imageData, lut);
+        ctx.putImageData(imageData, 0, 0);
+      };
+      drawThumb();
+      intervalId = setInterval(drawThumb, 120);
+    });
+
+    return () => {
+      cancelled = true;
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [effect.lut, stream, sourceVideoRef]);
+
   return (
     <motion.button 
       type="button" 
@@ -84,7 +129,16 @@ function EffectCell({ effect, stream, isActive, onSelect }) {
       }}
     >
       <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: 0, overflow: 'hidden' }}>
-        <video ref={videoRef} autoPlay playsInline muted style={{ filter: effect.filter }} />
+        {effect.lut ? (
+          <canvas
+            ref={lutCanvasRef}
+            width={160}
+            height={100}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', background: '#111', transform: isMirrored ? 'scaleX(-1)' : 'none' }}
+          />
+        ) : (
+          <video ref={videoRef} autoPlay playsInline muted style={{ filter: effect.filter, transform: isMirrored ? 'scaleX(-1)' : 'none' }} />
+        )}
         {effect.overlay && (
           <div style={{
             position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
@@ -105,6 +159,7 @@ export default function BoothScreen({ navigate }) {
   const location = useLocation();
   const returnTo = location.state?.returnTo || '/';
   const videoRef = useRef(null);
+  const lutPreviewCanvasRef = useRef(null);
   const previewWrapRef = useRef(null);
   const template = useStore((store) => store.template);
   const cameraStream = useStore((store) => store.cameraStream);
@@ -210,6 +265,36 @@ export default function BoothScreen({ navigate }) {
   useEffect(() => {
     if (videoRef.current && cameraStream) videoRef.current.srcObject = cameraStream;
   }, [cameraStream]);
+
+  // Real-time WebGL 3D LUT live preview when a .cube LUT filter is active
+  useEffect(() => {
+    if (!activeEffect.lut || !cameraStream) return;
+    const canvas = lutPreviewCanvasRef.current;
+    if (!canvas) return;
+
+    const renderer = createWebGlLutRenderer(canvas);
+    if (!renderer) return;
+
+    let cancelled = false;
+    let rafId = null;
+
+    loadLut(activeEffect.lut).then((lut) => {
+      if (cancelled || !lut) return;
+      renderer.setLut(lut);
+      const tick = () => {
+        if (cancelled) return;
+        renderer.render(videoRef.current, isMirrored);
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+    });
+
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      renderer.destroy();
+    };
+  }, [activeEffect.lut, cameraStream, isMirrored]);
 
   useEffect(() => () => stopCameraStream(), [stopCameraStream]);
 
@@ -382,6 +467,13 @@ export default function BoothScreen({ navigate }) {
       ctx.filter = activeEffect.filter;
     }
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    if (activeEffect.lut) {
+      const lut = await loadLut(activeEffect.lut);
+      if (lut) {
+        applyLutToCanvas(canvas, lut);
+      }
+    }
     
     if (activeEffect.overlay) {
       ctx.filter = 'none';
@@ -477,6 +569,7 @@ export default function BoothScreen({ navigate }) {
     <AppShell
       title="iBooth"
       actions={actions}
+      hideAuthButton={true}
       onBack={() => setPendingNavigation(() => () => navigate(returnTo))}
       onNavigateAttempt={(action) => setPendingNavigation(() => action)}
     >
@@ -501,7 +594,9 @@ export default function BoothScreen({ navigate }) {
                     key={eff.name} 
                     effect={eff} 
                     stream={cameraStream} 
+                    sourceVideoRef={videoRef}
                     isActive={activeEffect.name === eff.name}
+                    isMirrored={isMirrored}
                     onSelect={(f) => setActiveEffect(f)} 
                   />
                 ))}
@@ -520,8 +615,22 @@ export default function BoothScreen({ navigate }) {
                   width: '100%', 
                   height: '100%', 
                   objectFit: 'contain',
-                  transform: isMirrored ? 'scaleX(-1)' : 'none'
+                  transform: isMirrored ? 'scaleX(-1)' : 'none',
+                  opacity: activeEffect.lut ? 0 : 1,
+                  position: activeEffect.lut ? 'absolute' : 'relative',
+                  pointerEvents: activeEffect.lut ? 'none' : 'auto'
                 }} />
+                {activeEffect.lut && (
+                  <canvas
+                    ref={lutPreviewCanvasRef}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'contain',
+                      display: 'block'
+                    }}
+                  />
+                )}
                 {activeEffect.overlay && (
                   <div style={{
                     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,

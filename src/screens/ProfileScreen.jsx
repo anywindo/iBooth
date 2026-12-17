@@ -5,8 +5,11 @@ import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianG
 import { AppShell } from '../components/AppShell';
 import { useAuthStore } from '../store/authStore';
 import { useStore, normalizeTemplate } from '../core/useStore';
-import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer } from 'lucide-react';
+import { DEFAULT_EXPORT_SETTINGS } from '../core/constants.js';
+import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
+import { getSettingsPinLength, hasSettingsPin, isValidPinFormat, recordSettingsPinLength, saveSettingsPin, verifySettingsPin } from '../core/settingsPin.js';
+import { PinLockOverlay } from '../components/PinLockOverlay.jsx';
 import { AboutModal } from '../components/AboutModal.jsx';
 import { TemplateThumbnail, getInitials, getRandomColor } from '../components/CatalogCard.jsx';
 import { TemplateDrawer } from '../components/TemplateDrawer';
@@ -71,8 +74,7 @@ export default function ProfileScreen({ navigate }) {
   const [showAboutModal, setShowAboutModal] = useState(false);
   const menu = (
     <div style={{ display: 'flex', gap: '8px' }}>
-      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Catalog</button>
-      <button className="menu-dropdown-button" onClick={() => setIsWizardOpen(true)}>Editor</button>
+      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
       {/* <div className="menu-dropdown" onMouseLeave={() => setHelpMenuOpen(false)}>
         <button className="menu-dropdown-button" onPointerDown={() => setHelpMenuOpen(!helpMenuOpen)}>Help</button>
         {helpMenuOpen && (
@@ -87,15 +89,89 @@ export default function ProfileScreen({ navigate }) {
   );
 
   const isLocalUser = user?.id === 'local';
-  const defaultTab = new URLSearchParams(location.search).get('tab') || (isLocalUser && isElectron() ? 'printer' : 'profile');
+  const isElectronLocal = isLocalUser && isElectron();
+  const defaultTab = isElectronLocal
+    ? 'printer'
+    : (new URLSearchParams(location.search).get('tab') || 'profile');
   const [activeTab, setActiveTab] = useState(defaultTab);
 
   useEffect(() => {
+    if (isElectronLocal) {
+      setActiveTab('printer');
+      return;
+    }
     const tab = new URLSearchParams(location.search).get('tab');
     if (tab) {
       setActiveTab(tab);
     }
-  }, [location.search]);
+  }, [location.search, isElectronLocal]);
+
+  // Settings PIN lock state (Electron only)
+  const [hasPinConfigured, setHasPinConfigured] = useState(() => (isElectron() ? hasSettingsPin() : false));
+  const [isSettingsUnlocked, setIsSettingsUnlocked] = useState(() => !isElectron());
+
+  // Change PIN state inside Settings (Electron only)
+  const [currentPin, setCurrentPin] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [confirmNewPin, setConfirmNewPin] = useState('');
+  const [changePinStatus, setChangePinStatus] = useState(null);
+  const [isChangingPin, setIsChangingPin] = useState(false);
+
+  const handleSetupPin = async (pin) => {
+    await saveSettingsPin(pin);
+    setHasPinConfigured(true);
+    setIsSettingsUnlocked(true);
+    useStore.getState().showToast('Settings PIN created.', 'success');
+  };
+
+  const handleVerifyPin = async (pin) => {
+    const ok = await verifySettingsPin(pin);
+    if (ok) {
+      recordSettingsPinLength(pin);
+      setIsSettingsUnlocked(true);
+    }
+    return ok;
+  };
+
+  const handleChangePinSubmit = async (e) => {
+    e.preventDefault();
+    setChangePinStatus(null);
+    if (!currentPin.trim()) {
+      setChangePinStatus({ type: 'error', message: 'Please enter your current PIN.' });
+      return;
+    }
+    if (!isValidPinFormat(newPin)) {
+      setChangePinStatus({ type: 'error', message: 'New PIN must be 4 to 8 digits.' });
+      return;
+    }
+    if (newPin !== confirmNewPin) {
+      setChangePinStatus({ type: 'error', message: 'New PINs do not match.' });
+      return;
+    }
+    setIsChangingPin(true);
+    try {
+      const valid = await verifySettingsPin(currentPin);
+      if (!valid) {
+        setChangePinStatus({ type: 'error', message: 'Current PIN is incorrect.' });
+        return;
+      }
+      await saveSettingsPin(newPin);
+      setCurrentPin('');
+      setNewPin('');
+      setConfirmNewPin('');
+      setChangePinStatus({ type: 'success', message: 'Settings PIN updated successfully.' });
+      useStore.getState().showToast('Settings PIN updated.', 'success');
+    } catch (err) {
+      setChangePinStatus({ type: 'error', message: err?.message || 'Failed to update PIN.' });
+    } finally {
+      setIsChangingPin(false);
+    }
+  };
+
+  const handleLockSettings = () => {
+    setIsSettingsUnlocked(false);
+    setChangePinStatus(null);
+  };
 
   // Profile state
   const [name, setName] = useState('');
@@ -110,16 +186,79 @@ export default function ProfileScreen({ navigate }) {
   const [passwordStatus, setPasswordStatus] = useState(null);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
-  // Printer settings (Electron only)
+  // Printer & export settings (Electron only)
   const printerSettings = useStore((s) => s.printerSettings);
   const setPrinterSettings = useStore((s) => s.setPrinterSettings);
+  const exportSettings = useStore((s) => s.exportSettings);
+  const setExportSettings = useStore((s) => s.setExportSettings);
   const [availablePrinters, setAvailablePrinters] = useState([]);
+  const [printerOptionsList, setPrinterOptionsList] = useState([]);
+  const [isLoadingPrinterOptions, setIsLoadingPrinterOptions] = useState(false);
 
   useEffect(() => {
     if (isElectron() && window.electronAPI?.print?.getPrinters) {
       window.electronAPI.print.getPrinters().then(setAvailablePrinters).catch(() => { });
     }
   }, []);
+
+  useEffect(() => {
+    const deviceName = printerSettings?.deviceName;
+    if (!isElectron() || !printerSettings?.enabled || !deviceName || !window.electronAPI?.print?.getPrinterOptions) {
+      setPrinterOptionsList([]);
+      setIsLoadingPrinterOptions(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoadingPrinterOptions(true);
+    window.electronAPI.print
+      .getPrinterOptions(deviceName)
+      .then((opts) => {
+        if (!cancelled) {
+          setPrinterOptionsList(Array.isArray(opts) ? opts : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPrinterOptionsList([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingPrinterOptions(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [printerSettings?.enabled, printerSettings?.deviceName]);
+
+  const handlePrinterOptionChange = (optionKey, value) => {
+    const deviceName = printerSettings?.deviceName;
+    if (!deviceName) return;
+    const existingByPrinter = printerSettings?.optionsByPrinter || {};
+    const existingForPrinter = { ...(existingByPrinter[deviceName] || {}) };
+    if (value) {
+      existingForPrinter[optionKey] = value;
+    } else {
+      delete existingForPrinter[optionKey];
+    }
+    setPrinterSettings({
+      ...printerSettings,
+      optionsByPrinter: {
+        ...existingByPrinter,
+        [deviceName]: existingForPrinter,
+      },
+    });
+  };
+
+  const handleResetPrinterOptions = () => {
+    const deviceName = printerSettings?.deviceName;
+    if (!deviceName) return;
+    const existingByPrinter = { ...(printerSettings?.optionsByPrinter || {}) };
+    delete existingByPrinter[deviceName];
+    setPrinterSettings({
+      ...printerSettings,
+      optionsByPrinter: existingByPrinter,
+    });
+  };
 
   // User Strips state
   const [userStrips, setUserStrips] = useState([]);
@@ -717,6 +856,10 @@ export default function ProfileScreen({ navigate }) {
     }
 
     if (activeTab === 'printer' && isElectron()) {
+      if (!isSettingsUnlocked) {
+        return null;
+      }
+
       return (
         <motion.div
           key="printer"
@@ -724,15 +867,18 @@ export default function ProfileScreen({ navigate }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           className="profile-page profile-settings-page"
+          style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
         >
           <Card>
             <CardHeader>
-              <CardTitle>
-                <Printer size={20} style={{ color: 'var(--accent)' }} /> Printer Settings
-              </CardTitle>
-              <CardDescription>
-                Configure auto-printing settings. If enabled, clicking "Print" will print immediately to the selected printer without showing a print dialog.
-              </CardDescription>
+              <div>
+                <CardTitle>
+                  <Printer size={20} style={{ color: 'var(--accent)' }} /> Printer
+                </CardTitle>
+                <CardDescription>
+                  Configure auto-printing settings. If enabled, clicking "Print" will print immediately to the selected printer without showing a print dialog.
+                </CardDescription>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="profile-settings-form">
@@ -764,9 +910,261 @@ export default function ProfileScreen({ navigate }) {
                         ))}
                       </Select>
                     </div>
+
+                    {printerSettings?.deviceName && (
+                      <div style={{ marginTop: '12px', paddingTop: '16px', borderTop: '1px solid var(--border)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                            Printer Driver Options
+                          </span>
+                          {Object.keys(printerSettings?.optionsByPrinter?.[printerSettings.deviceName] || {}).length > 0 && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={handleResetPrinterOptions}
+                            >
+                              Reset to Defaults
+                            </Button>
+                          )}
+                        </div>
+
+                        {isLoadingPrinterOptions ? (
+                          <div style={{ fontSize: '13px', color: 'var(--text-secondary)', padding: '8px 0' }}>
+                            Loading printer options...
+                          </div>
+                        ) : printerOptionsList.length > 0 ? (
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
+                            {printerOptionsList.map((opt) => {
+                              const currentValue =
+                                printerSettings?.optionsByPrinter?.[printerSettings.deviceName]?.[opt.key] || '';
+                              const defaultChoice = opt.choices.find((c) => c.value === opt.defaultValue);
+                              const defaultLabel = defaultChoice ? defaultChoice.label : opt.defaultValue;
+                              return (
+                                <div className="profile-field" key={opt.key} style={{ marginBottom: 0 }}>
+                                  <Label htmlFor={`printer-opt-${opt.key}`}>{opt.label}</Label>
+                                  <Select
+                                    id={`printer-opt-${opt.key}`}
+                                    value={currentValue}
+                                    onChange={(e) => handlePrinterOptionChange(opt.key, e.target.value)}
+                                    style={{ width: '100%' }}
+                                  >
+                                    <option value="">
+                                      {defaultLabel ? `Default (${defaultLabel})` : 'Printer Default'}
+                                    </option>
+                                    {opt.choices.map((choice) => (
+                                      <option key={choice.value} value={choice.value}>
+                                        {choice.label}
+                                      </option>
+                                    ))}
+                                  </Select>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div style={{ fontSize: '13px', color: 'var(--text-secondary)', padding: '4px 0' }}>
+                            No configurable driver options available for this printer.
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </>
                 )}
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>
+                  <SlidersHorizontal size={20} style={{ color: 'var(--accent)' }} /> Default Export Settings
+                </CardTitle>
+                <CardDescription>
+                  Pre-configure default format, quality, color mode, and print bleed applied automatically to every photo session.
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="profile-settings-form">
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px' }}>
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="export-default-format">Format</Label>
+                    <Select
+                      id="export-default-format"
+                      value={exportSettings?.format || 'png'}
+                      onChange={(e) => setExportSettings({ ...exportSettings, format: e.target.value })}
+                      style={{ width: '100%' }}
+                    >
+                      <option value="png">PNG</option>
+                      <option value="jpeg">JPEG</option>
+                    </Select>
+                  </div>
+
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="export-default-ppi">Quality (PPI)</Label>
+                    <Select
+                      id="export-default-ppi"
+                      value={exportSettings?.ppi || 300}
+                      onChange={(e) => setExportSettings({ ...exportSettings, ppi: Number(e.target.value) })}
+                      style={{ width: '100%' }}
+                    >
+                      <option value={150}>150 PPI</option>
+                      <option value={300}>300 PPI</option>
+                      <option value={600}>600 PPI</option>
+                    </Select>
+                  </div>
+
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="export-default-colormode">Color Mode</Label>
+                    <Select
+                      id="export-default-colormode"
+                      value={exportSettings?.colorMode || 'rgb'}
+                      onChange={(e) => setExportSettings({ ...exportSettings, colorMode: e.target.value })}
+                      style={{ width: '100%' }}
+                    >
+                      <option value="rgb">RGB (Digital)</option>
+                      <option value="cmyk">CMYK (Print)</option>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="profile-field" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', marginTop: '4px' }}>
+                  <input
+                    type="checkbox"
+                    id="export-default-bleed-enabled"
+                    checked={Boolean(exportSettings?.includeBleed)}
+                    onChange={(e) => setExportSettings({ ...exportSettings, includeBleed: e.target.checked })}
+                    style={{ width: 'auto', margin: 0 }}
+                  />
+                  <Label htmlFor="export-default-bleed-enabled" style={{ margin: 0, fontWeight: 'normal', cursor: 'pointer' }}>
+                    Include Print Bleed by Default
+                  </Label>
+                </div>
+
+                {exportSettings?.includeBleed && (
+                  <>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px' }}>
+                      <div className="profile-field" style={{ marginBottom: 0 }}>
+                        <Label htmlFor="export-default-bleed-mm">Bleed (mm)</Label>
+                        <Input
+                          id="export-default-bleed-mm"
+                          type="number"
+                          min="0"
+                          max="25"
+                          step="0.5"
+                          value={exportSettings?.bleed ?? 2}
+                          onChange={(e) => setExportSettings({ ...exportSettings, bleed: Math.max(0, Number(e.target.value) || 0) })}
+                        />
+                      </div>
+                      <div className="profile-field" style={{ marginBottom: 0 }}>
+                        <Label htmlFor="export-default-bleed-color">Bleed Color</Label>
+                        <Input
+                          id="export-default-bleed-color"
+                          type="color"
+                          value={exportSettings?.bleedColor || '#ffffff'}
+                          onChange={(e) => setExportSettings({ ...exportSettings, bleedColor: e.target.value })}
+                          style={{ padding: '4px', height: '42px', cursor: 'pointer' }}
+                        />
+                      </div>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5, color: 'var(--muted)' }}>
+                      Adds extra outer border padding to compensate for borderless printer overscan and edge cropping. Most borderless photo printers crop ~3–5 mm per edge, so setting 4–5 mm helps prevent your original design from being cut off.
+                    </p>
+                  </>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '4px' }}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setExportSettings({ ...DEFAULT_EXPORT_SETTINGS })}
+                  >
+                    Reset to Defaults
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>
+                  <Key size={20} style={{ color: 'var(--accent)' }} /> Settings PIN Lock
+                </CardTitle>
+                <CardDescription>
+                  Change the PIN required to open Settings on this device.
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleChangePinSubmit} className="profile-settings-form">
+                <div className="profile-field">
+                  <Label htmlFor="settings-pin-current">Current PIN</Label>
+                  <Input
+                    id="settings-pin-current"
+                    type="password"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={8}
+                    placeholder="Enter current PIN"
+                    value={currentPin}
+                    onChange={(e) => {
+                      setCurrentPin(e.target.value.replace(/\D/g, ''));
+                      if (changePinStatus) setChangePinStatus(null);
+                    }}
+                  />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="settings-pin-new">New PIN (4–8 digits)</Label>
+                    <Input
+                      id="settings-pin-new"
+                      type="password"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={8}
+                      placeholder="Enter new PIN"
+                      value={newPin}
+                      onChange={(e) => {
+                        setNewPin(e.target.value.replace(/\D/g, ''));
+                        if (changePinStatus) setChangePinStatus(null);
+                      }}
+                    />
+                  </div>
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="settings-pin-confirm">Confirm New PIN</Label>
+                    <Input
+                      id="settings-pin-confirm"
+                      type="password"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={8}
+                      placeholder="Re-enter new PIN"
+                      value={confirmNewPin}
+                      onChange={(e) => {
+                        setConfirmNewPin(e.target.value.replace(/\D/g, ''));
+                        if (changePinStatus) setChangePinStatus(null);
+                      }}
+                    />
+                  </div>
+                </div>
+                {changePinStatus && (
+                  <div className={`status-banner ${changePinStatus.type}`} style={{ marginTop: '4px' }}>
+                    {changePinStatus.message}
+                  </div>
+                )}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+                  <Button type="button" variant="secondary" onClick={handleLockSettings}>
+                    <Lock size={14} style={{ marginRight: '6px' }} /> Lock Now
+                  </Button>
+                  <Button type="submit" variant="primary" disabled={isChangingPin || !currentPin || newPin.length < 4}>
+                    {isChangingPin ? 'Updating...' : 'Change PIN'}
+                  </Button>
+                </div>
+              </form>
             </CardContent>
           </Card>
         </motion.div>
@@ -776,7 +1174,7 @@ export default function ProfileScreen({ navigate }) {
 
   return (
     <AppShell
-      title="My Account"
+      title={isElectronLocal ? 'Settings' : 'My Account'}
       showBackButton={true}
       onBack={() => navigate('/')}
       menu={menu}
@@ -785,44 +1183,59 @@ export default function ProfileScreen({ navigate }) {
     >
       <main className="editor-layout" style={{ gridTemplateColumns: '300px 1fr' }}>
         <Sidebar>
-          <SidebarHeader title="My Account" description="Manage your account profile, settings, and data." />
-          <SidebarGroup title="ACCOUNT">
-            <SidebarItem
-              icon={<User size={16} />}
-              title="Creator's Dashboard"
-              description="View your analytics & insights."
-              active={activeTab === 'profile'}
-              onClick={() => setActiveTab('profile')}
-            />
-            <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
-            <SidebarItem
-              icon={<ImageIcon size={16} />}
-              title="My Strips"
-              description="View your creations."
-              active={activeTab === 'strips'}
-              onClick={() => setActiveTab('strips')}
-            />
-            <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
-            <SidebarItem
-              icon={<Settings size={16} />}
-              title="Settings"
-              description="Edit email and password."
-              active={activeTab === 'settings'}
-              onClick={() => setActiveTab('settings')}
-            />
-            {isElectron() && (
-              <>
-                <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
-                <SidebarItem
-                  icon={<Printer size={16} />}
-                  title="Printer"
-                  description="Configure auto-printing."
-                  active={activeTab === 'printer'}
-                  onClick={() => setActiveTab('printer')}
-                />
-              </>
-            )}
-          </SidebarGroup>
+          <SidebarHeader
+            title={isElectronLocal ? 'Settings' : 'My Account'}
+            description={isElectronLocal ? 'Configure printer and security settings.' : 'Manage your account profile, settings, and data.'}
+          />
+          {!isElectronLocal ? (
+            <SidebarGroup title="ACCOUNT">
+              <SidebarItem
+                icon={<User size={16} />}
+                title="Creator's Dashboard"
+                description="View your analytics & insights."
+                active={activeTab === 'profile'}
+                onClick={() => setActiveTab('profile')}
+              />
+              <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
+              <SidebarItem
+                icon={<ImageIcon size={16} />}
+                title="My Strips"
+                description="View your creations."
+                active={activeTab === 'strips'}
+                onClick={() => setActiveTab('strips')}
+              />
+              <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
+              <SidebarItem
+                icon={<Shield size={16} />}
+                title="Account Settings"
+                description="Edit email and password."
+                active={activeTab === 'settings'}
+                onClick={() => setActiveTab('settings')}
+              />
+              {isElectron() && (
+                <>
+                  <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
+                  <SidebarItem
+                    icon={<Settings size={16} />}
+                    title="Settings"
+                    description="Printer & PIN lock settings."
+                    active={activeTab === 'printer'}
+                    onClick={() => setActiveTab('printer')}
+                  />
+                </>
+              )}
+            </SidebarGroup>
+          ) : (
+            <SidebarGroup title="SETTINGS">
+              <SidebarItem
+                icon={<Settings size={16} />}
+                title="Settings"
+                description="Printer & PIN lock settings."
+                active={activeTab === 'printer'}
+                onClick={() => setActiveTab('printer')}
+              />
+            </SidebarGroup>
+          )}
         </Sidebar>
 
         <section className="workspace catalog-workspace" style={{ padding: '32px', overflowY: 'auto', flex: 1, position: 'relative' }}>
@@ -868,6 +1281,24 @@ export default function ProfileScreen({ navigate }) {
         onClose={() => setIsWizardOpen(false)}
         onOpenAdvanced={handleOpenAdvanced}
       />
+
+      <AnimatePresence>
+        {activeTab === 'printer' && isElectron() && !isSettingsUnlocked && (
+          <PinLockOverlay
+            mode={hasPinConfigured ? 'unlock' : 'setup'}
+            pinLength={getSettingsPinLength()}
+            onVerify={handleVerifyPin}
+            onSetup={handleSetupPin}
+            onCancel={() => {
+              if (isElectronLocal) {
+                navigate('/');
+              } else {
+                setActiveTab('profile');
+              }
+            }}
+          />
+        )}
+      </AnimatePresence>
     </AppShell>
   );
 }

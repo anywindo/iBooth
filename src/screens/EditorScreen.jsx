@@ -881,8 +881,7 @@ Instructions:
 
   const menu = (
     <div style={{ display: 'flex', gap: '8px' }}>
-      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Catalog</button>
-      <button className="menu-dropdown-button" onClick={() => setIsWizardOpen(true)} disabled={!isAuthenticated}>Editor</button>
+      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
       {!(isElectron() && isMac()) && (
         <>
           <div className="menu-dropdown" onMouseLeave={() => setMenuOpen(false)}>

@@ -12,6 +12,15 @@ export const STORAGE_KEY = "photobooth-desktop-template";
 export const SESSION_KEY = "photobooth-desktop-session";
 export const THEME_KEY = "photobooth-desktop-theme";
 export const PRINTER_SETTINGS_KEY = "photobooth-printer-settings";
+export const EXPORT_SETTINGS_KEY = "photobooth-export-settings";
+export const DEFAULT_EXPORT_SETTINGS = {
+  format: 'png',
+  ppi: 300,
+  colorMode: 'rgb',
+  includeBleed: false,
+  bleed: 2,
+  bleedColor: '#ffffff'
+};
 
 export function getCanvasPreset(id) {
   return CANVAS_PRESETS.find((preset) => preset.id === id) || OUTPUT;
