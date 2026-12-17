@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useStore } from '../core/useStore';
 import { isElectron } from '../core/platform.js';
 import defaultLogo from '../assets/ibootlogo-cb.png';
@@ -19,7 +20,15 @@ function detectMobileDevice() {
   return mobileUa || Boolean(coarseSmallScreen);
 }
 
-function getViewportState() {
+function isMobileExemptPath(pathname = '') {
+  const path = pathname || (typeof window !== 'undefined' ? window.location.pathname : '');
+  return path.startsWith('/s/') || path === '/download';
+}
+
+function getViewportState(pathname = '') {
+  if (isMobileExemptPath(pathname)) {
+    return { blocked: false, reason: null, width: 1920, height: 1080 };
+  }
   if (typeof window === 'undefined') {
     return { blocked: false, reason: null, width: 1920, height: 1080 };
   }
@@ -53,11 +62,12 @@ function getViewportState() {
 }
 
 export function ViewportGuard({ children }) {
+  const location = useLocation();
   const theme = useStore((store) => store.theme);
-  const [viewport, setViewport] = useState(getViewportState);
+  const [viewport, setViewport] = useState(() => getViewportState(location.pathname));
 
   useEffect(() => {
-    const update = () => setViewport(getViewportState());
+    const update = () => setViewport(getViewportState(location.pathname));
     update();
     window.addEventListener('resize', update);
     window.addEventListener('orientationchange', update);
@@ -65,7 +75,7 @@ export function ViewportGuard({ children }) {
       window.removeEventListener('resize', update);
       window.removeEventListener('orientationchange', update);
     };
-  }, []);
+  }, [location.pathname]);
 
   useEffect(() => {
     document.body.classList.toggle('viewport-blocked', viewport.blocked);

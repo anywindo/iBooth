@@ -12,6 +12,7 @@ import AuthScreen from './screens/AuthScreen.jsx';
 import PrivacyScreen from './screens/PrivacyScreen.jsx';
 import TermsScreen from './screens/TermsScreen.jsx';
 import DownloadScreen from './screens/DownloadScreen.jsx';
+import ShareSessionScreen from './screens/ShareSessionScreen.jsx';
 import Toast from './components/Toast.jsx';
 import { CookieConsent } from './components/CookieConsent.jsx';
 import { useAuthStore } from './store/authStore';
@@ -76,6 +77,7 @@ function AppContent() {
         <Route path="/catalog" element={<Navigate to={`/${location.search}`} replace />} />
         <Route path="/share" element={<Navigate to={`/${location.search}`} replace />} />
         <Route path="/download" element={<DownloadScreen />} />
+        <Route path="/s/:sessionId" element={<ShareSessionScreen />} />
         <Route path="/booth" element={<BoothScreen navigate={navigate} />} />
         <Route path="/booth/:templateId" element={<BoothScreen navigate={navigate} />} />
         <Route path="/preview" element={<PreviewScreen navigate={navigate} />} />

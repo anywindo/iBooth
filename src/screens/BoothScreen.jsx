@@ -16,6 +16,7 @@ import g200LutUrl from '../assets/luts/G200.cube?url';
 import goldenLutUrl from '../assets/luts/Golden.cube?url';
 import p400LutUrl from '../assets/luts/P400.cube?url';
 import { loadLut, applyLutToCanvas, applyLutToImageData, createWebGlLutRenderer } from '../core/lut.js';
+import { createLiveRingBuffer } from '../core/liveCapture.js';
 
 
 
@@ -185,6 +186,11 @@ export default function BoothScreen({ navigate }) {
   const [isMirrored, setIsMirrored] = useState(true);
   const [isPreviewMaximized, setIsPreviewMaximized] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
+  const [isLiveBufferActive, setIsLiveBufferActive] = useState(false);
+  const activeEffectRef = useRef(activeEffect);
+  const isMirroredRef = useRef(isMirrored);
+  const ringBufferRef = useRef(null);
+  const liveClipPromisesRef = useRef([]);
   const countdownIntervalRef = useRef(null);
   const autoCaptureTimeoutRef = useRef(null);
   const countdownAudioRef = useRef(new Audio(shutterBeepSound));
@@ -208,6 +214,40 @@ export default function BoothScreen({ navigate }) {
   useEffect(() => {
     sessionRef.current = session;
   }, [session]);
+
+  useEffect(() => {
+    activeEffectRef.current = activeEffect;
+  }, [activeEffect]);
+
+  useEffect(() => {
+    isMirroredRef.current = isMirrored;
+  }, [isMirrored]);
+
+  useEffect(() => {
+    if (!cameraStream) {
+      setIsLiveBufferActive(false);
+      return;
+    }
+    const rb = createLiveRingBuffer({
+      videoRef,
+      lutCanvasRef: lutPreviewCanvasRef,
+      getEffect: () => activeEffectRef.current,
+      getIsMirrored: () => isMirroredRef.current,
+      fps: 20,
+      preMs: 2500,
+      postMs: 500,
+      width: 640,
+      height: 360,
+    });
+    ringBufferRef.current = rb;
+    rb.start();
+    setIsLiveBufferActive(true);
+    return () => {
+      rb.dispose();
+      if (ringBufferRef.current === rb) ringBufferRef.current = null;
+      setIsLiveBufferActive(false);
+    };
+  }, [cameraStream]);
 
   function clearCountdownInterval() {
     if (countdownIntervalRef.current) {
@@ -383,10 +423,14 @@ export default function BoothScreen({ navigate }) {
   function retakeCurrent() {
     const captures = [...session.captures];
     captures[session.currentIndex] = null;
+    if (liveClipPromisesRef.current) {
+      liveClipPromisesRef.current[session.currentIndex] = null;
+    }
     updateSession({ captures });
   }
 
   function resetAllCaptures() {
+    liveClipPromisesRef.current = template.slots.map(() => null);
     updateSession({
       captures: template.slots.map(() => null),
       currentIndex: 0
@@ -455,6 +499,13 @@ export default function BoothScreen({ navigate }) {
     }
     const video = videoRef.current;
     if (!video) return;
+
+    const currentSession = sessionRef.current;
+    const captureSlotIndex = currentSession.currentIndex;
+    if (ringBufferRef.current) {
+      liveClipPromisesRef.current[captureSlotIndex] = ringBufferRef.current.captureClip();
+    }
+
     const canvas = document.createElement('canvas');
     canvas.width = video.videoWidth || 1280;
     canvas.height = video.videoHeight || 720;
@@ -489,14 +540,14 @@ export default function BoothScreen({ navigate }) {
       ctx.globalCompositeOperation = 'source-over'; // Reset
     }
     
-    const currentSession = sessionRef.current;
-    const captures = [...currentSession.captures];
-    captures[currentSession.currentIndex] = canvas.toDataURL('image/png');
+    const latestSession = sessionRef.current;
+    const captures = [...latestSession.captures];
+    captures[captureSlotIndex] = canvas.toDataURL('image/png');
     setFlash(true);
     setTimeout(() => setFlash(false), 220);
     updateSession({
       captures,
-      currentIndex: currentSession.currentIndex < template.slots.length - 1 ? currentSession.currentIndex + 1 : currentSession.currentIndex
+      currentIndex: captureSlotIndex < template.slots.length - 1 ? captureSlotIndex + 1 : captureSlotIndex
     });
   }
 
@@ -539,7 +590,15 @@ export default function BoothScreen({ navigate }) {
     const canvas = document.createElement('canvas');
     canvas.width = template.width;
     canvas.height = template.height;
-    await drawTemplateToCanvas(template, canvas, currentSession.captures, -1);
+    const [, liveClips] = await Promise.all([
+      drawTemplateToCanvas(template, canvas, currentSession.captures, -1),
+      Promise.all(
+        template.slots.map((_, index) => {
+          const p = liveClipPromisesRef.current[index];
+          return p ? p.catch(() => null) : Promise.resolve(null);
+        })
+      ),
+    ]);
     
     const endTime = performance.now();
     useStore.getState().logTemplateEvent(template.id, 'render', {
@@ -548,6 +607,17 @@ export default function BoothScreen({ navigate }) {
     });
     
     canvas.toBlob((blob) => {
+      useStore.getState().setSessionMedia({
+        sessionId: currentSession.id,
+        template,
+        stillCaptures: [...currentSession.captures],
+        liveClips,
+        stillStripBlob: blob,
+        liveVideoBlob: null,
+        loopGifBlob: null,
+        shareInfo: null,
+      });
+
       const sessionToStore = { ...currentSession };
       delete sessionToStore.captures; // Remove massive base64 arrays to save space
       storeFinalSession({ 
@@ -667,6 +737,12 @@ export default function BoothScreen({ navigate }) {
                 )}
               </AnimatePresence>
               <div className="camera-preview-gradient" aria-hidden="true" />
+              {isLiveBufferActive && (
+                <div className="live-indicator-pill" title="Live Photo recording active (2.5s pre + 0.5s post)">
+                  <span className="live-indicator-dot" />
+                  <span>LIVE</span>
+                </div>
+              )}
               <button
                 type="button"
                 className={`primary booth-preview-capture ${isAutoCapturing ? 'is-stop' : ''}`}

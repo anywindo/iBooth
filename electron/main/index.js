@@ -7,6 +7,7 @@ import { autoUpdater } from 'electron-updater';
 import { initStorage, listTemplates, saveTemplate, deleteTemplate, importFrame } from '../services/fileStorage.js';
 import { printImage, convertToCmyk, getPrinterOptions } from '../services/printer.js';
 import { getSyncState, saveSyncState } from '../services/sync.js';
+import { isFfmpegAvailable, encodeLiveStripMp4, encodeLoopGif, uploadToPresignedUrl } from '../services/mediaEncoder.js';
 
 import icon from '../../build/icon.png?asset';
 import logoDark from '../../src/assets/ibootlogo-cw.png?asset';
@@ -65,7 +66,8 @@ function startLocalServer() {
             '.jpg': 'image/jpeg',
             '.svg': 'image/svg+xml',
             '.json': 'application/json',
-            '.mp3': 'audio/mpeg'
+            '.mp3': 'audio/mpeg',
+            '.mp4': 'video/mp4'
           };
           res.writeHead(200, { 'Content-Type': mimeTypes[ext] || 'text/plain' });
           fs.createReadStream(staticPath).pipe(res);
@@ -213,6 +215,11 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('sync:getState', () => getSyncState());
   ipcMain.handle('sync:saveState', (_, state) => saveSyncState(state));
+
+  ipcMain.handle('media:isFfmpegAvailable', () => isFfmpegAvailable());
+  ipcMain.handle('media:encodeLiveStripMp4', (_, payload) => encodeLiveStripMp4(payload));
+  ipcMain.handle('media:encodeLoopGif', (_, payload) => encodeLoopGif(payload));
+  ipcMain.handle('media:uploadPresigned', (_, payload) => uploadToPresignedUrl(payload));
 
   ipcMain.handle('editor:setMenu', (_, isEditor) => {
     if (process.platform !== 'darwin') return;

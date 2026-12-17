@@ -102,28 +102,20 @@ function loadImage(src) {
   });
 }
 
-export async function drawTemplateToCanvas(template, canvas, captures = [], activeIndex = -1, shouldCancel = null) {
-  // Preload all capture images and the frame overlay in parallel before
-  // touching the 2D context so concurrent/interleaved draws can never
-  // corrupt canvas clip/transform state across await boundaries.
-  const [loadedCaptures, frameImage] = await Promise.all([
-    Promise.all(
-      template.slots.map((_, index) =>
-        captures[index] ? loadImage(captures[index]).catch(() => null) : Promise.resolve(null)
-      )
-    ),
-    template.frameImage
-      ? loadImage(getLocalMediaUrl(template.frameImage)).catch(() => null)
-      : Promise.resolve(null),
-  ]);
+export async function loadTemplateFrameImage(template) {
+  if (!template?.frameImage) return null;
+  try {
+    return await loadImage(getLocalMediaUrl(template.frameImage));
+  } catch {
+    return null;
+  }
+}
 
-  if (shouldCancel && shouldCancel()) return;
+export function drawTemplateFrameSync(template, context, slotImages = [], frameImage = null, scale = 1, activeIndex = -1) {
+  if (!template || !context) return;
 
-  const context = canvas.getContext("2d");
-  if (!context) return;
-
-  context.setTransform(1, 0, 0, 1, 0, 0);
-  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.setTransform(scale, 0, 0, scale, 0, 0);
+  context.clearRect(0, 0, template.width, template.height);
   drawBaseFrame(template, context);
 
   for (const [index, slot] of template.slots.entries()) {
@@ -141,7 +133,7 @@ export async function drawTemplateToCanvas(template, canvas, captures = [], acti
     context.lineWidth = 2;
     context.strokeRect(0, 0, slot.width, slot.height);
 
-    const image = loadedCaptures[index];
+    const image = slotImages[index];
     if (image) {
       drawFittedImage(context, image, 0, 0, slot.width, slot.height, slot.fit, false);
     } else {
@@ -157,11 +149,31 @@ export async function drawTemplateToCanvas(template, canvas, captures = [], acti
   if (frameImage) {
     context.drawImage(frameImage, 0, 0, template.width, template.height);
   }
-  // drawTemplateTitle(template, context);
 
   if (activeIndex >= 0 && template.slots[activeIndex]) {
     drawActiveSlot(context, template.slots[activeIndex]);
   }
+}
+
+export async function drawTemplateToCanvas(template, canvas, captures = [], activeIndex = -1, shouldCancel = null) {
+  // Preload all capture images and the frame overlay in parallel before
+  // touching the 2D context so concurrent/interleaved draws can never
+  // corrupt canvas clip/transform state across await boundaries.
+  const [loadedCaptures, frameImage] = await Promise.all([
+    Promise.all(
+      template.slots.map((_, index) =>
+        captures[index] ? loadImage(captures[index]).catch(() => null) : Promise.resolve(null)
+      )
+    ),
+    loadTemplateFrameImage(template),
+  ]);
+
+  if (shouldCancel && shouldCancel()) return;
+
+  const context = canvas.getContext("2d");
+  if (!context) return;
+
+  drawTemplateFrameSync(template, context, loadedCaptures, frameImage, 1, activeIndex);
 }
 
 // React Component

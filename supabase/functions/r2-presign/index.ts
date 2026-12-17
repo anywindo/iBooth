@@ -1,0 +1,223 @@
+import "@supabase/functions-js/edge-runtime.d.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const ALLOWED_FILENAMES = new Set([
+  "strip.png",
+  "strip.jpg",
+  "live.mp4",
+  "live.webm",
+  "loop.gif",
+  "manifest.json",
+]);
+
+const MAX_FILE_SIZE_BYTES = 30 * 1024 * 1024; // 30 MB
+const PRESIGN_EXPIRES_SECONDS = 600; // 10 minutes
+
+const encoder = new TextEncoder();
+
+function toHex(buffer: ArrayBuffer): string {
+  return Array.from(new Uint8Array(buffer))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function sha256Hex(data: string): Promise<string> {
+  const hash = await crypto.subtle.digest("SHA-256", encoder.encode(data));
+  return toHex(hash);
+}
+
+async function hmacSha256(key: ArrayBuffer | Uint8Array, data: string): Promise<ArrayBuffer> {
+  const rawKey = key instanceof Uint8Array ? key : new Uint8Array(key);
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    rawKey,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  return crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(data));
+}
+
+async function getSigningKey(
+  secretAccessKey: string,
+  dateStamp: string,
+  region: string,
+  service: string
+): Promise<ArrayBuffer> {
+  const kDate = await hmacSha256(encoder.encode("AWS4" + secretAccessKey), dateStamp);
+  const kRegion = await hmacSha256(kDate, region);
+  const kService = await hmacSha256(kRegion, service);
+  return hmacSha256(kService, "aws4_request");
+}
+
+function encodeRfc3986(str: string): string {
+  return encodeURIComponent(str).replace(
+    /[!'()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
+async function createPresignedPutUrl({
+  accountId,
+  bucket,
+  accessKeyId,
+  secretAccessKey,
+  objectKey,
+  expiresSeconds = PRESIGN_EXPIRES_SECONDS,
+}: {
+  accountId: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  objectKey: string;
+  expiresSeconds?: number;
+}): Promise<string> {
+  const region = "auto";
+  const service = "s3";
+  const host = `${accountId}.r2.cloudflarestorage.com`;
+
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
+
+  const encodedKey = objectKey.split("/").map(encodeRfc3986).join("/");
+  const canonicalUri = `/${encodeRfc3986(bucket)}/${encodedKey}`;
+
+  const queryParams: [string, string][] = [
+    ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
+    ["X-Amz-Credential", `${accessKeyId}/${credentialScope}`],
+    ["X-Amz-Date", amzDate],
+    ["X-Amz-Expires", String(expiresSeconds)],
+    ["X-Amz-SignedHeaders", "host"],
+  ];
+
+  const canonicalQueryString = queryParams
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([k, v]) => `${encodeRfc3986(k)}=${encodeRfc3986(v)}`)
+    .join("&");
+
+  const canonicalHeaders = `host:${host}\n`;
+  const signedHeaders = "host";
+
+  const canonicalRequest = [
+    "PUT",
+    canonicalUri,
+    canonicalQueryString,
+    canonicalHeaders,
+    signedHeaders,
+    "UNSIGNED-PAYLOAD",
+  ].join("\n");
+
+  const canonicalRequestHash = await sha256Hex(canonicalRequest);
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    credentialScope,
+    canonicalRequestHash,
+  ].join("\n");
+
+  const signingKey = await getSigningKey(secretAccessKey, dateStamp, region, service);
+  const signature = toHex(await hmacSha256(signingKey, stringToSign));
+
+  return `https://${host}${canonicalUri}?${canonicalQueryString}&X-Amz-Signature=${signature}`;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      status: 405,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  try {
+    const accountId = Deno.env.get("R2_ACCOUNT_ID");
+    const bucket = Deno.env.get("R2_BUCKET_NAME") || "ibooth";
+    const accessKeyId = Deno.env.get("R2_ACCESS_KEY_ID");
+    const secretAccessKey = Deno.env.get("R2_SECRET_ACCESS_KEY");
+    const publicBaseUrl = (Deno.env.get("R2_PUBLIC_URL") || "").replace(/\/+$/, "");
+
+    if (!accountId || !accessKeyId || !secretAccessKey || !publicBaseUrl) {
+      return new Response(
+        JSON.stringify({ error: "R2 environment secrets are not configured on Edge Function" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const body = await req.json();
+    const sessionId = String(body?.sessionId || "");
+    const files = Array.isArray(body?.files) ? body.files : [];
+
+    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(sessionId)) {
+      return new Response(JSON.stringify({ error: "Invalid sessionId format" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (files.length === 0 || files.length > 6) {
+      return new Response(JSON.stringify({ error: "Invalid files payload" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const uploads = [];
+    for (const file of files) {
+      const name = String(file?.name || "");
+      const size = Number(file?.size || 0);
+      if (!ALLOWED_FILENAMES.has(name)) {
+        return new Response(JSON.stringify({ error: `Disallowed file name: ${name}` }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (size < 0 || size > MAX_FILE_SIZE_BYTES) {
+        return new Response(JSON.stringify({ error: `File too large: ${name}` }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const key = `sessions/${sessionId}/${name}`;
+      const putUrl = await createPresignedPutUrl({
+        accountId,
+        bucket,
+        accessKeyId,
+        secretAccessKey,
+        objectKey: key,
+      });
+
+      uploads.push({
+        name,
+        key,
+        putUrl,
+        publicUrl: `${publicBaseUrl}/${key}`,
+      });
+    }
+
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    return new Response(
+      JSON.stringify({
+        uploads,
+        expiresAt,
+      }),
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  } catch (err) {
+    return new Response(
+      JSON.stringify({ error: err instanceof Error ? err.message : "Presign failed" }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+});

@@ -25,6 +25,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getState: () => ipcRenderer.invoke('sync:getState'),
     saveState: (state) => ipcRenderer.invoke('sync:saveState', state)
   },
+  media: {
+    isFfmpegAvailable: () => ipcRenderer.invoke('media:isFfmpegAvailable'),
+    encodeLiveStripMp4: (payload) => ipcRenderer.invoke('media:encodeLiveStripMp4', payload),
+    encodeLoopGif: (payload) => ipcRenderer.invoke('media:encodeLoopGif', payload),
+    uploadPresigned: (payload) => ipcRenderer.invoke('media:uploadPresigned', payload)
+  },
   updater: {
     onUpdateAvailable: (callback) => ipcRenderer.on('update-available', (_, info) => callback(info)),
     onUpdateDownloaded: (callback) => ipcRenderer.on('update-downloaded', (_, info) => callback(info)),

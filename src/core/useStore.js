@@ -815,7 +815,38 @@ export const useStore = create((set, get) => {
        } catch (error) {
          return { success: false, error: error.message };
        }
-     }
+     },
+
+    // In-memory Live Photo session media (never persisted to localStorage)
+    sessionMedia: {
+      sessionId: null,
+      template: null,
+      stillCaptures: [],
+      liveClips: [],
+      livePreviewFrames: [],
+      livePreviewSize: null,
+      stillStripBlob: null,
+      liveVideoBlob: null,
+      loopGifBlob: null,
+      shareInfo: null,
+    },
+    setSessionMedia: (patch) => set((state) => ({
+      sessionMedia: { ...state.sessionMedia, ...patch },
+    })),
+    clearSessionMedia: () => set({
+      sessionMedia: {
+        sessionId: null,
+        template: null,
+        stillCaptures: [],
+        liveClips: [],
+        livePreviewFrames: [],
+        livePreviewSize: null,
+        stillStripBlob: null,
+        liveVideoBlob: null,
+        loopGifBlob: null,
+        shareInfo: null,
+      },
+    }),
   };
 });
 

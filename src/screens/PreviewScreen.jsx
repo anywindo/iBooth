@@ -7,8 +7,11 @@ import { Button } from '../components/Button.jsx';
 import TemplateCanvas from '../components/TemplateCanvas.jsx';
 import Dialog from '../components/Dialog.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Printer, Download, ArrowLeft, RotateCcw, LogOut, SlidersHorizontal, ChevronDown, ZoomIn, ZoomOut, Maximize, Minus, Plus } from 'lucide-react';
+import { Printer, Download, ArrowLeft, RotateCcw, LogOut, SlidersHorizontal, ChevronDown, ZoomIn, ZoomOut, Maximize, Minus, Plus, QrCode, Film, Image as ImageIcon, Images, Copy, Check, Loader2 } from 'lucide-react';
+import QRCode from 'qrcode';
 import { isElectron } from '../core/platform.js';
+import { renderLiveStripMp4, renderPhotoLoopGif } from '../core/liveEncoder.js';
+import { uploadSessionToR2 } from '../core/shareService.js';
 
 function slug(value) {
   return String(value || 'photobooth-strip')
@@ -16,6 +19,71 @@ function slug(value) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '') || 'photobooth-strip';
+}
+
+function canPlayH264() {
+  if (typeof document === 'undefined') return false;
+  const v = document.createElement('video');
+  return v.canPlayType('video/mp4; codecs="avc1.42E01E"') !== '';
+}
+
+function LiveCanvasPlayer({ frames, size }) {
+  const playerCanvasRef = useRef(null);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (!frames || frames.length === 0 || !size?.width || !size?.height) return;
+    let cancelled = false;
+    let timerId = null;
+    let bitmaps = [];
+
+    Promise.all(frames.map((blob) => createImageBitmap(blob))).then((decoded) => {
+      if (cancelled) {
+        decoded.forEach((b) => b.close());
+        return;
+      }
+      bitmaps = decoded;
+      const canvas = playerCanvasRef.current;
+      const ctx = canvas?.getContext('2d');
+      if (!canvas || !ctx) return;
+
+      let idx = 0;
+      const drawCurrent = () => {
+        if (cancelled || bitmaps.length === 0) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmaps[idx], 0, 0, canvas.width, canvas.height);
+      };
+
+      drawCurrent();
+      if (!paused) {
+        const intervalMs = Math.max(16, Math.round(1000 / (size.fps || 20)));
+        timerId = setInterval(() => {
+          idx = (idx + 1) % bitmaps.length;
+          drawCurrent();
+        }, intervalMs);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (timerId) clearInterval(timerId);
+      bitmaps.forEach((b) => b.close());
+    };
+  }, [frames, size, paused]);
+
+  if (!size?.width || !size?.height) return null;
+
+  return (
+    <canvas
+      ref={playerCanvasRef}
+      width={size.width}
+      height={size.height}
+      onClick={() => setPaused((p) => !p)}
+      title={paused ? 'Click to play' : 'Click to pause'}
+      className="preview-media-player"
+      style={{ cursor: 'pointer' }}
+    />
+  );
 }
 
 export default function PreviewScreen({ navigate }) {
@@ -28,6 +96,10 @@ export default function PreviewScreen({ navigate }) {
   const setBooth = useStore((store) => store.setBooth);
   const previewZoom = useStore((store) => store.previewZoom);
   const setPreviewZoom = useStore((store) => store.setPreviewZoom);
+  const sessionMedia = useStore((store) => store.sessionMedia);
+  const setSessionMedia = useStore((store) => store.setSessionMedia);
+  const clearSessionMedia = useStore((store) => store.clearSessionMedia);
+  const showToast = useStore((store) => store.showToast);
   const [fitZoom, setFitZoom] = useState(previewZoom);
   const session = loadFinalSession();
   const preset = getTemplatePreset(template);
@@ -60,6 +132,21 @@ export default function PreviewScreen({ navigate }) {
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [showNewSessionDialog, setShowNewSessionDialog] = useState(false);
   const [printCopies, setPrintCopies] = useState(1);
+
+  // Live Photo & QR Share state
+  const [activeTab, setActiveTab] = useState('photo'); // 'photo' | 'live' | 'gif'
+  const [liveStatus, setLiveStatus] = useState('idle'); // 'idle' | 'encoding' | 'ready' | 'error'
+  const [gifStatus, setGifStatus] = useState('idle'); // 'idle' | 'encoding' | 'ready' | 'error'
+  const [liveVideoUrl, setLiveVideoUrl] = useState(null);
+  const [videoPlayFailed, setVideoPlayFailed] = useState(false);
+  const [loopGifUrl, setLoopGifUrl] = useState(null);
+  const [showQrDialog, setShowQrDialog] = useState(false);
+  const [qrStatus, setQrStatus] = useState('idle'); // 'idle' | 'uploading' | 'ready' | 'error'
+  const [qrStatusText, setQrStatusText] = useState('');
+  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
+  const liveEncodePromiseRef = useRef(null);
+  const gifEncodePromiseRef = useRef(null);
 
   const scale = ppi / output.dpi;
   const imageWidth = Math.round(output.width * scale);
@@ -133,6 +220,187 @@ export default function PreviewScreen({ navigate }) {
     pane.addEventListener('wheel', handleWheel, { passive: false });
     return () => pane.removeEventListener('wheel', handleWheel);
   }, [setPreviewZoom, minZoom]);
+
+  // Background encode Live Strip MP4 & N-Photo Loop GIF when entering PreviewScreen
+  useEffect(() => {
+    let cancelled = false;
+    const hasClips = Array.isArray(sessionMedia.liveClips) && sessionMedia.liveClips.some((c) => c?.frames?.length > 0);
+    const hasStills = Array.isArray(sessionMedia.stillCaptures) && sessionMedia.stillCaptures.some(Boolean);
+
+    if (sessionMedia.liveVideoBlob) {
+      setLiveStatus('ready');
+    } else if (hasClips && sessionMedia.template) {
+      setLiveStatus('encoding');
+      const p = renderLiveStripMp4({
+        template: sessionMedia.template,
+        liveClips: sessionMedia.liveClips,
+        stillCaptures: sessionMedia.stillCaptures,
+        loopCount: 2,
+        onCompositedFrames: ({ frames, width, height, fps }) => {
+          if (!cancelled) {
+            setSessionMedia({
+              livePreviewFrames: frames,
+              livePreviewSize: { width, height, fps },
+            });
+          }
+        },
+      })
+        .then((blob) => {
+          if (!cancelled) {
+            setSessionMedia({ liveVideoBlob: blob });
+            setLiveStatus('ready');
+          }
+          return blob;
+        })
+        .catch((err) => {
+          console.error('[Preview] Live MP4 encode failed:', err);
+          if (!cancelled) setLiveStatus('error');
+          return null;
+        });
+      liveEncodePromiseRef.current = p;
+    }
+
+    if (sessionMedia.loopGifBlob) {
+      setGifStatus('ready');
+    } else if (hasStills) {
+      setGifStatus('encoding');
+      const p = renderPhotoLoopGif({
+        stillCaptures: sessionMedia.stillCaptures,
+        delayMs: 600,
+        maxWidth: 720,
+      })
+        .then((blob) => {
+          if (!cancelled) {
+            setSessionMedia({ loopGifBlob: blob });
+            setGifStatus('ready');
+          }
+          return blob;
+        })
+        .catch((err) => {
+          console.error('[Preview] Loop GIF encode failed:', err);
+          if (!cancelled) setGifStatus('error');
+          return null;
+        });
+      gifEncodePromiseRef.current = p;
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionMedia.sessionId]);
+
+  // Manage object URLs for Live Video & Loop GIF previews
+  useEffect(() => {
+    setVideoPlayFailed(false);
+    if (!sessionMedia.liveVideoBlob) {
+      setLiveVideoUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(sessionMedia.liveVideoBlob);
+    setLiveVideoUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [sessionMedia.liveVideoBlob]);
+
+  useEffect(() => {
+    if (!sessionMedia.loopGifBlob) {
+      setLoopGifUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(sessionMedia.loopGifBlob);
+    setLoopGifUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [sessionMedia.loopGifBlob]);
+
+  function triggerBlobDownload(blob, outFilename) {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = outFilename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function handleDownloadActive() {
+    const base = filename || 'photobooth';
+    if (activeTab === 'live' && sessionMedia.liveVideoBlob) {
+      const ext = sessionMedia.liveVideoBlob.type.includes('webm') ? 'webm' : 'mp4';
+      triggerBlobDownload(sessionMedia.liveVideoBlob, `${base}-live.${ext}`);
+      return;
+    }
+    if (activeTab === 'gif' && sessionMedia.loopGifBlob) {
+      triggerBlobDownload(sessionMedia.loopGifBlob, `${base}-loop.gif`);
+      return;
+    }
+    await downloadFinal();
+  }
+
+  async function handleDownloadAll() {
+    const base = filename || 'photobooth';
+    await downloadFinal();
+    if (sessionMedia.liveVideoBlob) {
+      const ext = sessionMedia.liveVideoBlob.type.includes('webm') ? 'webm' : 'mp4';
+      setTimeout(() => triggerBlobDownload(sessionMedia.liveVideoBlob, `${base}-live.${ext}`), 200);
+    }
+    if (sessionMedia.loopGifBlob) {
+      setTimeout(() => triggerBlobDownload(sessionMedia.loopGifBlob, `${base}-loop.gif`), 400);
+    }
+  }
+
+  async function getStillStripBlobForShare() {
+    if (sessionMedia.stillStripBlob) return sessionMedia.stillStripBlob;
+    if (canvasRef.current) {
+      return new Promise((resolve) => canvasRef.current.toBlob(resolve, 'image/png'));
+    }
+    return null;
+  }
+
+  async function handleGetQrCode() {
+    setShowQrDialog(true);
+    if (sessionMedia.shareInfo?.shareUrl) {
+      if (!qrDataUrl) {
+        const dataUrl = await QRCode.toDataURL(sessionMedia.shareInfo.shareUrl, { width: 320, margin: 2 });
+        setQrDataUrl(dataUrl);
+      }
+      setQrStatus('ready');
+      return;
+    }
+
+    try {
+      setQrStatus('uploading');
+      setQrStatusText('Finalizing Live Photo & GIF...');
+
+      const [stillStripBlob, liveVideoBlob, loopGifBlob] = await Promise.all([
+        getStillStripBlobForShare(),
+        sessionMedia.liveVideoBlob
+          ? Promise.resolve(sessionMedia.liveVideoBlob)
+          : (liveEncodePromiseRef.current || Promise.resolve(null)),
+        sessionMedia.loopGifBlob
+          ? Promise.resolve(sessionMedia.loopGifBlob)
+          : (gifEncodePromiseRef.current || Promise.resolve(null)),
+      ]);
+
+      const activeSessionId = sessionMedia.sessionId || session.id || (crypto.randomUUID ? crypto.randomUUID() : `s_${Date.now()}`);
+      const shareInfo = await uploadSessionToR2({
+        sessionId: activeSessionId,
+        templateName: session.templateName || template.name,
+        stillStripBlob,
+        liveVideoBlob,
+        loopGifBlob,
+        onProgress: (msg) => setQrStatusText(msg),
+      });
+
+      const dataUrl = await QRCode.toDataURL(shareInfo.shareUrl, { width: 320, margin: 2 });
+      setSessionMedia({ shareInfo });
+      setQrDataUrl(dataUrl);
+      setQrStatus('ready');
+    } catch (err) {
+      console.error('[Preview] QR upload failed:', err);
+      setQrStatus('error');
+      setQrStatusText(err?.message || 'Upload failed');
+      showToast(`QR share failed: ${err?.message || 'Upload error'}`, 'danger');
+    }
+  }
 
   async function downloadFinal() {
     if (!session.image) return;
@@ -332,12 +600,53 @@ export default function PreviewScreen({ navigate }) {
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2 }}
         >
+          <div className="preview-mode-tabs" role="tablist" aria-label="Output format preview">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'photo'}
+              className={`preview-mode-tab ${activeTab === 'photo' ? 'active' : ''}`}
+              onClick={() => setActiveTab('photo')}
+            >
+              <ImageIcon size={16} />
+              <span>Photo</span>
+            </button>
+            {(liveStatus !== 'idle' || liveVideoUrl) && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'live'}
+                className={`preview-mode-tab ${activeTab === 'live' ? 'active' : ''}`}
+                onClick={() => setActiveTab('live')}
+              >
+                {liveStatus === 'encoding' ? <Loader2 size={16} className="spin" /> : <Film size={16} />}
+                <span>Live Video</span>
+              </button>
+            )}
+            {(gifStatus !== 'idle' || loopGifUrl) && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'gif'}
+                className={`preview-mode-tab ${activeTab === 'gif' ? 'active' : ''}`}
+                onClick={() => setActiveTab('gif')}
+              >
+                {gifStatus === 'encoding' ? <Loader2 size={16} className="spin" /> : <Images size={16} />}
+                <span>Loop GIF</span>
+              </button>
+            )}
+          </div>
+
           <div className="preview-stage-viewport">
             <motion.div
               initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.35, type: 'spring' }}
-              style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+              style={{
+                display: activeTab === 'photo' ? 'flex' : 'none',
+                justifyContent: 'center',
+                alignItems: 'center',
+              }}
             >
               {session.image ? (
                 <canvas
@@ -354,22 +663,68 @@ export default function PreviewScreen({ navigate }) {
                 <TemplateCanvas className="preview-canvas" template={template} style={{ width: output.width * previewZoom, height: output.height * previewZoom }} />
               )}
             </motion.div>
+
+            {activeTab === 'live' && (
+              <div className="preview-media-wrap">
+                {liveVideoUrl && canPlayH264() && !videoPlayFailed ? (
+                  <video
+                    src={liveVideoUrl}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    controls
+                    onError={() => setVideoPlayFailed(true)}
+                    className="preview-media-player"
+                  />
+                ) : sessionMedia.livePreviewFrames?.length > 0 ? (
+                  <LiveCanvasPlayer
+                    frames={sessionMedia.livePreviewFrames}
+                    size={sessionMedia.livePreviewSize}
+                  />
+                ) : (
+                  <div className="preview-media-loading">
+                    <Loader2 size={28} className="spin" />
+                    <span>{liveStatus === 'error' ? 'Live Video unavailable for this session.' : 'Rendering Live Photostrip...'}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'gif' && (
+              <div className="preview-media-wrap">
+                {loopGifUrl ? (
+                  <img
+                    src={loopGifUrl}
+                    alt="N-Photo Loop GIF"
+                    className="preview-media-player"
+                  />
+                ) : (
+                  <div className="preview-media-loading">
+                    <Loader2 size={28} className="spin" />
+                    <span>{gifStatus === 'error' ? 'Loop GIF unavailable for this session.' : 'Creating Photo Loop GIF...'}</span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-          <div className="zoom-hud touch-zoom-hud">
-            <button type="button" className="touch-zoom-btn" title="Zoom out" aria-label="Zoom out" onClick={() => setPreviewZoom(Math.max(minZoom, previewZoom / 1.15))}>
-              <ZoomOut size={18} />
-            </button>
-            <button type="button" className="touch-zoom-btn touch-zoom-label" title="Fit to screen" onClick={() => setPreviewZoom(fitZoom)}>
-              <Maximize size={16} />
-              <span>Fit</span>
-            </button>
-            <button type="button" className="touch-zoom-btn touch-zoom-label" title="100%" onClick={() => setPreviewZoom(1)}>
-              <span>{Math.round(previewZoom * 100)}%</span>
-            </button>
-            <button type="button" className="touch-zoom-btn" title="Zoom in" aria-label="Zoom in" onClick={() => setPreviewZoom(Math.min(1.6, previewZoom * 1.15))}>
-              <ZoomIn size={18} />
-            </button>
-          </div>
+          {activeTab === 'photo' && (
+            <div className="zoom-hud touch-zoom-hud">
+              <button type="button" className="touch-zoom-btn" title="Zoom out" aria-label="Zoom out" onClick={() => setPreviewZoom(Math.max(minZoom, previewZoom / 1.15))}>
+                <ZoomOut size={18} />
+              </button>
+              <button type="button" className="touch-zoom-btn touch-zoom-label" title="Fit to screen" onClick={() => setPreviewZoom(fitZoom)}>
+                <Maximize size={16} />
+                <span>Fit</span>
+              </button>
+              <button type="button" className="touch-zoom-btn touch-zoom-label" title="100%" onClick={() => setPreviewZoom(1)}>
+                <span>{Math.round(previewZoom * 100)}%</span>
+              </button>
+              <button type="button" className="touch-zoom-btn" title="Zoom in" aria-label="Zoom in" onClick={() => setPreviewZoom(Math.min(1.6, previewZoom * 1.15))}>
+                <ZoomIn size={18} />
+              </button>
+            </div>
+          )}
         </motion.section>
 
         <aside className="export-pane preview-touch-sidebar">
@@ -410,10 +765,37 @@ export default function PreviewScreen({ navigate }) {
               <Printer size={22} />
               <span>{printCopies > 1 ? `Print ${printCopies} Copies` : 'Print Photo'}</span>
             </button>
-            <button type="button" className="touch-action-btn touch-action-secondary" onClick={downloadFinal}>
-              <Download size={20} />
-              <span>Download {format.toUpperCase()}</span>
+            <button type="button" className="touch-action-btn touch-action-qr" onClick={handleGetQrCode}>
+              <QrCode size={20} />
+              <span>Get QR Code</span>
             </button>
+            <div className="preview-download-row">
+              <button
+                type="button"
+                className="touch-action-btn touch-action-secondary"
+                onClick={handleDownloadActive}
+                disabled={(activeTab === 'live' && !sessionMedia.liveVideoBlob) || (activeTab === 'gif' && !sessionMedia.loopGifBlob)}
+              >
+                <Download size={20} />
+                <span>
+                  {activeTab === 'live'
+                    ? 'Download MP4'
+                    : activeTab === 'gif'
+                      ? 'Download GIF'
+                      : `Download ${format.toUpperCase()}`}
+                </span>
+              </button>
+              {(sessionMedia.liveVideoBlob || sessionMedia.loopGifBlob) && (
+                <button
+                  type="button"
+                  className="touch-action-btn touch-action-subtle preview-download-all-btn"
+                  onClick={handleDownloadAll}
+                  title="Download Photo, Live Video, and Loop GIF"
+                >
+                  All
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Collapsible Export Settings */}
@@ -596,6 +978,7 @@ export default function PreviewScreen({ navigate }) {
             <Button onClick={() => setShowNewSessionDialog(false)}>Cancel</Button>
             <Button variant="warning" onClick={() => {
               setShowNewSessionDialog(false);
+              clearSessionMedia();
               setBooth(null);
               navigate(`/booth/${template.id}`, { state: { returnTo } });
             }}>New Session</Button>
@@ -615,6 +998,7 @@ export default function PreviewScreen({ navigate }) {
             <Button onClick={() => setShowExitDialog(false)}>Cancel</Button>
             <Button variant="danger" onClick={() => {
               setShowExitDialog(false);
+              clearSessionMedia();
               setBooth(null);
               navigate(returnTo);
             }}>Exit</Button>
@@ -622,6 +1006,63 @@ export default function PreviewScreen({ navigate }) {
         }
       >
         Are you sure you want to exit? Your current photos will be discarded.
+      </Dialog>
+
+      <Dialog
+        isOpen={showQrDialog}
+        onClose={() => setShowQrDialog(false)}
+        title="Scan QR to Download"
+        size="sm"
+        footer={
+          <Button onClick={() => setShowQrDialog(false)}>Close</Button>
+        }
+      >
+        <div className="qr-share-modal-body">
+          {qrStatus === 'uploading' && (
+            <div className="qr-share-loading">
+              <Loader2 size={32} className="spin" />
+              <p>{qrStatusText || 'Uploading...'}</p>
+            </div>
+          )}
+          {qrStatus === 'error' && (
+            <div className="qr-share-error">
+              <p>{qrStatusText || 'Could not upload session.'}</p>
+              <Button variant="primary" onClick={handleGetQrCode}>Retry</Button>
+            </div>
+          )}
+          {qrStatus === 'ready' && qrDataUrl && (
+            <>
+              <div className="qr-code-frame">
+                <img src={qrDataUrl} alt="Session Download QR Code" className="qr-code-img" />
+              </div>
+              <p className="qr-share-hint">
+                Scan with your phone camera to save your Photo Strip, Live Video, and Loop GIF.
+              </p>
+              {sessionMedia.shareInfo?.shareUrl && (
+                <div className="qr-link-row">
+                  <input
+                    type="text"
+                    readOnly
+                    value={sessionMedia.shareInfo.shareUrl}
+                    className="touch-input"
+                  />
+                  <button
+                    type="button"
+                    className="touch-action-btn touch-action-subtle qr-copy-btn"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(sessionMedia.shareInfo.shareUrl);
+                      setCopiedLink(true);
+                      setTimeout(() => setCopiedLink(false), 1800);
+                    }}
+                  >
+                    {copiedLink ? <Check size={16} /> : <Copy size={16} />}
+                  </button>
+                </div>
+              )}
+              <p className="qr-expiry-note">Files are automatically deleted after 24 hours.</p>
+            </>
+          )}
+        </div>
       </Dialog>
     </AppShell>
   );

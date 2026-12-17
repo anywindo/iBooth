@@ -4,6 +4,10 @@ directories:
   buildResources: build
   output: release
 
+asarUnpack:
+  - "**/ffmpeg-static/**"
+  - "**/sharp/**"
+
 mac:
   category: public.app-category.photography
   entitlements: build/entitlements.mac.plist
