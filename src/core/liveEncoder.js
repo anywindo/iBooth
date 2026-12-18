@@ -49,7 +49,7 @@ async function pickAvcCodec(width, height) {
   if (typeof VideoEncoder === 'undefined') return null;
   const candidates = width * height > 921600
     ? ['avc1.640028', 'avc1.4d0028', 'avc1.420028']
-    : ['avc1.42001f', 'avc1.4d001f', 'avc1.64001f'];
+    : ['avc1.64001f', 'avc1.4d001f', 'avc1.42001f'];
 
   for (const codec of candidates) {
     try {
@@ -383,14 +383,40 @@ export async function renderLiveReelMp4({
     throw new Error('No live video clips captured for Live Photo reel');
   }
 
-  const width = Math.max(2, Math.floor((validClips[0].width || 640) / 2) * 2);
-  const height = Math.max(2, Math.floor((validClips[0].height || 360) / 2) * 2);
+  // Normalise to a 16-aligned size (hardware H.264 encoders can emit black
+  // frames for non-macroblock-aligned dimensions such as 640x360).
+  const srcW = validClips[0].width || 640;
+  const srcH = validClips[0].height || 360;
+  const width = Math.max(16, Math.round(Math.min(1280, Math.max(srcW, 960)) / 16) * 16);
+  const height = Math.max(16, Math.round((width * srcH) / srcW / 16) * 16);
 
+  // Re-composite every frame onto a canvas (same as Live Strip) so the encoder
+  // always receives clean, correctly sized, opaque JPEGs.
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
   const allBlobs = [];
+  const jpegBytesList = [];
   for (const clip of validClips) {
     for (const frameBlob of clip.frames) {
-      allBlobs.push(frameBlob);
+      let bmp;
+      try {
+        bmp = await createImageBitmap(frameBlob);
+      } catch {
+        continue;
+      }
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(bmp, 0, 0, width, height);
+      bmp.close();
+      const bytes = await canvasToUint8Array(canvas, 'image/jpeg', 0.88);
+      jpegBytesList.push(bytes);
+      allBlobs.push(new Blob([bytes], { type: 'image/jpeg' }));
     }
+  }
+  if (jpegBytesList.length === 0) {
+    throw new Error('Live Photo frames could not be decoded');
   }
 
   if (typeof onCompositedFrames === 'function') {
@@ -401,10 +427,6 @@ export async function renderLiveReelMp4({
       fps,
     });
   }
-
-  const jpegBytesList = await Promise.all(
-    allBlobs.map(async (blob) => new Uint8Array(await blob.arrayBuffer()))
-  );
 
   if (onProgress) onProgress(0.4);
 

@@ -194,7 +194,7 @@ export function applyLutToCanvas(canvas, lut) {
  * Create a lightweight WebGL1 3D LUT video renderer bound to a <canvas>.
  */
 export function createWebGlLutRenderer(canvas) {
-  const gl = canvas.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: false });
+  const gl = canvas.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true });
   if (!gl) return null;
 
   const vsSource = `

@@ -244,7 +244,13 @@
     "spaceH": "Space H",
     "sameSize": "Same Size",
     "enableRoundedCorners": "Enable Rounded Corners",
-    "cornerRadius": "Corner Radius (px)"
+    "cornerRadius": "Corner Radius (px)",
+    "layers": "Layers",
+    "background": "Background Color",
+    "opacity": "Opacity (%)",
+    "fill": "Fill",
+    "stroke": "Stroke",
+    "text": "Text"
   },
   "profile": {
     "myAccount": "My Account",

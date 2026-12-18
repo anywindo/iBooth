@@ -244,7 +244,13 @@
     "spaceH": "Jarak H",
     "sameSize": "Samakan Ukuran",
     "enableRoundedCorners": "Aktifkan Sudut Membulat",
-    "cornerRadius": "Radius Sudut (px)"
+    "cornerRadius": "Radius Sudut (px)",
+    "layers": "Lapisan",
+    "background": "Warna Latar",
+    "opacity": "Opasitas (%)",
+    "fill": "Isi",
+    "stroke": "Garis Tepi",
+    "text": "Teks"
   },
   "profile": {
     "myAccount": "Akun Saya",

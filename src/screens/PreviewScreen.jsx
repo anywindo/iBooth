@@ -324,7 +324,9 @@ export default function PreviewScreen({ navigate }) {
     const resize = () => {
       const availableWidth = Math.max(160, node.clientWidth - 72);
       const availableHeight = Math.max(160, node.clientHeight - 72);
+      if (!(stageTargetWidth > 0) || !(stageTargetHeight > 0)) return;
       const nextFitZoom = Math.min(availableWidth / stageTargetWidth, availableHeight / stageTargetHeight, 1);
+      if (!Number.isFinite(nextFitZoom) || nextFitZoom <= 0) return;
       setFitZoom(nextFitZoom);
       setPreviewZoom(nextFitZoom);
     };
@@ -1010,7 +1012,7 @@ export default function PreviewScreen({ navigate }) {
                   transition={{ duration: 0.25 }}
                   style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
                 >
-                  {liveReelUrl && canPlayH264() && !reelPlayFailed ? (
+                  {!(sessionMedia.liveReelPreviewFrames?.length > 0) && liveReelUrl && canPlayH264() && !reelPlayFailed ? (
                     <video
                       ref={reelVideoRef}
                       src={liveReelUrl}

@@ -3,6 +3,7 @@ import { Upload, Sparkles, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CollapsibleSection } from '../ui/CollapsibleSection.jsx';
 import { Button } from '../Button.jsx';
+import { LayersPanel } from './LayersPanel.jsx';
 import {
   CANVAS_PRESETS,
   TEMPLATE_COLOR_STYLES,
@@ -13,14 +14,23 @@ import { getLocalMediaUrl } from '../../core/platform.js';
 
 export function TemplateSettingsPanel({
   template,
+  layers,
+  selectedLayerIds,
   selectedPreset,
   frameInputRef,
+  onSelectLayer,
+  onAddSlot,
+  onReorderLayers,
+  onUpdateLayer,
+  onDeleteLayer,
   onUpdateTemplate,
   onChangePreset,
   onUploadFrameFile,
-  onMatchSlots
+  onMatchSlots,
+  onContextMenu
 }) {
   const { t } = useTranslation();
+  const [activeTab, setActiveTab] = useState('template');
   const [tagsInput, setTagsInput] = useState(() => (template.tags || []).join(', '));
   const [isDraggingFrame, setIsDraggingFrame] = useState(false);
   const isEditingTagsRef = useRef(false);
@@ -42,174 +52,213 @@ export function TemplateSettingsPanel({
 
   return (
     <aside className="panel">
-      <div style={{ padding: '20px 18px 14px 18px', borderBottom: '1px solid var(--line)' }}>
-        <h1 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: 'var(--text-h)', lineHeight: '1.2' }}>
-          Template Editor
-        </h1>
-        <p style={{ fontSize: '12px', color: 'var(--muted)', margin: '6px 0 0 0', lineHeight: '1.4' }}>
-          Edit metadata, frame artwork, and photo slots.
-        </p>
+      <div className="panel-tabs">
+        <button
+          type="button"
+          className={`panel-tab ${activeTab === 'template' ? 'active' : ''}`}
+          onClick={() => setActiveTab('template')}
+        >
+          {t('editor.template', 'Template')}
+        </button>
+        <button
+          type="button"
+          className={`panel-tab ${activeTab === 'layers' ? 'active' : ''}`}
+          onClick={() => setActiveTab('layers')}
+        >
+          {t('editor.layers', 'Layers')}
+        </button>
       </div>
 
-      <CollapsibleSection title={t('editor.template')} note={t('editor.templateNote')}>
-        <label>
-          Name
-          <input
-            value={template.name || ''}
-            onChange={(event) => onUpdateTemplate({ ...template, name: event.target.value })}
-          />
-        </label>
-
-        <label>
-          Description
-          <textarea
-            value={template.description || ''}
-            onChange={(event) => onUpdateTemplate({ ...template, description: event.target.value })}
-            rows={2}
-            style={{
-              width: '100%',
-              resize: 'vertical',
-              marginTop: '4px',
-              background: 'var(--bg)',
-              color: 'var(--text)',
-              border: '1px solid var(--border)',
-              borderRadius: '6px',
-              padding: '8px'
-            }}
-          />
-        </label>
-
-        <label>
-          Tags (comma separated)
-          <input
-            value={tagsInput}
-            onFocus={() => { isEditingTagsRef.current = true; }}
-            onChange={(event) => {
-              const raw = event.target.value;
-              setTagsInput(raw);
-              onUpdateTemplate({
-                ...template,
-                tags: raw.split(',').map((tag) => tag.trim()).filter(Boolean)
-              });
-            }}
-            onBlur={() => {
-              isEditingTagsRef.current = false;
-              setTagsInput((template.tags || []).join(', '));
-            }}
-            placeholder="vintage, minimal, etc."
-          />
-        </label>
-
-        <div className="form-grid">
-          <label>
-            Theme
-            <select
-              value={template.theme || 'General'}
-              onChange={(event) => onUpdateTemplate({ ...template, theme: event.target.value })}
-            >
-              {TEMPLATE_THEMES.map((item) => (
-                <option key={item} value={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Color Style
-            <select
-              value={template.colorStyle || 'Light'}
-              onChange={(event) => onUpdateTemplate({ ...template, colorStyle: event.target.value })}
-            >
-              {TEMPLATE_COLOR_STYLES.map((style) => (
-                <option key={style} value={style}>{style}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </CollapsibleSection>
-
-      <CollapsibleSection title={t('editor.frameArtwork', 'Frame Artwork')}>
-        <div
-          className={`frame-dropzone ${isDraggingFrame ? 'dragging' : ''}`}
-          onClick={() => frameInputRef.current?.click()}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDraggingFrame(true);
-          }}
-          onDragLeave={() => setIsDraggingFrame(false)}
-          onDrop={handleDrop}
-        >
-          {template.frameImage ? (
-            <div className="frame-dropzone-preview">
-              <img src={getLocalMediaUrl(template.frameImage)} alt="Uploaded frame" />
-              <div className="frame-dropzone-text">
-                <strong>Frame uploaded</strong>
-                <small>Click or drop a new image to replace</small>
-              </div>
-            </div>
-          ) : (
-            <div className="frame-dropzone-empty">
-              <Upload size={18} />
-              <div>
-                <strong>Upload Frame</strong>
-                <small>PNG with transparent windows (or drop here)</small>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="frame-actions-compact">
-          <Button variant="ai" onClick={onMatchSlots}>
-            <Sparkles size={14} />
-            <span>Auto-Match Slots</span>
-          </Button>
-          {template.frameImage && (
-            <Button
-              variant="ghost"
-              onClick={() => onUpdateTemplate({ ...template, frameImage: '' })}
-              title="Clear Frame"
-            >
-              <Trash2 size={14} />
-              <span>Clear</span>
-            </Button>
-          )}
-        </div>
-
-        <input
-          ref={frameInputRef}
-          className="hidden-file"
-          type="file"
-          accept="image/png,image/webp,image/jpeg"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) onUploadFrameFile(file);
-            e.target.value = '';
-          }}
+      {activeTab === 'layers' ? (
+        <LayersPanel
+          layers={layers}
+          selectedLayerIds={selectedLayerIds}
+          onSelectLayer={onSelectLayer}
+          onAddSlot={onAddSlot}
+          onReorderLayers={onReorderLayers}
+          onUpdateLayer={onUpdateLayer}
+          onDeleteLayer={onDeleteLayer}
+          onContextMenu={onContextMenu}
         />
-      </CollapsibleSection>
+      ) : (
+        <>
+          <CollapsibleSection title={t('editor.template')} note={t('editor.templateNote')}>
+            <label>
+              Name
+              <input
+                value={template.name || ''}
+                onChange={(event) => onUpdateTemplate({ ...template, name: event.target.value })}
+              />
+            </label>
 
-      <CollapsibleSection title={t('editor.canvasSize', 'Canvas Size')}>
-        <label>
-          Preset
-          <select
-            value={selectedPreset.id}
-            onChange={(event) => onChangePreset(event.target.value)}
-          >
-            {CANVAS_PRESETS.map((preset) => (
-              <option key={preset.id} value={preset.id}>{preset.name}</option>
-            ))}
-          </select>
-        </label>
+            <label>
+              Description
+              <textarea
+                value={template.description || ''}
+                onChange={(event) => onUpdateTemplate({ ...template, description: event.target.value })}
+                rows={2}
+                style={{
+                  width: '100%',
+                  resize: 'vertical',
+                  marginTop: '4px',
+                  background: 'var(--bg)',
+                  color: 'var(--text)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '6px',
+                  padding: '8px'
+                }}
+              />
+            </label>
 
-        <div className="output-card">
-          <div>
-            <span>Pixels</span>
-            <strong>{template.width} × {template.height} px</strong>
-          </div>
-          <div>
-            <span>Print</span>
-            <strong>{formatMm(selectedPreset.mmWidth)} × {formatMm(selectedPreset.mmHeight)} mm</strong>
-          </div>
-        </div>
-      </CollapsibleSection>
+            <label>
+              Tags (comma separated)
+              <input
+                value={tagsInput}
+                onFocus={() => { isEditingTagsRef.current = true; }}
+                onChange={(event) => {
+                  const raw = event.target.value;
+                  setTagsInput(raw);
+                  onUpdateTemplate({
+                    ...template,
+                    tags: raw.split(',').map((tag) => tag.trim()).filter(Boolean)
+                  });
+                }}
+                onBlur={() => {
+                  isEditingTagsRef.current = false;
+                  setTagsInput((template.tags || []).join(', '));
+                }}
+                placeholder="vintage, minimal, etc."
+              />
+            </label>
+
+            <div className="form-grid">
+              <label>
+                Theme
+                <select
+                  value={template.theme || 'General'}
+                  onChange={(event) => onUpdateTemplate({ ...template, theme: event.target.value })}
+                >
+                  {TEMPLATE_THEMES.map((item) => (
+                    <option key={item} value={item}>{item}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Color Style
+                <select
+                  value={template.colorStyle || 'Light'}
+                  onChange={(event) => onUpdateTemplate({ ...template, colorStyle: event.target.value })}
+                >
+                  {TEMPLATE_COLOR_STYLES.map((style) => (
+                    <option key={style} value={style}>{style}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </CollapsibleSection>
+
+          <CollapsibleSection title={t('editor.frameArtwork', 'Frame Artwork')}>
+            <div
+              className={`frame-dropzone ${isDraggingFrame ? 'dragging' : ''}`}
+              onClick={() => frameInputRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDraggingFrame(true);
+              }}
+              onDragLeave={() => setIsDraggingFrame(false)}
+              onDrop={handleDrop}
+            >
+              {template.frameImage ? (
+                <div className="frame-dropzone-preview">
+                  <img src={getLocalMediaUrl(template.frameImage)} alt="Uploaded frame" />
+                  <div className="frame-dropzone-text">
+                    <strong>Frame uploaded</strong>
+                    <small>Click or drop a new image to replace</small>
+                  </div>
+                </div>
+              ) : (
+                <div className="frame-dropzone-empty">
+                  <Upload size={18} />
+                  <div>
+                    <strong>Upload Frame</strong>
+                    <small>PNG with transparent windows (or drop here)</small>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="frame-actions-compact">
+              <Button variant="ai" onClick={onMatchSlots}>
+                <Sparkles size={14} />
+                <span>Auto-Match Slots</span>
+              </Button>
+              {template.frameImage && (
+                <Button
+                  variant="ghost"
+                  onClick={() => onUpdateTemplate({ ...template, frameImage: '' })}
+                  title="Clear Frame"
+                >
+                  <Trash2 size={14} />
+                  <span>Clear</span>
+                </Button>
+              )}
+            </div>
+          </CollapsibleSection>
+
+          <CollapsibleSection title={t('editor.canvasSize', 'Canvas Size')}>
+            <label>
+              Preset
+              <select
+                value={selectedPreset.id}
+                onChange={(event) => onChangePreset(event.target.value)}
+              >
+                {CANVAS_PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.id}>{preset.name}</option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              {t('editor.background', 'Background Color')}
+              <div className="color-field-row">
+                <input
+                  type="color"
+                  value={template.backgroundColor || '#ffffff'}
+                  onChange={(e) => onUpdateTemplate({ ...template, backgroundColor: e.target.value })}
+                />
+                <input
+                  type="text"
+                  value={template.backgroundColor || '#ffffff'}
+                  onChange={(e) => onUpdateTemplate({ ...template, backgroundColor: e.target.value })}
+                />
+              </div>
+            </label>
+
+            <div className="output-card">
+              <div>
+                <span>Pixels</span>
+                <strong>{template.width} × {template.height} px</strong>
+              </div>
+              <div>
+                <span>Print</span>
+                <strong>{formatMm(selectedPreset.mmWidth)} × {formatMm(selectedPreset.mmHeight)} mm</strong>
+              </div>
+            </div>
+          </CollapsibleSection>
+        </>
+      )}
+
+      <input
+        ref={frameInputRef}
+        className="hidden-file"
+        type="file"
+        accept="image/png,image/webp,image/jpeg"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onUploadFrameFile(file);
+          e.target.value = '';
+        }}
+      />
     </aside>
   );
 }
