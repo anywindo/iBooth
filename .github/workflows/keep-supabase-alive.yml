@@ -6,6 +6,8 @@ on:
     - cron: '0 9 */3 * *'
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   ping-supabase:
     runs-on: ubuntu-latest
