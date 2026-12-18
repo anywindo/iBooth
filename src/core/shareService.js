@@ -1,11 +1,27 @@
 import { supabase } from '../utils/supabase.js';
 import { isElectron } from './platform.js';
 
-const DEFAULT_R2_PUBLIC_URL = 'https://pub-2f9622402b71435981edd3e839b0137d.r2.dev';
+const DEFAULT_R2_PUBLIC_URL = 'https://cdn.arwndoprtma.space';
 const DEFAULT_PUBLIC_APP_URL = 'https://ibooth.arwndoprtma.space';
 
 export function getR2PublicUrl() {
   return (import.meta.env.VITE_R2_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/+$/, '');
+}
+
+/**
+ * Rewrite legacy *.r2.dev asset URLs to the configured public R2 origin.
+ */
+export function normalizeR2Url(url) {
+  if (!url || typeof url !== 'string') return url;
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.endsWith('.r2.dev')) {
+      return `${getR2PublicUrl()}${parsed.pathname}${parsed.search}`;
+    }
+  } catch {
+    // Ignore non-URL strings
+  }
+  return url;
 }
 
 export function getPublicAppUrl() {
@@ -155,16 +171,18 @@ export async function uploadSessionToR2({
   }
 
   const uploadByName = Object.fromEntries(data.uploads.map((u) => [u.name, u]));
+  const publicBase = getR2PublicUrl();
 
   const photoUrls = [];
   for (const item of fileItems) {
     const meta = uploadByName[item.name];
     if (!meta) continue;
-    if (item.name === 'strip.png') manifestDraft.files.strip = meta.publicUrl;
-    if (item.name.startsWith('live.')) manifestDraft.files.liveVideo = meta.publicUrl;
-    if (item.name.startsWith('live-reel.')) manifestDraft.files.liveReel = meta.publicUrl;
-    if (item.name === 'loop.gif') manifestDraft.files.loopGif = meta.publicUrl;
-    if (item.name.startsWith('photo_')) photoUrls.push(meta.publicUrl);
+    const publicUrl = meta.key ? `${publicBase}/${meta.key}` : normalizeR2Url(meta.publicUrl);
+    if (item.name === 'strip.png') manifestDraft.files.strip = publicUrl;
+    if (item.name.startsWith('live.')) manifestDraft.files.liveVideo = publicUrl;
+    if (item.name.startsWith('live-reel.')) manifestDraft.files.liveReel = publicUrl;
+    if (item.name === 'loop.gif') manifestDraft.files.loopGif = publicUrl;
+    if (item.name.startsWith('photo_')) photoUrls.push(publicUrl);
   }
   if (photoUrls.length > 0) {
     manifestDraft.files.photos = photoUrls;
@@ -188,10 +206,11 @@ export async function uploadSessionToR2({
   );
 
   const shareUrl = `${getPublicAppUrl()}/s/${safeSessionId}`;
+  const manifestMeta = uploadByName['manifest.json'];
   return {
     sessionId: safeSessionId,
     shareUrl,
     expiresAt,
-    manifestUrl: uploadByName['manifest.json']?.publicUrl,
+    manifestUrl: manifestMeta?.key ? `${publicBase}/${manifestMeta.key}` : normalizeR2Url(manifestMeta?.publicUrl),
   };
 }

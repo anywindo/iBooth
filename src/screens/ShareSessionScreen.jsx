@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Download, Clock, Film, Image as ImageIcon, Images, Loader2, AlertCircle, Clapperboard } from 'lucide-react';
-import { getR2PublicUrl } from '../core/shareService.js';
+import { getR2PublicUrl, normalizeR2Url } from '../core/shareService.js';
 import logoLight from '../assets/ibootlogo-cb.png';
 import logoDark from '../assets/ibootlogo-cw.png';
 import { useStore } from '../core/useStore.js';
@@ -50,7 +50,19 @@ export default function ShareSessionScreen() {
           return;
         }
         if (!cancelled) {
-          setManifest(data);
+          const files = data?.files || {};
+          const normalizedManifest = {
+            ...data,
+            files: {
+              ...files,
+              strip: normalizeR2Url(files.strip),
+              liveVideo: normalizeR2Url(files.liveVideo),
+              liveReel: normalizeR2Url(files.liveReel),
+              loopGif: normalizeR2Url(files.loopGif),
+              photos: Array.isArray(files.photos) ? files.photos.map(normalizeR2Url) : files.photos,
+            },
+          };
+          setManifest(normalizedManifest);
           setStatus('ready');
         }
       } catch {
