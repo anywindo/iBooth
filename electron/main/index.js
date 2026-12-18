@@ -14,12 +14,107 @@ import logoDark from '../../src/assets/ibootlogo-cw.png?asset';
 import logoLight from '../../src/assets/ibootlogo-cb.png?asset';
 
 let localServerPort = 0;
+let activeMainWindow = null;
+
+function renderAuthCallbackHtml() {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>iBooth Sign In</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0a0a0a; color: #f5f5f5; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+    .card { text-align: center; padding: 32px 36px; border-radius: 16px; background: #161616; border: 1px solid #2a2a2a; max-width: 380px; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    p { font-size: 14px; color: #a3a3a3; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="title">Completing sign-in...</h1>
+    <p id="desc">Returning to iBooth.</p>
+  </div>
+  <script>
+    (async () => {
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const queryParams = new URLSearchParams(window.location.search.replace(/^\\?/, ''));
+      const payload = {
+        access_token: hashParams.get('access_token') || queryParams.get('access_token'),
+        refresh_token: hashParams.get('refresh_token') || queryParams.get('refresh_token'),
+        code: queryParams.get('code') || hashParams.get('code'),
+        error: hashParams.get('error') || queryParams.get('error'),
+        error_description: hashParams.get('error_description') || queryParams.get('error_description')
+      };
+      try {
+        await fetch('/auth/callback/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (payload.error) {
+          document.getElementById('title').textContent = 'Sign-in failed';
+          document.getElementById('desc').textContent = payload.error_description || payload.error;
+        } else {
+          document.getElementById('title').textContent = 'Signed in!';
+          document.getElementById('desc').textContent = 'You can close this tab and return to iBooth.';
+          setTimeout(() => window.close(), 1200);
+        }
+      } catch (err) {
+        document.getElementById('title').textContent = 'Could not reach iBooth';
+        document.getElementById('desc').textContent = 'Please return to the iBooth app and try again.';
+      }
+    })();
+  </script>
+</body>
+</html>`;
+}
 
 function startLocalServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       try {
         const parsedUrl = new URL(req.url, `http://127.0.0.1`);
+
+        // Handle OAuth callback from external browser
+        if (parsedUrl.pathname === '/auth/callback' && req.method === 'GET') {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end(renderAuthCallbackHtml());
+          return;
+        }
+
+        if (parsedUrl.pathname === '/auth/callback/token' && req.method === 'POST') {
+          let rawBody = '';
+          let tooLarge = false;
+          req.on('data', (chunk) => {
+            rawBody += chunk;
+            if (rawBody.length > 65536) {
+              tooLarge = true;
+              req.destroy();
+            }
+          });
+          req.on('end', () => {
+            if (tooLarge) {
+              res.writeHead(413);
+              res.end('Payload too large');
+              return;
+            }
+            try {
+              const payload = JSON.parse(rawBody || '{}');
+              if (activeMainWindow && !activeMainWindow.isDestroyed()) {
+                activeMainWindow.webContents.send('auth:callback', payload);
+                if (activeMainWindow.isMinimized()) activeMainWindow.restore();
+                activeMainWindow.show();
+                activeMainWindow.focus();
+              }
+              res.writeHead(200, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ ok: true }));
+            } catch {
+              res.writeHead(400, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ error: 'Invalid JSON' }));
+            }
+          });
+          return;
+        }
         
         // Handle local media securely without file://
         if (parsedUrl.pathname.startsWith('/local-media')) {
@@ -175,6 +270,10 @@ app.whenReady().then(async () => {
   initStorage();
 
   const mainWindow = createWindow();
+  activeMainWindow = mainWindow;
+  mainWindow.on('closed', () => {
+    if (activeMainWindow === mainWindow) activeMainWindow = null;
+  });
 
   // Auto Updater configuration
   autoUpdater.on('update-available', (info) => {
@@ -220,6 +319,13 @@ app.whenReady().then(async () => {
   ipcMain.handle('media:encodeLiveStripMp4', (_, payload) => encodeLiveStripMp4(payload));
   ipcMain.handle('media:encodeLoopGif', (_, payload) => encodeLoopGif(payload));
   ipcMain.handle('media:uploadPresigned', (_, payload) => uploadToPresignedUrl(payload));
+
+  ipcMain.handle('auth:openExternal', (_, url) => {
+    if (typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://'))) {
+      return shell.openExternal(url);
+    }
+    return false;
+  });
 
   ipcMain.handle('editor:setMenu', (_, isEditor) => {
     if (process.platform !== 'darwin') return;
@@ -385,7 +491,10 @@ app.whenReady().then(async () => {
   app.on('activate', () => {
     // macOS: re-create window when dock icon is clicked and no windows are open
     if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
+      activeMainWindow = createWindow();
+      activeMainWindow.on('closed', () => {
+        activeMainWindow = null;
+      });
     }
   });
 });

@@ -7,6 +7,31 @@ const extractError = (error, defaultMsg) => {
 };
 
 export const useAuthStore = create((set, get) => {
+  // Handle OAuth session callback from external browser in Electron
+  if (isElectron() && typeof window !== 'undefined' && window.electronAPI?.auth?.onCallback) {
+    window.electronAPI.auth.onCallback(async (payload) => {
+      try {
+        if (!payload) return;
+        if (payload.error) {
+          console.error('External OAuth error:', payload.error_description || payload.error);
+          return;
+        }
+        if (payload.access_token && payload.refresh_token) {
+          const { error } = await supabase.auth.setSession({
+            access_token: payload.access_token,
+            refresh_token: payload.refresh_token,
+          });
+          if (error) console.error('Failed to set Supabase session:', error);
+        } else if (payload.code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(payload.code);
+          if (error) console.error('Failed to exchange OAuth code:', error);
+        }
+      } catch (err) {
+        console.error('Electron OAuth callback failed:', err);
+      }
+    });
+  }
+
   // Set up auth state listener once
   supabase.auth.onAuthStateChange(async (event, session) => {
     try {
@@ -244,13 +269,28 @@ export const useAuthStore = create((set, get) => {
 
     signInWithGoogle: async () => {
       try {
+        const useExternal =
+          isElectron() &&
+          typeof window !== 'undefined' &&
+          Boolean(window.electronAPI?.auth?.openExternal) &&
+          Boolean(window.electronAPI?.localServerPort);
+
+        const redirectTo = useExternal
+          ? `http://127.0.0.1:${window.electronAPI.localServerPort}/auth/callback`
+          : `${window.location.origin}/profile`;
+
         const result = await supabase.auth.signInWithOAuth({
           provider: 'google',
           options: {
-            redirectTo: `${window.location.origin}/profile`
+            redirectTo,
+            skipBrowserRedirect: useExternal,
           }
         });
         if (result.error) throw result.error;
+
+        if (useExternal && result.data?.url) {
+          await window.electronAPI.auth.openExternal(result.data.url);
+        }
         return { success: true };
       } catch (error) {
         return { success: false, error: extractError(error, 'Google sign in failed') };

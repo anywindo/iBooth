@@ -31,6 +31,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
     encodeLoopGif: (payload) => ipcRenderer.invoke('media:encodeLoopGif', payload),
     uploadPresigned: (payload) => ipcRenderer.invoke('media:uploadPresigned', payload)
   },
+  auth: {
+    openExternal: (url) => ipcRenderer.invoke('auth:openExternal', url),
+    onCallback: (callback) => {
+      const handler = (_, payload) => callback(payload);
+      ipcRenderer.on('auth:callback', handler);
+      return () => ipcRenderer.off('auth:callback', handler);
+    }
+  },
   updater: {
     onUpdateAvailable: (callback) => ipcRenderer.on('update-available', (_, info) => callback(info)),
     onUpdateDownloaded: (callback) => ipcRenderer.on('update-downloaded', (_, info) => callback(info)),
