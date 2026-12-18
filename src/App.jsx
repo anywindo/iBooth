@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import LandingScreen from './screens/LandingScreen.jsx';
@@ -19,10 +19,16 @@ import { useAuthStore } from './store/authStore';
 import { isElectron } from './core/platform.js';
 import { UpdateManager } from './components/UpdateManager.jsx';
 import { ViewportGuard } from './components/ViewportGuard.jsx';
+import { usePageSeo } from './hooks/usePageSeo.js';
+import { getRouteSeoConfig } from './utils/seo.js';
 
 const ProtectedRoute = ({ children, redirectTo = '/' }) => {
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, isLoading } = useAuthStore();
   const location = useLocation();
+
+  if (isLoading && !isElectron()) {
+    return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', color: '#fff' }}>Loading iBooth...</div>;
+  }
   
   if (!isAuthenticated && !isElectron()) {
     return <Navigate to={redirectTo} state={{ from: location }} replace />;
@@ -34,7 +40,13 @@ function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
   const checkAuth = useAuthStore(state => state.checkAuth);
-  const isLoading = useAuthStore(state => state.isLoading);
+
+  const seoConfig = useMemo(() => {
+    const cfg = getRouteSeoConfig(location.pathname);
+    return cfg.managedByScreen ? null : cfg;
+  }, [location.pathname]);
+
+  usePageSeo(seoConfig);
 
   useEffect(() => {
     // In Electron, auth is immediate and local
@@ -56,16 +68,14 @@ function AppContent() {
     return () => clearTimeout(failsafe);
   }, [checkAuth]);
 
-  if (isLoading) {
-    return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', color: '#fff' }}>Loading iBooth...</div>;
-  }
-
   return (
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         {/* Homepage is disabled for now. "/" is the catalog. */}
         {/* <Route path="/" element={<LandingScreen navigate={navigate} />} /> */}
         <Route path="/" element={<CatalogScreen navigate={navigate} />} />
+        <Route path="/id" element={<CatalogScreen navigate={navigate} />} />
+        <Route path="/id/" element={<CatalogScreen navigate={navigate} />} />
         <Route 
           path="/editor" 
           element={
@@ -77,6 +87,7 @@ function AppContent() {
         <Route path="/catalog" element={<Navigate to={`/${location.search}`} replace />} />
         <Route path="/share" element={<Navigate to={`/${location.search}`} replace />} />
         <Route path="/download" element={<DownloadScreen />} />
+        <Route path="/id/download" element={<DownloadScreen />} />
         <Route path="/s/:sessionId" element={<ShareSessionScreen />} />
         <Route path="/booth" element={<BoothScreen navigate={navigate} />} />
         <Route path="/booth/:templateId" element={<BoothScreen navigate={navigate} />} />

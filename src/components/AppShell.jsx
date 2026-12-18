@@ -7,6 +7,7 @@ import defaultLogo from '../assets/ibootlogo-cb.png';
 import whiteLogo from '../assets/ibootlogo-cw.png';
 import iconLogo from '../assets/favicon.png';
 import { isElectron } from '../core/platform.js';
+import packageJson from '../../package.json';
 import Dialog from './Dialog.jsx';
 import { Button } from './Button.jsx';
 
@@ -84,7 +85,15 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
             <img src={iconLogo} alt="iBooth Icon" style={{ width: '30px', height: '30px', borderRadius: '8px', objectFit: 'contain' }} />
             <img src={theme === 'dark' ? whiteLogo : defaultLogo} alt="iBooth Branding" style={{ width: 'auto', height: '24px', objectFit: 'contain' }} />
           </button>
-
+          {/* <a
+            href={`https://github.com/anywindo/iBooth/releases/tag/v${packageJson.version}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="View release on GitHub"
+            style={{ marginLeft: 'auto', marginRight: '20px', fontSize: '12px', fontWeight: 600, color: 'var(--text-muted, #6b7280)', textDecoration: 'none', alignSelf: 'center', whiteSpace: 'nowrap', WebkitAppRegion: 'no-drag' }}
+          >
+            v{packageJson.version}
+          </a> */}
         </div>
         <div className="menu-bar" style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1 }}>
           {subtitle && <span style={{ fontSize: '15px', fontWeight: 800 }}>{subtitle}</span>}
@@ -96,14 +105,14 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
           {actions}
           {!hideAuthButton && (
             <div style={{ position: 'relative' }} ref={menuRef}>
-              <button 
+              <button
                 onClick={() => {
                   if (user) {
                     setShowProfileMenu(!showProfileMenu);
                   } else {
                     attemptNavigation(() => navigate('/auth'));
                   }
-                }} 
+                }}
                 className="auth-button"
               >
                 {user ? user.name || 'Account' : 'Login'}
@@ -112,21 +121,21 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
                 <div className="menu-dropdown-content" style={{ position: 'absolute', top: '100%', right: 0, left: 'auto', marginTop: '8px' }}>
                   {user.id !== 'local' ? (
                     <>
-                      <button 
+                      <button
                         className="menu-dropdown-item"
                         onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate('/profile')); }}
                       >
                         Profile
                       </button>
                       {isElectron() && (
-                        <button 
+                        <button
                           className="menu-dropdown-item"
                           onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate('/profile?tab=printer')); }}
                         >
                           Settings
                         </button>
                       )}
-                      <button 
+                      <button
                         className="menu-dropdown-item"
                         style={{ color: '#ff4d4f' }}
                         onClick={() => { setShowProfileMenu(false); attemptNavigation(() => handleLogout()); }}
@@ -137,14 +146,14 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
                   ) : (
                     <>
                       {isElectron() && (
-                        <button 
+                        <button
                           className="menu-dropdown-item"
                           onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate('/profile?tab=printer')); }}
                         >
                           Settings
                         </button>
                       )}
-                      <button 
+                      <button
                         className="menu-dropdown-item"
                         onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate('/auth')); }}
                       >
@@ -157,16 +166,16 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
             </div>
           )}
           {!hideAppearance && (
-            <button 
-              className="menu-dropdown-button icon" 
+            <button
+              className="menu-dropdown-button icon"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              style={{ 
-                minHeight: '40px', 
-                width: '40px', 
+              style={{
+                minHeight: '40px',
+                width: '40px',
                 height: '40px',
-                padding: 0, 
-                display: 'flex', 
-                alignItems: 'center', 
+                padding: 0,
+                display: 'flex',
+                alignItems: 'center',
                 justifyContent: 'center',
                 border: 'none',
                 borderRadius: '10px',
@@ -179,6 +188,18 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
           )}
+          <a
+            href="https://github.com/anywindo/iBooth"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="View iBooth on GitHub"
+            aria-label="View iBooth on GitHub"
+            style={{ WebkitAppRegion: 'no-drag', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', color: 'inherit' }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+            </svg>
+          </a>
         </div>
       </header>
       {children}

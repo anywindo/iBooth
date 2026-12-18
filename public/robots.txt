@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /auth
 Disallow: /profile
 Disallow: /editor
 Disallow: /preview
