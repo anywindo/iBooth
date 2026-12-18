@@ -2,9 +2,10 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useStore } from '../core/useStore';
-import { Sun, Moon, RefreshCcw, Languages } from 'lucide-react';
+import { Sun, Moon, RefreshCcw, Languages, HelpCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toggleLanguage } from '../i18n.js';
+import { useTutorialStore, getTutorialStageForPath } from '../store/tutorialStore';
 import defaultLogo from '../assets/ibootlogo-cb.png';
 import whiteLogo from '../assets/ibootlogo-cw.png';
 import iconLogo from '../assets/favicon.png';
@@ -34,6 +35,8 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
 
   const theme = useStore((store) => store.theme);
   const setTheme = useStore((store) => store.setTheme);
+  const replayStage = useTutorialStore((store) => store.replayStage);
+  const tutorialStage = getTutorialStageForPath(location.pathname);
   const historyIndex = window.history.state?.idx ?? 0;
 
   if (furthestHistoryIndex === null || navigationType !== 'POP') {
@@ -98,16 +101,9 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
             v{packageJson.version}
           </a> */}
         </div>
-        <div className="menu-bar" style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1 }}>
-          {subtitle && <span style={{ fontSize: '15px', fontWeight: 800 }}>{subtitle}</span>}
-          <div style={{ WebkitAppRegion: 'no-drag' }}>
-            {menu}
-          </div>
-        </div>
-        <div className="toolbar-group" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '8px', WebkitAppRegion: 'no-drag' }}>
-          {actions}
+        <div className="menu-bar" style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, paddingLeft: '14px' }}>
           {!hideAuthButton && (
-            <div style={{ position: 'relative' }} ref={menuRef}>
+            <div style={{ position: 'relative', WebkitAppRegion: 'no-drag' }} ref={menuRef}>
               <button
                 onClick={() => {
                   if (user) {
@@ -121,7 +117,7 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
                 {user ? user.name || t('common.account') : t('common.login')}
               </button>
               {user && showProfileMenu && (
-                <div className="menu-dropdown-content" style={{ position: 'absolute', top: '100%', right: 0, left: 'auto', marginTop: '8px' }}>
+                <div className="menu-dropdown-content" style={{ position: 'absolute', top: '100%', left: 0, right: 'auto', marginTop: '8px' }}>
                   {user.id !== 'local' ? (
                     <>
                       <button
@@ -167,6 +163,19 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
               )}
             </div>
           )}
+          {actions && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', WebkitAppRegion: 'no-drag' }}>
+              {actions}
+            </div>
+          )}
+          {subtitle && <span style={{ fontSize: '15px', fontWeight: 800 }}>{subtitle}</span>}
+          {menu && (
+            <div style={{ WebkitAppRegion: 'no-drag' }}>
+              {menu}
+            </div>
+          )}
+        </div>
+        <div className="toolbar-group" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '8px', WebkitAppRegion: 'no-drag' }}>
           {!hideAppearance && (
             <button
               type="button"
@@ -182,7 +191,7 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '4px',
-                border: '1px solid var(--line)',
+                border: 'none',
                 borderRadius: '10px',
                 background: 'transparent',
                 boxShadow: 'none',
@@ -216,6 +225,31 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
               title={theme === 'dark' ? t('common.lightMode') : t('common.darkMode')}
             >
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+          )}
+          {tutorialStage && (
+            <button
+              type="button"
+              className="menu-dropdown-button icon"
+              onClick={() => replayStage(tutorialStage)}
+              title={t('common.tutorial')}
+              aria-label={t('common.tutorial')}
+              style={{
+                minHeight: '40px',
+                width: '40px',
+                height: '40px',
+                padding: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: 'none',
+                borderRadius: '10px',
+                background: 'transparent',
+                boxShadow: 'none',
+                touchAction: 'manipulation'
+              }}
+            >
+              <HelpCircle size={18} />
             </button>
           )}
           <a

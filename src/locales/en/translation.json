@@ -13,7 +13,8 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "exit": "Exit",
-    "home": "Home"
+    "home": "Home",
+    "tutorial": "Photobooth tutorial"
   },
   "catalog": {
     "title": "Template Catalog",
@@ -111,7 +112,9 @@
     "discardTitle": "Discard Photos & Exit?",
     "discardMessage": "Are you sure you want to exit? Your current photos will be discarded.",
     "noHttps": "No HTTPS",
-    "cameraBlocked": "Camera blocked"
+    "cameraBlocked": "Camera blocked",
+    "shotPreviewLabel": "Photo {{number}}",
+    "shotPreviewEmpty": "Photo preview"
   },
   "viewport": {
     "mobileTitle": "Unavailable on Mobile",
@@ -315,5 +318,46 @@
     "tags": "Tags",
     "shareTemplate": "Share Template",
     "startSession": "Start Session"
+  },
+  "tutorial": {
+    "skipAll": "Skip All",
+    "back": "Back",
+    "next": "Next",
+    "done": "Got it",
+    "close": "Close tutorial",
+    "stepOf": "{{current}} / {{total}}",
+    "stages": {
+      "catalog": "Catalog",
+      "booth": "Booth",
+      "preview": "Preview"
+    },
+    "catalog": {
+      "welcomeTitle": "Welcome to iBooth!",
+      "welcomeDesc": "Here is a quick 3-step guide to running your first photobooth session: pick a frame, snap your photos, then print or download.",
+      "filtersTitle": "Filter & Find Frames",
+      "filtersDesc": "Search by keyword or filter by Strip, Grid, or Landscape format and slot count to find the perfect layout.",
+      "pickTitle": "Pick a Template to Start",
+      "pickDesc": "Tap any template card to preview its layout, or click Start to jump straight into the camera booth."
+    },
+    "booth": {
+      "effectsTitle": "Live Filters & Film Looks",
+      "effectsDesc": "Choose from classic film LUTs and color filters here — you will see the effect live before you shoot.",
+      "controlsTitle": "Camera & Timer Controls",
+      "controlsDesc": "Maximize the preview, mirror the camera, cycle the countdown timer (0s, 3s, 5s, 10s), or enable Auto mode for hands-free shooting.",
+      "captureTitle": "Snap Your Photo",
+      "captureDesc": "Press Capture to start the countdown and take a shot for the active slot.",
+      "stripTitle": "Live Strip Preview",
+      "stripDesc": "Watch your strip fill up in real time. Tap any photo slot at any time to select it and retake that shot.",
+      "finishTitle": "Finish & Generate Strip",
+      "finishDesc": "Once all slots are filled, click Finish to compile your final photo strip, live video, and loop GIF."
+    },
+    "preview": {
+      "tabsTitle": "Switch Output Formats",
+      "tabsDesc": "Preview your still photo strip, Live Strip video, Live Photo reel, or animated Loop GIF from these tabs.",
+      "actionsTitle": "Print, QR & Download",
+      "actionsDesc": "Choose how many copies to print, get a QR code, or download your strip and individual photos.",
+      "exportTitle": "Export & Print Settings",
+      "exportDesc": "Expand this panel to customize filename, PNG/JPEG format, print DPI, RGB/CMYK color mode, and bleed margins."
+    }
   }
 }

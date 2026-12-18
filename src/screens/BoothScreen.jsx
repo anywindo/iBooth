@@ -18,6 +18,8 @@ import goldenLutUrl from '../assets/luts/Golden.cube?url';
 import p400LutUrl from '../assets/luts/P400.cube?url';
 import { loadLut, applyLutToCanvas, applyLutToImageData, createWebGlLutRenderer } from '../core/lut.js';
 import { createLiveRingBuffer } from '../core/liveCapture.js';
+import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
+import { Select } from '../components/ui/Select.jsx';
 
 
 
@@ -174,6 +176,33 @@ export default function BoothScreen({ navigate }) {
   const clearSessionMedia = useStore((store) => store.clearSessionMedia);
   const incrementUsage = useStore((store) => store.incrementUsage);
   const stopCameraStream = useStore((store) => store.stopCameraStream);
+  const startStageIfFirstVisit = useTutorialStore((s) => s.startStageIfFirstVisit);
+
+  useEffect(() => {
+    let timerId = null;
+
+    const scheduleStart = () => {
+      timerId = setTimeout(() => {
+        startStageIfFirstVisit('booth');
+      }, 500);
+    };
+
+    if (canAutoStartTutorial()) {
+      scheduleStart();
+      return () => {
+        if (timerId) clearTimeout(timerId);
+      };
+    }
+
+    const handleConsentResolved = () => {
+      scheduleStart();
+    };
+    window.addEventListener('ibooth:cookie-consent-resolved', handleConsentResolved, { once: true });
+    return () => {
+      if (timerId) clearTimeout(timerId);
+      window.removeEventListener('ibooth:cookie-consent-resolved', handleConsentResolved);
+    };
+  }, [startStageIfFirstVisit]);
 
   useEffect(() => {
     if (template?.id) incrementUsage(template.id);
@@ -197,6 +226,7 @@ export default function BoothScreen({ navigate }) {
   const [isMirrored, setIsMirrored] = useState(true);
   const [isPreviewMaximized, setIsPreviewMaximized] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
+  const [previewedShotIndex, setPreviewedShotIndex] = useState(null);
   const activeEffectRef = useRef(activeEffect);
   const isMirroredRef = useRef(isMirrored);
   const ringBufferRef = useRef(null);
@@ -214,6 +244,8 @@ export default function BoothScreen({ navigate }) {
   const isComplete = hasAllRequiredCaptures(session, template);
   const capturedCount = session.captures.filter(Boolean).length;
   const totalSlots = template.slots.length;
+  const previewShotSrc =
+    previewedShotIndex !== null ? session.captures[previewedShotIndex] || null : null;
 
   useEffect(() => {
     if (capturedCount === 0) return;
@@ -430,11 +462,15 @@ export default function BoothScreen({ navigate }) {
   }
 
   function moveSlot(direction) {
-    updateSession({ currentIndex: clamp(session.currentIndex + direction, 0, template.slots.length - 1) });
+    const nextIndex = clamp(session.currentIndex + direction, 0, template.slots.length - 1);
+    updateSession({ currentIndex: nextIndex });
+    setPreviewedShotIndex(sessionRef.current.captures[nextIndex] ? nextIndex : null);
   }
 
   function selectSlot(index) {
-    updateSession({ currentIndex: clamp(index, 0, template.slots.length - 1) });
+    const nextIndex = clamp(index, 0, template.slots.length - 1);
+    updateSession({ currentIndex: nextIndex });
+    setPreviewedShotIndex(sessionRef.current.captures[nextIndex] ? nextIndex : null);
   }
 
   function retakeCurrent() {
@@ -443,11 +479,15 @@ export default function BoothScreen({ navigate }) {
     if (liveClipPromisesRef.current) {
       liveClipPromisesRef.current[session.currentIndex] = null;
     }
+    if (previewedShotIndex === session.currentIndex) {
+      setPreviewedShotIndex(null);
+    }
     updateSession({ captures });
   }
 
   function resetAllCaptures() {
     liveClipPromisesRef.current = template.slots.map(() => null);
+    setPreviewedShotIndex(null);
     updateSession({
       captures: template.slots.map(() => null),
       currentIndex: 0
@@ -562,6 +602,7 @@ export default function BoothScreen({ navigate }) {
     captures[captureSlotIndex] = canvas.toDataURL('image/png');
     setFlash(true);
     setTimeout(() => setFlash(false), 220);
+    setPreviewedShotIndex(captureSlotIndex);
     updateSession({
       captures,
       currentIndex: captureSlotIndex < template.slots.length - 1 ? captureSlotIndex + 1 : captureSlotIndex
@@ -682,7 +723,7 @@ export default function BoothScreen({ navigate }) {
       <main className="booth-layout">
         <section className={`booth-main ${isPreviewMaximized ? 'is-maximized' : ''}`}>
           <div className="camera-pane">
-            <aside className="effects-sidebar">
+            <aside className="effects-sidebar" data-tour="booth-effects">
               <div className="effects-sidebar-title">{t('booth.effects')}</div>
               <motion.div 
                 className="effects-list"
@@ -776,6 +817,7 @@ export default function BoothScreen({ navigate }) {
               <button
                 type="button"
                 className={`primary booth-preview-capture ${isAutoCapturing ? 'is-stop' : ''}`}
+                data-tour="booth-capture"
                 onClick={isAutoCapturing ? stopAutoCapture : handleCaptureClick}
                 disabled={!isAutoCapturing && (!!countdown || (autoMode ? isComplete : !!session.captures[session.currentIndex]))}
                 title={isAutoCapturing
@@ -786,7 +828,7 @@ export default function BoothScreen({ navigate }) {
               >
                 {isAutoCapturing ? <><Square size={20} /> {t('booth.stop')}</> : <><Camera size={22} /> {t('booth.capture')}</>}
               </button>
-              <div className="camera-overlay-left">
+              <div className="camera-overlay-left" data-tour="booth-controls">
                 <button
                   type="button"
                   className="camera-maximize-btn"
@@ -832,13 +874,13 @@ export default function BoothScreen({ navigate }) {
                 </button>
               </div>
               {availableCameras.length > 0 && (
-                <select className="camera-select" value={selectedCameraId} onChange={handleCameraChange}>
+                <Select variant="camera" className="camera-select" value={selectedCameraId} onChange={handleCameraChange}>
                   {availableCameras.map(cam => (
                     <option key={cam.deviceId} value={cam.deviceId}>
                       {cam.label || t('booth.camera', { number: availableCameras.indexOf(cam) + 1 })}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </motion.div>
           </div>
@@ -856,9 +898,34 @@ export default function BoothScreen({ navigate }) {
               <span className="strip-pane-hint">{t('booth.tapSlot')}</span>
             </div>
 
+            <div className="booth-shot-preview">
+              {previewShotSrc ? (
+                <>
+                  <motion.img
+                    key={`shot-preview-${previewedShotIndex}`}
+                    src={previewShotSrc}
+                    alt={t('booth.shotPreviewLabel', { number: previewedShotIndex + 1 })}
+                    className="booth-shot-preview-img"
+                    initial={{ opacity: 0, scale: 0.98 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.18 }}
+                  />
+                  <span className="booth-shot-preview-label">
+                    {t('booth.shotPreviewLabel', { number: previewedShotIndex + 1 })}
+                  </span>
+                </>
+              ) : (
+                <div className="booth-shot-preview-empty">
+                  <Camera size={24} />
+                  <span>{t('booth.shotPreviewEmpty')}</span>
+                </div>
+              )}
+            </div>
+
             <motion.div 
               ref={previewWrapRef} 
               className="booth-preview-canvas-wrap"
+              data-tour="booth-strip"
               initial={{ x: 20, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               transition={{ duration: 0.5, delay: 0.2 }}
@@ -876,6 +943,7 @@ export default function BoothScreen({ navigate }) {
               <button
                 type="button"
                 className="booth-finish-btn"
+                data-tour="booth-finish"
                 onClick={finishSession}
                 disabled={!isComplete}
                 title={isComplete ? t('booth.finishTitle') : t('booth.finishHint')}

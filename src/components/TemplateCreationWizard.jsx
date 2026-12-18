@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Upload, Sparkles, FileEdit, Check, ArrowRight } from 'lucide-react';
 import { Button } from './Button.jsx';
+import { Select } from './ui/Select.jsx';
 import { useStore } from '../core/useStore.js';
 import { useAuthStore } from '../store/authStore.js';
 import { analyzeFrameSlots } from '../core/frameSlotAi.js';
@@ -275,27 +276,27 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                     <div style={{ display: 'flex', gap: '16px' }}>
                       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Theme</label>
-                        <select
+                        <Select
                           value={theme}
                           onChange={(e) => setTheme(e.target.value)}
-                          style={{ boxSizing: 'border-box', height: '42px', padding: '0 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none', width: '100%' }}
+                          style={{ height: '42px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)' }}
                         >
                           {TEMPLATE_THEMES.map((item) => (
                             <option key={item} value={item}>{item}</option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Color Style</label>
-                        <select
+                        <Select
                           value={colorStyle}
                           onChange={(e) => setColorStyle(e.target.value)}
-                          style={{ boxSizing: 'border-box', height: '42px', padding: '0 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none', width: '100%' }}
+                          style={{ height: '42px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)' }}
                         >
                           {TEMPLATE_COLOR_STYLES.map((style) => (
                             <option key={style} value={style}>{style}</option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
                     </div>
 

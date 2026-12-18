@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Upload, Sparkles, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CollapsibleSection } from '../ui/CollapsibleSection.jsx';
+import { Select } from '../ui/Select.jsx';
 import { Button } from '../Button.jsx';
 import { LayersPanel } from './LayersPanel.jsx';
 import {
@@ -134,25 +135,25 @@ export function TemplateSettingsPanel({
             <div className="form-grid">
               <label>
                 Theme
-                <select
+                <Select
                   value={template.theme || 'General'}
                   onChange={(event) => onUpdateTemplate({ ...template, theme: event.target.value })}
                 >
                   {TEMPLATE_THEMES.map((item) => (
                     <option key={item} value={item}>{item}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label>
                 Color Style
-                <select
+                <Select
                   value={template.colorStyle || 'Light'}
                   onChange={(event) => onUpdateTemplate({ ...template, colorStyle: event.target.value })}
                 >
                   {TEMPLATE_COLOR_STYLES.map((style) => (
                     <option key={style} value={style}>{style}</option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
           </CollapsibleSection>
@@ -208,14 +209,14 @@ export function TemplateSettingsPanel({
           <CollapsibleSection title={t('editor.canvasSize', 'Canvas Size')}>
             <label>
               Preset
-              <select
+              <Select
                 value={selectedPreset.id}
                 onChange={(event) => onChangePreset(event.target.value)}
               >
                 {CANVAS_PRESETS.map((preset) => (
                   <option key={preset.id} value={preset.id}>{preset.name}</option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label>

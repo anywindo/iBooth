@@ -13,6 +13,7 @@ import QRCode from 'qrcode';
 import { isElectron } from '../core/platform.js';
 import { renderLiveStripMp4, renderLiveReelMp4, renderPhotoLoopGif } from '../core/liveEncoder.js';
 import { uploadSessionToR2 } from '../core/shareService.js';
+import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
 
 function slug(value) {
   return String(value || 'photobooth-strip')
@@ -392,6 +393,34 @@ export default function PreviewScreen({ navigate }) {
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [session.image, sessionMedia.stillStripBlob]);
+
+  const startStageIfFirstVisit = useTutorialStore((s) => s.startStageIfFirstVisit);
+
+  useEffect(() => {
+    let timerId = null;
+
+    const scheduleStart = () => {
+      timerId = setTimeout(() => {
+        startStageIfFirstVisit('preview');
+      }, 500);
+    };
+
+    if (canAutoStartTutorial()) {
+      scheduleStart();
+      return () => {
+        if (timerId) clearTimeout(timerId);
+      };
+    }
+
+    const handleConsentResolved = () => {
+      scheduleStart();
+    };
+    window.addEventListener('ibooth:cookie-consent-resolved', handleConsentResolved, { once: true });
+    return () => {
+      if (timerId) clearTimeout(timerId);
+      window.removeEventListener('ibooth:cookie-consent-resolved', handleConsentResolved);
+    };
+  }, [startStageIfFirstVisit]);
 
   // Background encode Live Strip MP4 & N-Photo Loop GIF when entering PreviewScreen
   useEffect(() => {
@@ -856,7 +885,7 @@ export default function PreviewScreen({ navigate }) {
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2 }}
         >
-          <div className="preview-mode-tabs" role="tablist" aria-label={t('preview.outputFormatAria')}>
+          <div className="preview-mode-tabs" data-tour="preview-tabs" role="tablist" aria-label={t('preview.outputFormatAria')}>
             <button
               type="button"
               role="tab"
@@ -1140,7 +1169,7 @@ export default function PreviewScreen({ navigate }) {
           </div>
 
           {/* Primary Touch Actions */}
-          <div className="preview-touch-primary-actions">
+          <div className="preview-touch-primary-actions" data-tour="preview-actions">
             <div className="touch-copies-control">
               <span className="touch-copies-label">{t('preview.printCopies')}</span>
               <div className="touch-copies-stepper">
@@ -1241,7 +1270,7 @@ export default function PreviewScreen({ navigate }) {
           )}
 
           {/* Collapsible Export Settings */}
-          <div className="touch-settings-card">
+          <div className="touch-settings-card" data-tour="preview-export-settings">
             <button
               type="button"
               className="touch-settings-trigger"

@@ -68,12 +68,14 @@ export function CatalogCard({
   startBoothSession,
   setSelectedTemplate,
   showToast,
-  setTemplateToDelete
+  setTemplateToDelete,
+  dataTour
 }) {
   const { t } = useTranslation();
   return (
     <motion.article
       className="catalog-card"
+      data-tour={dataTour}
       onClick={() => setSelectedTemplate(template)}
       style={{ cursor: 'pointer' }}
       variants={{

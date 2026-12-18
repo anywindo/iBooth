@@ -15,7 +15,9 @@ import { TemplateDrawer, formatTemplateDate } from '../components/TemplateDrawer
 import { isElectron } from '../core/platform.js';
 import { Sidebar, SidebarHeader } from '../components/ui/Sidebar.jsx';
 import { CollapsibleSection } from '../components/ui/CollapsibleSection.jsx';
+import { Select } from '../components/ui/Select.jsx';
 import { CatalogCard, EmptySlotCard } from '../components/CatalogCard.jsx';
+import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
 export default function CatalogScreen({ navigate }) {
   const { t } = useTranslation();
   const [templates, setTemplates] = useState([]);
@@ -68,6 +70,34 @@ export default function CatalogScreen({ navigate }) {
   const [helpMenuOpen, setHelpMenuOpen] = useState(false);
   const [showAboutModal, setShowAboutModal] = useState(false);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const startStageIfFirstVisit = useTutorialStore((s) => s.startStageIfFirstVisit);
+
+  useEffect(() => {
+    if (loading) return;
+    let timerId = null;
+
+    const scheduleStart = () => {
+      timerId = setTimeout(() => {
+        startStageIfFirstVisit('catalog');
+      }, 450);
+    };
+
+    if (canAutoStartTutorial()) {
+      scheduleStart();
+      return () => {
+        if (timerId) clearTimeout(timerId);
+      };
+    }
+
+    const handleConsentResolved = () => {
+      scheduleStart();
+    };
+    window.addEventListener('ibooth:cookie-consent-resolved', handleConsentResolved, { once: true });
+    return () => {
+      if (timerId) clearTimeout(timerId);
+      window.removeEventListener('ibooth:cookie-consent-resolved', handleConsentResolved);
+    };
+  }, [loading, startStageIfFirstVisit]);
 
   const handleEditorClick = () => {
     if (!isAuthenticated && !isElectron()) {
@@ -372,7 +402,7 @@ export default function CatalogScreen({ navigate }) {
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
       <main className="editor-layout" style={{ gridTemplateColumns: '300px minmax(640px, 1fr)' }}>
-        <Sidebar>
+        <Sidebar data-tour="catalog-filters">
           <SidebarHeader 
             title={t('catalog.title')} 
             subtitle={t('catalog.subtitle')} 
@@ -561,32 +591,24 @@ export default function CatalogScreen({ navigate }) {
               {/* Show Limit Dropdown */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
                 <span style={{ color: 'var(--muted)', fontWeight: 500 }}>{t('catalog.show')}</span>
-                <select
+                <Select
                   value={itemsPerPage}
                   onChange={(e) => {
                     setItemsPerPage(parseInt(e.target.value, 10));
                     setCurrentPage(1);
                   }}
                   style={{
-                    padding: '0 12px',
+                    width: 'auto',
+                    minWidth: '74px',
                     height: '44px',
-                    fontSize: '14px',
                     fontWeight: 600,
-                    borderRadius: '10px',
-                    border: '1px solid var(--line-strong)',
-                    background: 'var(--panel)',
-                    color: 'var(--ink)',
-                    cursor: 'pointer',
-                    boxShadow: 'none',
-                    outline: 'none',
-                    touchAction: 'manipulation'
                   }}
                 >
                   <option value={8}>8</option>
                   <option value={10}>10</option>
                   <option value={20}>20</option>
                   <option value={50}>50</option>
-                </select>
+                </Select>
               </div>
 
               {/* Navigation controls */}
@@ -690,11 +712,12 @@ export default function CatalogScreen({ navigate }) {
               {!loading && !error && filteredTemplates.length > 0 && (
                 <motion.div
                   className="catalog-grid"
+                  data-tour="catalog-grid"
                   initial="hidden"
                   animate="show"
                   variants={{ show: { transition: { staggerChildren: 0.04 } } }}
                 >
-                  {paginatedTemplates.map((template) => {
+                  {paginatedTemplates.map((template, index) => {
                     const lastKnownName = localStorage.getItem('lastKnownName') || t('catalog.guest');
                     const creatorName = template.creator_name || template.profiles?.display_name || user?.name || lastKnownName;
                     return (
@@ -712,6 +735,7 @@ export default function CatalogScreen({ navigate }) {
                         setSelectedTemplate={setSelectedTemplate}
                         showToast={showToast}
                         setTemplateToDelete={setTemplateToDelete}
+                        dataTour={index === 0 ? 'catalog-first-card' : undefined}
                       />
                     );
                   })}

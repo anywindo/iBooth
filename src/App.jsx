@@ -15,6 +15,7 @@ import DownloadScreen from './screens/DownloadScreen.jsx';
 import ShareSessionScreen from './screens/ShareSessionScreen.jsx';
 import Toast from './components/Toast.jsx';
 import { CookieConsent } from './components/CookieConsent.jsx';
+import { TutorialOverlay } from './components/TutorialOverlay.jsx';
 import { useAuthStore } from './store/authStore';
 import { isElectron } from './core/platform.js';
 import { UpdateManager } from './components/UpdateManager.jsx';
@@ -124,6 +125,7 @@ export default function App() {
       <ViewportGuard>
         <AppContent />
         <CookieConsent />
+        <TutorialOverlay />
         <Toast />
         <UpdateManager />
       </ViewportGuard>

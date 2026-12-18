@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CollapsibleSection } from '../ui/CollapsibleSection.jsx';
+import { Select } from '../ui/Select.jsx';
 import { Button } from '../Button.jsx';
 import { LAYOUT_PRESETS } from './editorUtils.js';
 import { BLEND_MODES, FONT_FAMILIES, ensureGoogleFontLoaded } from './layerModel.js';
@@ -262,14 +263,14 @@ export function SlotsAndInspectorPanel({
             <div className="form-grid">
               <label>
                 Blend Mode
-                <select
+                <Select
                   value={selectedLayer.blendMode || 'source-over'}
                   onChange={(e) => onUpdateLayer(selectedLayer.id, { blendMode: e.target.value })}
                 >
                   {BLEND_MODES.map((m) => (
                     <option key={m.value} value={m.value}>{m.label}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>Flip</span>
@@ -314,13 +315,13 @@ export function SlotsAndInspectorPanel({
                 </label>
                 <label>
                   Fit
-                  <select
+                  <Select
                     value={selectedLayer.fit || 'cover'}
                     onChange={(e) => onUpdateLayer(selectedLayer.id, { fit: e.target.value })}
                   >
                     <option value="cover">Cover</option>
                     <option value="contain">Contain</option>
-                  </select>
+                  </Select>
                 </label>
               </div>
             )}
@@ -330,13 +331,13 @@ export function SlotsAndInspectorPanel({
                 <div className="form-grid">
                   <label>
                     Fill Type
-                    <select
+                    <Select
                       value={selectedLayer.fillType || 'solid'}
                       onChange={(e) => onUpdateLayer(selectedLayer.id, { fillType: e.target.value })}
                     >
                       <option value="solid">Solid</option>
                       <option value="gradient">Linear Gradient</option>
-                    </select>
+                    </Select>
                   </label>
                   {selectedLayer.fillType === 'gradient' && (
                     <label>
@@ -570,7 +571,7 @@ export function SlotsAndInspectorPanel({
                 <div className="form-grid">
                   <label>
                     Font
-                    <select
+                    <Select
                       value={selectedLayer.fontFamily || 'Inter'}
                       onChange={(e) => {
                         ensureGoogleFontLoaded(e.target.value);
@@ -580,7 +581,7 @@ export function SlotsAndInspectorPanel({
                       {FONT_FAMILIES.map((f) => (
                         <option key={f} value={f}>{f}</option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                   <label>
                     Size
@@ -596,7 +597,7 @@ export function SlotsAndInspectorPanel({
                   </label>
                   <label>
                     Weight
-                    <select
+                    <Select
                       value={String(selectedLayer.fontWeight || '700')}
                       onChange={(e) =>
                         onUpdateLayer(selectedLayer.id, { fontWeight: e.target.value })
@@ -606,18 +607,18 @@ export function SlotsAndInspectorPanel({
                       <option value="600">Semibold</option>
                       <option value="700">Bold</option>
                       <option value="800">ExtraBold</option>
-                    </select>
+                    </Select>
                   </label>
                   <label>
                     Align
-                    <select
+                    <Select
                       value={selectedLayer.align || 'center'}
                       onChange={(e) => onUpdateLayer(selectedLayer.id, { align: e.target.value })}
                     >
                       <option value="left">Left</option>
                       <option value="center">Center</option>
                       <option value="right">Right</option>
-                    </select>
+                    </Select>
                   </label>
                   <label>
                     Letter Spacing
@@ -697,13 +698,13 @@ export function SlotsAndInspectorPanel({
                 <div className="form-grid">
                   <label>
                     Fit
-                    <select
+                    <Select
                       value={selectedLayer.fit || 'contain'}
                       onChange={(e) => onUpdateLayer(selectedLayer.id, { fit: e.target.value })}
                     >
                       <option value="contain">Contain</option>
                       <option value="cover">Cover</option>
-                    </select>
+                    </Select>
                   </label>
                   <label>
                     Radius

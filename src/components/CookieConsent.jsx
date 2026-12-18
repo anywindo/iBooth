@@ -16,11 +16,13 @@ export function CookieConsent() {
 
   const handleAccept = () => {
     window.localStorage.setItem('ibooth-cookie-consent', 'true');
+    window.dispatchEvent(new CustomEvent('ibooth:cookie-consent-resolved'));
     setIsVisible(false);
   };
 
   const handleDecline = () => {
     window.localStorage.setItem('ibooth-cookie-consent', 'false');
+    window.dispatchEvent(new CustomEvent('ibooth:cookie-consent-resolved'));
     setIsVisible(false);
   };
 

@@ -13,7 +13,8 @@
     "cancel": "Batal",
     "delete": "Hapus",
     "exit": "Keluar",
-    "home": "Beranda"
+    "home": "Beranda",
+    "tutorial": "Panduan photobooth"
   },
   "catalog": {
     "title": "Katalog Template",
@@ -111,7 +112,9 @@
     "discardTitle": "Buang Foto & Keluar?",
     "discardMessage": "Yakin ingin keluar? Foto saat ini akan dibuang.",
     "noHttps": "Tanpa HTTPS",
-    "cameraBlocked": "Kamera diblokir"
+    "cameraBlocked": "Kamera diblokir",
+    "shotPreviewLabel": "Foto {{number}}",
+    "shotPreviewEmpty": "Pratinjau foto"
   },
   "viewport": {
     "mobileTitle": "Tidak Tersedia di Ponsel",
@@ -315,5 +318,46 @@
     "tags": "Tag",
     "shareTemplate": "Bagikan Template",
     "startSession": "Mulai Sesi"
+  },
+  "tutorial": {
+    "skipAll": "Lewati Semua",
+    "back": "Kembali",
+    "next": "Lanjut",
+    "done": "Mengerti",
+    "close": "Tutup panduan",
+    "stepOf": "{{current}} / {{total}}",
+    "stages": {
+      "catalog": "Katalog",
+      "booth": "Booth",
+      "preview": "Pratinjau"
+    },
+    "catalog": {
+      "welcomeTitle": "Selamat datang di iBooth!",
+      "welcomeDesc": "Berikut panduan singkat 3 langkah untuk sesi photobooth pertama Anda: pilih bingkai, ambil foto, lalu cetak atau unduh.",
+      "filtersTitle": "Filter & Cari Bingkai",
+      "filtersDesc": "Cari berdasarkan kata kunci atau filter menurut format Strip, Grid, Lanskap, dan jumlah slot untuk menemukan tata letak yang pas.",
+      "pickTitle": "Pilih Template untuk Mulai",
+      "pickDesc": "Ketuk kartu template mana saja untuk melihat pratinjau, atau klik Mulai untuk langsung masuk ke kamera booth."
+    },
+    "booth": {
+      "effectsTitle": "Filter Langsung & Gaya Film",
+      "effectsDesc": "Pilih preset film LUT dan filter warna di sini — efeknya langsung terlihat di pratinjau kamera sebelum memotret.",
+      "controlsTitle": "Kontrol Kamera & Timer",
+      "controlsDesc": "Perbesar layar, balik cermin kamera, atur timer hitung mundur (0d, 3d, 5d, 10d), atau aktifkan mode Otomatis tanpa sentuh.",
+      "captureTitle": "Ambil Foto",
+      "captureDesc": "Tekan Ambil Foto untuk memulai hitung mundur dan memotret slot yang sedang aktif.",
+      "stripTitle": "Pratinjau Strip Langsung",
+      "stripDesc": "Lihat strip Anda terisi secara langsung. Ketuk slot foto mana saja kapan pun untuk memilih dan memotret ulang.",
+      "finishTitle": "Selesaikan & Buat Strip",
+      "finishDesc": "Setelah semua slot terisi, klik Selesai untuk menyusun strip foto final, video live, dan GIF berulang."
+    },
+    "preview": {
+      "tabsTitle": "Ganti Format Hasil",
+      "tabsDesc": "Lihat pratinjau strip foto, video Live Strip, Live Photo, atau Loop GIF melalui tab ini.",
+      "actionsTitle": "Cetak, QR & Unduh",
+      "actionsDesc": "Atur jumlah salinan cetak, buat kode QR, atau unduh strip maupun foto satuan.",
+      "exportTitle": "Setelan Ekspor & Cetak",
+      "exportDesc": "Buka panel ini untuk mengatur nama file, format PNG/JPEG, DPI cetak, mode warna RGB/CMYK, dan margin bleed."
+    }
   }
 }
