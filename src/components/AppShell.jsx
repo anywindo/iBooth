@@ -16,7 +16,7 @@ import { Button } from './Button.jsx';
 
 let furthestHistoryIndex = null;
 
-export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarRight, statusLabel = 'Clear', children, showBackButton = false, onBack, onLogoClick, onNavigateAttempt, hideAuthButton = false, hideAppearance = false }) {
+export function AppShell({ title, subtitle, actions, rightActions, menu, statusBar, statusBarRight, statusLabel = 'Clear', children, showBackButton = false, onBack, onLogoClick, onNavigateAttempt, hideAuthButton = false, hideAppearance = false }) {
   const { user, logout } = useAuthStore();
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -163,19 +163,24 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
               )}
             </div>
           )}
+          {menu && (
+            <div style={{ WebkitAppRegion: 'no-drag' }}>
+              {menu}
+            </div>
+          )}
           {actions && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', WebkitAppRegion: 'no-drag' }}>
               {actions}
             </div>
           )}
           {subtitle && <span style={{ fontSize: '15px', fontWeight: 800 }}>{subtitle}</span>}
-          {menu && (
-            <div style={{ WebkitAppRegion: 'no-drag' }}>
-              {menu}
-            </div>
-          )}
         </div>
         <div className="toolbar-group" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '8px', WebkitAppRegion: 'no-drag' }}>
+          {rightActions && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', WebkitAppRegion: 'no-drag' }}>
+              {rightActions}
+            </div>
+          )}
           {!hideAppearance && (
             <button
               type="button"

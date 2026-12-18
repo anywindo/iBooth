@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { DEFAULT_PRESET_ID, OUTPUT, SESSION_KEY, STORAGE_KEY, THEME_KEY, PRINTER_SETTINGS_KEY, EXPORT_SETTINGS_KEY, DEFAULT_EXPORT_SETTINGS, applyTheme, getCanvasPreset, getInitialTheme } from "./constants.js";
+import { DEFAULT_PRESET_ID, OUTPUT, SESSION_KEY, STORAGE_KEY, THEME_KEY, PRINTER_SETTINGS_KEY, CAMERA_SETTINGS_KEY, DEFAULT_CAMERA_SETTINGS, EXPORT_SETTINGS_KEY, DEFAULT_EXPORT_SETTINGS, applyTheme, getCanvasPreset, getInitialTheme } from "./constants.js";
 import { supabase } from '../utils/supabase.js';
 import { useAuthStore } from '../store/authStore.js';
 import { isElectron } from './platform.js';
@@ -143,6 +143,12 @@ export const useStore = create((set, get) => {
       try {
         return JSON.parse(localStorage.getItem(PRINTER_SETTINGS_KEY)) || { enabled: false, deviceName: '', copies: 1 };
       } catch { return { enabled: false, deviceName: '', copies: 1 }; }
+    })(),
+    cameraSettings: (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CAMERA_SETTINGS_KEY));
+        return saved && typeof saved === 'object' ? { ...DEFAULT_CAMERA_SETTINGS, ...saved } : { ...DEFAULT_CAMERA_SETTINGS };
+      } catch { return { ...DEFAULT_CAMERA_SETTINGS }; }
     })(),
     exportSettings: (() => {
       try {
@@ -458,6 +464,14 @@ export const useStore = create((set, get) => {
       set({ printerSettings: settings });
       try {
         localStorage.setItem(PRINTER_SETTINGS_KEY, JSON.stringify(settings));
+      } catch {}
+    },
+
+    setCameraSettings: (settings) => {
+      const merged = { ...DEFAULT_CAMERA_SETTINGS, ...settings };
+      set({ cameraSettings: merged });
+      try {
+        localStorage.setItem(CAMERA_SETTINGS_KEY, JSON.stringify(merged));
       } catch {}
     },
 

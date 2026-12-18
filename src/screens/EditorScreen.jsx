@@ -27,7 +27,7 @@ import {
   ungroupLayer
 } from '../components/editor/layerModel.js';
 import { bakeDecorativeLayersToWebp } from '../components/editor/layerCompositor.js';
-import { EditorActions, EditorMenu } from '../components/editor/EditorToolbar.jsx';
+import { EditorActions, EditorMenu, EditorSaveAction } from '../components/editor/EditorToolbar.jsx';
 import { TemplateSettingsPanel } from '../components/editor/TemplateSettingsPanel.jsx';
 import { EditorCanvas } from '../components/editor/EditorCanvas.jsx';
 import { SlotsAndInspectorPanel } from '../components/editor/SlotsAndInspectorPanel.jsx';
@@ -776,14 +776,15 @@ export default function EditorScreen({ navigate }) {
       }
       actions={
         <EditorActions
-          navigate={navigate}
-          returnTo={returnTo}
-          templateId={template.id}
-          saveStatus={saveStatus}
           pastCount={pastTemplates.length}
           futureCount={futureTemplates.length}
           onUndo={undo}
           onRedo={redo}
+        />
+      }
+      rightActions={
+        <EditorSaveAction
+          saveStatus={saveStatus}
           onSave={saveTemplateToBackend}
         />
       }

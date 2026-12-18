@@ -170,6 +170,7 @@ export default function BoothScreen({ navigate }) {
   const template = useStore((store) => store.template);
   const fetchTemplateById = useStore((store) => store.fetchTemplateById);
   const cameraStream = useStore((store) => store.cameraStream);
+  const cameraSettings = useStore((store) => store.cameraSettings);
   const setCameraStream = useStore((store) => store.setCameraStream);
   const booth = useStore((store) => store.booth);
   const setBooth = useStore((store) => store.setBooth);
@@ -334,9 +335,15 @@ export default function BoothScreen({ navigate }) {
         const videoDevices = devices.filter(d => d.kind === 'videoinput');
         setAvailableCameras(videoDevices);
         if (videoDevices.length > 0 && !selectedCameraId) {
-          const firstCam = videoDevices[0].deviceId;
-          setSelectedCameraId(firstCam);
-          startCamera(firstCam);
+          const preferredById = cameraSettings?.deviceId
+            ? videoDevices.find((d) => d.deviceId === cameraSettings.deviceId)
+            : null;
+          const preferredByLabel = !preferredById && cameraSettings?.deviceLabel
+            ? videoDevices.find((d) => d.label === cameraSettings.deviceLabel)
+            : null;
+          const initialCam = (preferredById || preferredByLabel || videoDevices[0]).deviceId;
+          setSelectedCameraId(initialCam);
+          startCamera(initialCam);
         }
       } catch (e) {
         console.error('Failed to load cameras', e);

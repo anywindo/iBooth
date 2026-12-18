@@ -34,6 +34,11 @@ export const STORAGE_KEY = "photobooth-desktop-template";
 export const SESSION_KEY = "photobooth-desktop-session";
 export const THEME_KEY = "photobooth-desktop-theme";
 export const PRINTER_SETTINGS_KEY = "photobooth-printer-settings";
+export const CAMERA_SETTINGS_KEY = "photobooth-camera-settings";
+export const DEFAULT_CAMERA_SETTINGS = {
+  deviceId: '',
+  deviceLabel: ''
+};
 export const EXPORT_SETTINGS_KEY = "photobooth-export-settings";
 export const DEFAULT_EXPORT_SETTINGS = {
   format: 'png',

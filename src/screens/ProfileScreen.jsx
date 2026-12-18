@@ -7,7 +7,7 @@ import { AppShell } from '../components/AppShell';
 import { useAuthStore } from '../store/authStore';
 import { useStore, normalizeTemplate } from '../core/useStore';
 import { DEFAULT_EXPORT_SETTINGS } from '../core/constants.js';
-import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon } from 'lucide-react';
+import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon, RefreshCw } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
 import { getSettingsPinLength, hasSettingsPin, isValidPinFormat, recordSettingsPinLength, saveSettingsPin, verifySettingsPin } from '../core/settingsPin.js';
 import { PinLockOverlay } from '../components/PinLockOverlay.jsx';
@@ -191,11 +191,37 @@ export default function ProfileScreen({ navigate }) {
   // Printer & export settings (Electron only)
   const printerSettings = useStore((s) => s.printerSettings);
   const setPrinterSettings = useStore((s) => s.setPrinterSettings);
+  const cameraSettings = useStore((s) => s.cameraSettings);
+  const setCameraSettings = useStore((s) => s.setCameraSettings);
   const exportSettings = useStore((s) => s.exportSettings);
   const setExportSettings = useStore((s) => s.setExportSettings);
   const [availablePrinters, setAvailablePrinters] = useState([]);
+  const [availableCameras, setAvailableCameras] = useState([]);
+  const [isLoadingCameras, setIsLoadingCameras] = useState(false);
   const [printerOptionsList, setPrinterOptionsList] = useState([]);
   const [isLoadingPrinterOptions, setIsLoadingPrinterOptions] = useState(false);
+
+  const loadAvailableCameras = async (requestPermission = false) => {
+    if (!navigator.mediaDevices?.enumerateDevices) return;
+    setIsLoadingCameras(true);
+    try {
+      if (requestPermission && navigator.mediaDevices.getUserMedia) {
+        const tempStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        tempStream.getTracks().forEach((t) => t.stop());
+      }
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoDevices = devices.filter((d) => d.kind === 'videoinput');
+      setAvailableCameras(videoDevices);
+    } catch {
+      // Ignore permission denial or missing camera hardware
+    } finally {
+      setIsLoadingCameras(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAvailableCameras(false);
+  }, []);
 
   useEffect(() => {
     if (isElectron() && window.electronAPI?.print?.getPrinters) {
@@ -942,13 +968,13 @@ export default function ProfileScreen({ navigate }) {
                               const defaultChoice = opt.choices.find((c) => c.value === opt.defaultValue);
                               const defaultLabel = defaultChoice ? defaultChoice.label : opt.defaultValue;
                               return (
-                                <div className="profile-field" key={opt.key} style={{ marginBottom: 0 }}>
+                                <div className="profile-field" key={opt.key} style={{ marginBottom: 0, minWidth: 0 }}>
                                   <Label htmlFor={`printer-opt-${opt.key}`}>{opt.label}</Label>
                                   <Select
                                     id={`printer-opt-${opt.key}`}
                                     value={currentValue}
                                     onChange={(e) => handlePrinterOptionChange(opt.key, e.target.value)}
-                                    style={{ width: '100%' }}
+                                    style={{ width: '100%', minWidth: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}
                                   >
                                     <option value="">
                                       {defaultLabel ? `Default (${defaultLabel})` : 'Printer Default'}
@@ -972,6 +998,69 @@ export default function ProfileScreen({ navigate }) {
                     )}
                   </>
                 )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>
+                  <Camera size={20} style={{ color: 'var(--accent)' }} /> Default Camera
+                </CardTitle>
+                <CardDescription>
+                  Choose the default camera used automatically when starting a photobooth session.
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="profile-settings-form">
+                <div className="profile-field" style={{ marginBottom: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                    <Label htmlFor="default-camera-select" style={{ margin: 0 }}>Select Camera</Label>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => loadAvailableCameras(true)}
+                      disabled={isLoadingCameras}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <RefreshCw size={14} />
+                      {isLoadingCameras ? 'Refreshing...' : 'Refresh Cameras'}
+                    </Button>
+                  </div>
+                  <Select
+                    id="default-camera-select"
+                    value={cameraSettings?.deviceId || ''}
+                    onChange={(e) => {
+                      const deviceId = e.target.value;
+                      const matched = availableCameras.find((cam) => cam.deviceId === deviceId);
+                      setCameraSettings({
+                        deviceId,
+                        deviceLabel: matched?.label || ''
+                      });
+                    }}
+                    style={{ width: '100%' }}
+                  >
+                    <option value="">System Default (First Available)</option>
+                    {cameraSettings?.deviceId &&
+                      !availableCameras.some((cam) => cam.deviceId === cameraSettings.deviceId) && (
+                        <option value={cameraSettings.deviceId}>
+                          {cameraSettings.deviceLabel || 'Saved Camera'} (Unavailable)
+                        </option>
+                      )}
+                    {availableCameras.map((cam, index) => (
+                      <option key={cam.deviceId || index} value={cam.deviceId}>
+                        {cam.label || `Camera ${index + 1}`}
+                      </option>
+                    ))}
+                  </Select>
+                  {availableCameras.length > 0 && availableCameras.every((cam) => !cam.label) && (
+                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '6px' }}>
+                      Click &quot;Refresh Cameras&quot; to grant camera permission and show device names.
+                    </div>
+                  )}
+                </div>
               </div>
             </CardContent>
           </Card>

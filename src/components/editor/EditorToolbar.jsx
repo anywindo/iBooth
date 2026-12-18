@@ -87,15 +87,10 @@ export function EditorMenu({
 }
 
 export function EditorActions({
-  navigate,
-  returnTo,
-  templateId,
-  saveStatus,
   pastCount,
   futureCount,
   onUndo,
-  onRedo,
-  onSave
+  onRedo
 }) {
   return (
     <>
@@ -115,19 +110,18 @@ export function EditorActions({
       >
         <Redo2 size={16} />
       </Button>
-      <Button
-        variant="primary"
-        onClick={onSave}
-        disabled={saveStatus === 'saving'}
-      >
-        {saveStatus === 'saving' ? 'Saving...' : 'Save'}
-      </Button>
-      <Button
-        variant="warning"
-        onClick={() => navigate(`/booth/${templateId}`, { state: { returnTo } })}
-      >
-        Start
-      </Button>
     </>
+  );
+}
+
+export function EditorSaveAction({ saveStatus, onSave }) {
+  return (
+    <Button
+      variant="primary"
+      onClick={onSave}
+      disabled={saveStatus === 'saving'}
+    >
+      {saveStatus === 'saving' ? 'Saving...' : 'Save'}
+    </Button>
   );
 }
