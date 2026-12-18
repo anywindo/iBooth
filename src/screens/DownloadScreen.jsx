@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { AppShell } from '../components/AppShell.jsx';
 import { Button } from '../components/Button.jsx';
 import { Download, Monitor, Laptop } from 'lucide-react';
 import { InteractiveDots } from '../components/InteractiveDots.jsx';
 import { motion } from 'framer-motion';
 export default function DownloadScreen() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [osInfo, setOsInfo] = useState({ os: 'unknown', arch: 'unknown' });
 
@@ -73,14 +75,14 @@ export default function DownloadScreen() {
   );
 
   return (
-    <AppShell title="Download" menu={menu}>
+    <AppShell title={t('download.title')} menu={menu}>
       <div style={{ position: 'relative', minHeight: '100%', backgroundColor: 'var(--bg)', overflow: 'hidden' }}>
         <InteractiveDots />
         <div style={{ position: 'relative', zIndex: 1, padding: '5rem 2rem', maxWidth: '800px', margin: '0 auto', textAlign: 'center' }}>
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: "easeOut" }}>
-            <h1 style={{ fontSize: '3rem', marginBottom: '1rem', color: 'var(--text-h)', fontWeight: 800, letterSpacing: '-0.02em' }}>Download iBooth</h1>
+            <h1 style={{ fontSize: '3rem', marginBottom: '1rem', color: 'var(--text-h)', fontWeight: 800, letterSpacing: '-0.02em' }}>{t('download.heading')}</h1>
             <p style={{ fontSize: '1.25rem', color: 'var(--text)', marginBottom: '3.5rem', maxWidth: '500px', margin: '0 auto 3.5rem' }}>
-              Elevate your photobooth business. Download the robust, offline-ready software built for professional events.
+              {t('download.subtitle')}
             </p>
           </motion.div>
 
@@ -104,27 +106,27 @@ export default function DownloadScreen() {
               {/* Subtle top glow */}
               <div style={{ position: 'absolute', top: 0, left: '20%', right: '20%', height: '1px', background: 'linear-gradient(90deg, transparent, var(--accent), transparent)', opacity: 0.5 }} />
 
-              <h2 style={{ fontSize: '1.6rem', marginBottom: '0.75rem', color: 'var(--text-h)', fontWeight: 600 }}>Recommended for you</h2>
+              <h2 style={{ fontSize: '1.6rem', marginBottom: '0.75rem', color: 'var(--text-h)', fontWeight: 600 }}>{t('download.recommended')}</h2>
               <p style={{ marginBottom: '2rem', color: 'var(--text)', fontSize: '1.05rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                 {osInfo.os === 'mac' ? <Laptop size={18} /> : <Monitor size={18} />} 
-                Detected: {osInfo.os === 'mac' ? 'macOS' : osInfo.os === 'windows' ? 'Windows' : osInfo.os} ({osInfo.arch})
+                {t('download.detected', { os: osInfo.os === 'mac' ? 'macOS' : osInfo.os === 'windows' ? 'Windows' : osInfo.os, arch: osInfo.arch })}
               </p>
 
               {recommendedLink ? (
                 <Button variant="primary" onClick={() => window.location.href = recommendedLink} style={{ padding: '1.2rem 2.5rem', fontSize: '1.15rem', borderRadius: '12px' }}>
                   <Download size={22} style={{ marginRight: '10px' }} />
-                  Download for {osInfo.os === 'mac' ? 'macOS' : 'Windows'}
+                  {t('download.downloadFor', { os: osInfo.os === 'mac' ? 'macOS' : 'Windows' })}
                 </Button>
               ) : (
                 <p style={{ color: 'var(--text-h)', fontWeight: '500', background: 'rgba(255,255,255,0.05)', padding: '1rem', borderRadius: '8px', display: 'inline-block' }}>
-                  No build available yet for your operating system.
+                  {t('download.noBuild')}
                 </p>
               )}
             </motion.div>
           )}
 
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3, ease: "easeOut" }}>
-            <h3 style={{ fontSize: '1.3rem', marginBottom: '1.5rem', textAlign: 'left', color: 'var(--text-h)', fontWeight: 600 }}>All Downloads</h3>
+            <h3 style={{ fontSize: '1.3rem', marginBottom: '1.5rem', textAlign: 'left', color: 'var(--text-h)', fontWeight: 600 }}>{t('download.allDownloads')}</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
               
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.25rem', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--border)', transition: 'background 0.2s', textAlign: 'left' }}>

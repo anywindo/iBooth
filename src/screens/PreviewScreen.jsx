@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useStore, loadFinalSession, clearFinalSession } from '../core/useStore.js';
 import { formatMm, getTemplatePreset } from '../core/constants.js';
 import { AppShell } from '../components/AppShell.jsx';
@@ -168,6 +169,7 @@ function GifCanvasPlayer({ stillCaptures, gifUrl, width, height, zoom, delayMs =
 }
 
 export default function PreviewScreen({ navigate }) {
+  const { t } = useTranslation();
   const location = useLocation();
   const returnTo = location.state?.returnTo || '/';
   const paneRef = useRef(null);
@@ -836,7 +838,7 @@ export default function PreviewScreen({ navigate }) {
 
   return (
     <AppShell
-      title="Preview"
+      title={t('preview.title')}
       hideAuthButton={true}
       onBack={() => navigate(`/booth/${template.id}`, { state: { returnTo } })}
       onNavigateAttempt={(action) => {
@@ -852,7 +854,7 @@ export default function PreviewScreen({ navigate }) {
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2 }}
         >
-          <div className="preview-mode-tabs" role="tablist" aria-label="Output format preview">
+          <div className="preview-mode-tabs" role="tablist" aria-label={t('preview.outputFormatAria')}>
             <button
               type="button"
               role="tab"
@@ -861,7 +863,7 @@ export default function PreviewScreen({ navigate }) {
               onClick={() => setActiveTab('photo')}
             >
               <ImageIcon size={16} />
-              <span>Photo</span>
+              <span>{t('preview.tabPhoto')}</span>
             </button>
             {(liveStatus !== 'idle' || liveVideoUrl) && (
               <button
@@ -872,7 +874,7 @@ export default function PreviewScreen({ navigate }) {
                 onClick={() => setActiveTab('live')}
               >
                 {liveStatus === 'encoding' ? <Loader2 size={16} className="spin" /> : <Film size={16} />}
-                <span>Live Strip</span>
+                <span>{t('preview.tabLiveStrip')}</span>
               </button>
             )}
             {(reelStatus !== 'idle' || liveReelUrl) && (
@@ -884,7 +886,7 @@ export default function PreviewScreen({ navigate }) {
                 onClick={() => setActiveTab('reel')}
               >
                 {reelStatus === 'encoding' ? <Loader2 size={16} className="spin" /> : <Clapperboard size={16} />}
-                <span>Live Photo</span>
+                <span>{t('preview.tabLivePhoto')}</span>
               </button>
             )}
             {(gifStatus !== 'idle' || loopGifUrl) && (
@@ -896,7 +898,7 @@ export default function PreviewScreen({ navigate }) {
                 onClick={() => setActiveTab('gif')}
               >
                 {gifStatus === 'encoding' ? <Loader2 size={16} className="spin" /> : <Images size={16} />}
-                <span>Loop GIF</span>
+                <span>{t('preview.tabLoopGif')}</span>
               </button>
             )}
           </div>
@@ -994,7 +996,7 @@ export default function PreviewScreen({ navigate }) {
                 <div className="preview-media-wrap">
                   <div className="preview-media-loading">
                     <Loader2 size={28} className="spin" />
-                    <span>{liveStatus === 'error' ? 'Live Video unavailable for this session.' : 'Rendering Live Photostrip...'}</span>
+                    <span>{liveStatus === 'error' ? t('preview.liveUnavailable') : t('preview.renderingLiveStrip')}</span>
                   </div>
                 </div>
               )
@@ -1066,7 +1068,7 @@ export default function PreviewScreen({ navigate }) {
                 <div className="preview-media-wrap">
                   <div className="preview-media-loading">
                     <Loader2 size={28} className="spin" />
-                    <span>{reelStatus === 'error' ? 'Live Photo unavailable for this session.' : 'Compiling Live Photo...'}</span>
+                    <span>{reelStatus === 'error' ? t('preview.livePhotoUnavailable') : t('preview.compilingLivePhoto')}</span>
                   </div>
                 </div>
               )
@@ -1093,7 +1095,7 @@ export default function PreviewScreen({ navigate }) {
                 <div className="preview-media-wrap">
                   <div className="preview-media-loading">
                     <Loader2 size={28} className="spin" />
-                    <span>{gifStatus === 'error' ? 'Loop GIF unavailable for this session.' : 'Creating Photo Loop GIF...'}</span>
+                    <span>{gifStatus === 'error' ? t('preview.gifUnavailable') : t('preview.creatingGif')}</span>
                   </div>
                 </div>
               )
@@ -1111,7 +1113,7 @@ export default function PreviewScreen({ navigate }) {
                 {(activeTab === 'reel' ? reelVideoPaused : liveVideoPaused) ? <Play size={18} /> : <Pause size={18} />}
               </button>
             )}
-            <button type="button" className="touch-zoom-btn" title="Zoom out" aria-label="Zoom out" onClick={() => setPreviewZoom(Math.max(minZoom, previewZoom / 1.15))}>
+            <button type="button" className="touch-zoom-btn" title={t('preview.zoomOut')} aria-label={t('preview.zoomOut')} onClick={() => setPreviewZoom(Math.max(minZoom, previewZoom / 1.15))}>
               <ZoomOut size={18} />
             </button>
             <button type="button" className="touch-zoom-btn touch-zoom-label" title="Fit to screen" onClick={() => setPreviewZoom(fitZoom)}>
@@ -1121,7 +1123,7 @@ export default function PreviewScreen({ navigate }) {
             <button type="button" className="touch-zoom-btn touch-zoom-label" title="100%" onClick={() => setPreviewZoom(1)}>
               <span>{Math.round(previewZoom * 100)}%</span>
             </button>
-            <button type="button" className="touch-zoom-btn" title="Zoom in" aria-label="Zoom in" onClick={() => setPreviewZoom(Math.min(1.6, previewZoom * 1.15))}>
+            <button type="button" className="touch-zoom-btn" title={t('preview.zoomIn')} aria-label={t('preview.zoomIn')} onClick={() => setPreviewZoom(Math.min(1.6, previewZoom * 1.15))}>
               <ZoomIn size={18} />
             </button>
           </div>
@@ -1129,7 +1131,7 @@ export default function PreviewScreen({ navigate }) {
 
         <aside className="export-pane preview-touch-sidebar">
           <div className="preview-touch-header">
-            <h1 className="preview-touch-title">Your Photo is Ready</h1>
+            <h1 className="preview-touch-title">{t('preview.readyTitle')}</h1>
             <p className="preview-touch-subtitle">
               {exportWidth} × {exportHeight} px · {formatMm(output.mmWidth + (includeBleed ? previewBleed * 2 : 0))} × {formatMm(output.mmHeight + (includeBleed ? previewBleed * 2 : 0))} mm · {ppi} DPI
             </p>
@@ -1138,12 +1140,12 @@ export default function PreviewScreen({ navigate }) {
           {/* Primary Touch Actions */}
           <div className="preview-touch-primary-actions">
             <div className="touch-copies-control">
-              <span className="touch-copies-label">Print Copies</span>
+              <span className="touch-copies-label">{t('preview.printCopies')}</span>
               <div className="touch-copies-stepper">
                 <button
                   type="button"
                   className="touch-copies-btn"
-                  aria-label="Decrease copies"
+                  aria-label={t('preview.decreaseCopies')}
                   disabled={printCopies <= 1}
                   onClick={() => setPrintCopies((c) => Math.max(1, c - 1))}
                 >
@@ -1153,7 +1155,7 @@ export default function PreviewScreen({ navigate }) {
                 <button
                   type="button"
                   className="touch-copies-btn"
-                  aria-label="Increase copies"
+                  aria-label={t('preview.increaseCopies')}
                   disabled={printCopies >= 99}
                   onClick={() => setPrintCopies((c) => Math.min(99, c + 1))}
                 >
@@ -1163,12 +1165,12 @@ export default function PreviewScreen({ navigate }) {
             </div>
             <button type="button" className="primary touch-action-btn touch-action-hero" onClick={printFinal}>
               <Printer size={22} />
-              <span>{printCopies > 1 ? `Print ${printCopies} Copies` : 'Print Photo'}</span>
+              <span>{printCopies > 1 ? t('preview.printCopiesCount', { count: printCopies }) : t('preview.printPhoto')}</span>
             </button>
             {isElectron() && (
               <button type="button" className="touch-action-btn touch-action-qr" onClick={handleGetQrCode}>
                 <QrCode size={20} />
-                <span>Get QR Code</span>
+                <span>{t('preview.getQrCode')}</span>
               </button>
             )}
             <div className="preview-download-row">
@@ -1185,12 +1187,12 @@ export default function PreviewScreen({ navigate }) {
                 <Download size={20} />
                 <span>
                   {activeTab === 'live'
-                    ? 'Download Strip MP4'
+                    ? t('preview.downloadStripMp4')
                     : activeTab === 'reel'
-                      ? 'Download Live Photo'
+                      ? t('preview.downloadLivePhoto')
                       : activeTab === 'gif'
-                        ? 'Download GIF'
-                        : `Download ${format.toUpperCase()}`}
+                        ? t('preview.downloadGif')
+                        : t('preview.downloadFormat', { format: format.toUpperCase() })}
                 </span>
               </button>
               {(sessionMedia.liveVideoBlob || sessionMedia.liveReelBlob || sessionMedia.loopGifBlob) && (
@@ -1198,9 +1200,9 @@ export default function PreviewScreen({ navigate }) {
                   type="button"
                   className="touch-action-btn touch-action-subtle preview-download-all-btn"
                   onClick={handleDownloadAll}
-                  title="Download Photo, Live Strip, Live Photo, and Loop GIF"
+                  title={t('preview.downloadAllTitle')}
                 >
-                  All
+                  {t('preview.all')}
                 </button>
               )}
             </div>
@@ -1209,9 +1211,9 @@ export default function PreviewScreen({ navigate }) {
           {sessionMedia.stillCaptures?.some(Boolean) && (
             <div className="preview-singles-card">
               <div className="preview-singles-head">
-                <span>Individual Photos ({sessionMedia.stillCaptures.filter(Boolean).length})</span>
+                <span>{t('preview.individualPhotos', { count: sessionMedia.stillCaptures.filter(Boolean).length })}</span>
                 <button type="button" className="preview-singles-save-all" onClick={downloadAllSingles}>
-                  Save All
+                  {t('preview.saveAll')}
                 </button>
               </div>
               <div className="preview-singles-grid">
@@ -1246,7 +1248,7 @@ export default function PreviewScreen({ navigate }) {
             >
               <span className="touch-settings-trigger-left">
                 <SlidersHorizontal size={18} />
-                <span>Export Settings</span>
+                <span>{t('preview.exportSettings')}</span>
               </span>
               <ChevronDown
                 size={18}
@@ -1269,12 +1271,12 @@ export default function PreviewScreen({ navigate }) {
                 >
                   <div className="touch-settings-fields">
                     <label className="touch-field">
-                      <span>File Name</span>
+                      <span>{t('preview.fileName')}</span>
                       <input className="touch-input" value={filename} onChange={e => setFilename(e.target.value)} />
                     </label>
 
                     <div className="touch-field">
-                      <span>Format</span>
+                      <span>{t('preview.format')}</span>
                       <div className="touch-segmented">
                         {['png', 'jpeg'].map((opt) => (
                           <button
@@ -1290,7 +1292,7 @@ export default function PreviewScreen({ navigate }) {
                     </div>
 
                     <div className="touch-field">
-                      <span>Quality (PPI)</span>
+                      <span>{t('preview.qualityPpi')}</span>
                       <div className="touch-segmented">
                         {[150, 300, 600].map((opt) => (
                           <button
@@ -1306,7 +1308,7 @@ export default function PreviewScreen({ navigate }) {
                     </div>
 
                     <div className="touch-field">
-                      <span>Color Mode</span>
+                      <span>{t('preview.colorMode')}</span>
                       <div className="touch-segmented">
                         {[
                           { id: 'rgb', label: 'RGB (Digital)' },
@@ -1330,7 +1332,7 @@ export default function PreviewScreen({ navigate }) {
                       onClick={() => setIncludeBleed(!includeBleed)}
                       aria-pressed={includeBleed}
                     >
-                      <span>Include Print Bleed</span>
+                      <span>{t('preview.includePrintBleed')}</span>
                       <span className={`touch-switch ${includeBleed ? 'on' : ''}`}>
                         <span className="touch-switch-knob" />
                       </span>
@@ -1340,7 +1342,7 @@ export default function PreviewScreen({ navigate }) {
                       <>
                         <div className="form-grid">
                           <label className="touch-field">
-                            <span>Bleed (mm)</span>
+                            <span>{t('preview.bleedMm')}</span>
                             <input
                               className="touch-input"
                               type="number"
@@ -1351,7 +1353,7 @@ export default function PreviewScreen({ navigate }) {
                             />
                           </label>
                           <label className="touch-field">
-                            <span>Bleed Color</span>
+                            <span>{t('preview.bleedColor')}</span>
                             <input
                               className="touch-input"
                               type="color"
@@ -1362,7 +1364,7 @@ export default function PreviewScreen({ navigate }) {
                           </label>
                         </div>
                         <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.45, color: 'var(--muted)' }}>
-                          Compensates for borderless printer overscan/cropping (~3–5 mm per edge) so your original photo isn&apos;t cut off when printing.
+                          {t('preview.bleedHint')}
                         </p>
                       </>
                     )}
@@ -1382,7 +1384,7 @@ export default function PreviewScreen({ navigate }) {
               onClick={() => navigate(`/booth/${template.id}`, { state: { returnTo } })}
             >
               <ArrowLeft size={18} />
-              <span>Back to Booth</span>
+              <span>{t('preview.backToBooth')}</span>
             </button>
             <div className="preview-touch-footer-row">
               <button
@@ -1391,7 +1393,7 @@ export default function PreviewScreen({ navigate }) {
                 onClick={() => setShowNewSessionDialog(true)}
               >
                 <RotateCcw size={18} />
-                <span>New Session</span>
+                <span>{t('preview.newSession')}</span>
               </button>
               <button
                 type="button"
@@ -1399,7 +1401,7 @@ export default function PreviewScreen({ navigate }) {
                 onClick={() => setShowExitDialog(true)}
               >
                 <LogOut size={18} />
-                <span>Exit</span>
+                <span>{t('common.exit')}</span>
               </button>
             </div>
           </div>
@@ -1409,66 +1411,66 @@ export default function PreviewScreen({ navigate }) {
       <Dialog
         isOpen={showNewSessionDialog}
         onClose={() => setShowNewSessionDialog(false)}
-        title="Start New Session?"
+        title={t('preview.newSessionTitle')}
         size="sm"
         footer={
           <>
-            <Button onClick={() => setShowNewSessionDialog(false)}>Cancel</Button>
+            <Button onClick={() => setShowNewSessionDialog(false)}>{t('common.cancel')}</Button>
             <Button variant="warning" onClick={() => {
               setShowNewSessionDialog(false);
               clearSessionMedia();
               clearFinalSession();
               setBooth(null);
               navigate(`/booth/${template.id}`, { state: { returnTo } });
-            }}>New Session</Button>
+            }}>{t('preview.newSession')}</Button>
           </>
         }
       >
-        Are you sure you want to start a new session? Your current photos will be discarded.
+        {t('preview.newSessionMessage')}
       </Dialog>
 
       <Dialog
         isOpen={showExitDialog}
         onClose={() => setShowExitDialog(false)}
-        title="Discard Photos & Exit?"
+        title={t('preview.discardTitle')}
         size="sm"
         footer={
           <>
-            <Button onClick={() => setShowExitDialog(false)}>Cancel</Button>
+            <Button onClick={() => setShowExitDialog(false)}>{t('common.cancel')}</Button>
             <Button variant="danger" onClick={() => {
               setShowExitDialog(false);
               clearSessionMedia();
               clearFinalSession();
               setBooth(null);
               navigate(returnTo);
-            }}>Exit</Button>
+            }}>{t('common.exit')}</Button>
           </>
         }
       >
-        Are you sure you want to exit? Your current photos will be discarded.
+        {t('preview.discardMessage')}
       </Dialog>
 
       {isElectron() && (
         <Dialog
           isOpen={showQrDialog}
           onClose={() => setShowQrDialog(false)}
-          title="Scan QR to Download"
+          title={t('preview.scanQrTitle')}
           size="sm"
           footer={
-            <Button onClick={() => setShowQrDialog(false)}>Close</Button>
+            <Button onClick={() => setShowQrDialog(false)}>{t('preview.close')}</Button>
           }
         >
           <div className="qr-share-modal-body">
             {qrStatus === 'uploading' && (
               <div className="qr-share-loading">
                 <Loader2 size={32} className="spin" />
-                <p>{qrStatusText || 'Uploading...'}</p>
+                <p>{qrStatusText || t('preview.uploading')}</p>
               </div>
             )}
             {qrStatus === 'error' && (
               <div className="qr-share-error">
-                <p>{qrStatusText || 'Could not upload session.'}</p>
-                <Button variant="primary" onClick={handleGetQrCode}>Retry</Button>
+                <p>{qrStatusText || t('preview.uploadFailed')}</p>
+                <Button variant="primary" onClick={handleGetQrCode}>{t('preview.retry')}</Button>
               </div>
             )}
             {qrStatus === 'ready' && qrDataUrl && (
@@ -1477,7 +1479,7 @@ export default function PreviewScreen({ navigate }) {
                   <img src={qrDataUrl} alt="Session Download QR Code" className="qr-code-img" />
                 </div>
                 <p className="qr-share-hint">
-                  Scan with your phone camera to save your Photo Strip, Live Video, and Loop GIF.
+                  {t('preview.qrHint')}
                 </p>
                 {sessionMedia.shareInfo?.shareUrl && (
                   <div className="qr-link-row">
@@ -1500,7 +1502,7 @@ export default function PreviewScreen({ navigate }) {
                     </button>
                   </div>
                 )}
-                <p className="qr-expiry-note">Files are automatically deleted after 24 hours.</p>
+                <p className="qr-expiry-note">{t('preview.qrExpiryNote')}</p>
               </>
             )}
           </div>

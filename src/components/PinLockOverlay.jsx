@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Lock, Delete, ArrowLeft, Check } from 'lucide-react';
 import { isValidPinFormat } from '../core/settingsPin.js';
@@ -13,6 +14,7 @@ export function PinLockOverlay({
   onSetup,
   onCancel,
 }) {
+  const { t } = useTranslation();
   const [pin, setPin] = useState('');
   const [setupStep, setSetupStep] = useState(1); // 1 = enter new PIN, 2 = confirm PIN
   const [firstPin, setFirstPin] = useState('');
@@ -52,7 +54,7 @@ export function PinLockOverlay({
     if (mode === 'setup') {
       if (setupStep === 1) {
         if (!isValidPinFormat(pin)) {
-          triggerError(`PIN must be ${MIN_PIN_LENGTH} to ${MAX_PIN_LENGTH} digits.`);
+          triggerError(t('pinLock.errorLength', { min: MIN_PIN_LENGTH, max: MAX_PIN_LENGTH }));
           return;
         }
         setFirstPin(pin);
@@ -63,7 +65,7 @@ export function PinLockOverlay({
       }
 
       if (pin !== firstPin) {
-        triggerError('PINs do not match. Try again.');
+        triggerError(t('pinLock.errorMismatch'));
         setPin('');
         return;
       }
@@ -72,7 +74,7 @@ export function PinLockOverlay({
       try {
         await onSetup(pin);
       } catch (err) {
-        triggerError(err?.message || 'Failed to save PIN.');
+        triggerError(err?.message || t('pinLock.errorSave'));
       } finally {
         setIsBusy(false);
       }
@@ -81,7 +83,7 @@ export function PinLockOverlay({
 
     // Unlock mode
     if (pin.length < MIN_PIN_LENGTH) {
-      triggerError(`Enter at least ${MIN_PIN_LENGTH} digits.`);
+      triggerError(t('pinLock.errorMin', { min: MIN_PIN_LENGTH }));
       return;
     }
 
@@ -89,7 +91,7 @@ export function PinLockOverlay({
     try {
       const ok = await onVerify(pin);
       if (!ok) {
-        triggerError('Incorrect PIN. Please try again.');
+        triggerError(t('pinLock.errorIncorrect'));
         setPin('');
       }
     } finally {
@@ -128,16 +130,16 @@ export function PinLockOverlay({
   const title =
     mode === 'setup'
       ? setupStep === 1
-        ? 'Create Settings PIN'
-        : 'Confirm Settings PIN'
-      : 'Enter Settings PIN';
+        ? t('pinLock.createTitle')
+        : t('pinLock.confirmTitle')
+      : t('pinLock.enterTitle');
 
   const subtitle =
     mode === 'setup'
       ? setupStep === 1
-        ? 'Choose a 4 to 8 digit PIN to protect Settings.'
-        : 'Re-enter your new PIN to confirm.'
-      : 'Settings are locked. Enter your PIN to continue.';
+        ? t('pinLock.createSubtitle')
+        : t('pinLock.confirmSubtitle')
+      : t('pinLock.enterSubtitle');
 
   const baseDotCount =
     mode === 'unlock' && pinLength
@@ -171,7 +173,7 @@ export function PinLockOverlay({
         }}
       >
         <ArrowLeft size={18} />
-        <span>{mode === 'setup' && setupStep === 2 ? 'Back' : 'Cancel'}</span>
+        <span>{mode === 'setup' && setupStep === 2 ? t('pinLock.back') : t('common.cancel')}</span>
       </button>
 
       <div className="pin-fullscreen-content">
@@ -187,7 +189,7 @@ export function PinLockOverlay({
           className={`pin-dots-row ${error ? 'has-error' : ''}`}
           animate={shakeKey > 0 ? { x: [0, -10, 10, -8, 8, -4, 4, 0] } : {}}
           transition={{ duration: 0.35 }}
-          aria-label={`${pin.length} digits entered`}
+          aria-label={t('pinLock.digitsEntered', { count: pin.length })}
         >
           {Array.from({ length: dotCount }).map((_, idx) => (
             <span
@@ -213,7 +215,7 @@ export function PinLockOverlay({
           </AnimatePresence>
         </div>
 
-        <div className="pin-keypad" role="group" aria-label="PIN Keypad">
+        <div className="pin-keypad" role="group" aria-label={t('pinLock.keypadAria')}>
           {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
             <button
               key={digit}
@@ -232,7 +234,7 @@ export function PinLockOverlay({
             disabled={isBusy || pin.length === 0}
             onClick={handleClear}
           >
-            Clear
+            {t('pinLock.clear')}
           </button>
 
           <button
@@ -247,7 +249,7 @@ export function PinLockOverlay({
           <button
             type="button"
             className="pin-key pin-key-action"
-            aria-label="Backspace"
+            aria-label={t('pinLock.backspace')}
             disabled={isBusy || pin.length === 0}
             onClick={handleBackspace}
           >
@@ -264,12 +266,12 @@ export function PinLockOverlay({
           <Check size={20} />
           <span>
             {isBusy
-              ? 'Please wait...'
+              ? t('pinLock.pleaseWait')
               : mode === 'setup'
                 ? setupStep === 1
-                  ? 'Continue'
-                  : 'Save PIN & Unlock'
-                : 'Unlock Settings'}
+                  ? t('pinLock.continue')
+                  : t('pinLock.saveAndUnlock')
+                : t('pinLock.unlockSettings')}
           </span>
         </button>
       </div>

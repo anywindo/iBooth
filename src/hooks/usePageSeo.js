@@ -32,7 +32,7 @@ export function usePageSeo(config) {
     if (!config) return;
 
     const {
-      lang = 'en',
+      lang = 'id',
       title,
       description,
       keywords,

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'react-router-dom';
 import { useStore, storeFinalSession, clearFinalSession } from '../core/useStore.js';
 import { AppShell } from '../components/AppShell.jsx';
@@ -157,6 +158,7 @@ function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, onSe
 }
 
 export default function BoothScreen({ navigate }) {
+  const { t } = useTranslation();
   const location = useLocation();
   const { templateId: routeTemplateId } = useParams();
   const returnTo = location.state?.returnTo || '/';
@@ -405,7 +407,7 @@ export default function BoothScreen({ navigate }) {
     
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setCountdown('No HTTPS');
+        setCountdown(t('booth.noHttps'));
         return;
       }
       const constraints = { video: { width: 1280, height: 720 }, audio: false };
@@ -416,7 +418,7 @@ export default function BoothScreen({ navigate }) {
       setCameraStream(stream);
       if (videoRef.current) videoRef.current.srcObject = stream;
     } catch {
-      setCountdown('Camera blocked');
+      setCountdown(t('booth.cameraBlocked'));
       setTimeout(() => setCountdown(null), 1400);
     }
   }
@@ -661,11 +663,11 @@ export default function BoothScreen({ navigate }) {
       type="button"
       className="menu-dropdown-button"
       onClick={handleGoHome}
-      title="Return to Home"
+      title={t('booth.returnHome')}
       style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
     >
       <Home size={16} />
-      <span>Home</span>
+      <span>{t('booth.home')}</span>
     </button>
   );
 
@@ -681,7 +683,7 @@ export default function BoothScreen({ navigate }) {
         <section className={`booth-main ${isPreviewMaximized ? 'is-maximized' : ''}`}>
           <div className="camera-pane">
             <aside className="effects-sidebar">
-              <div className="effects-sidebar-title">Effects</div>
+              <div className="effects-sidebar-title">{t('booth.effects')}</div>
               <motion.div 
                 className="effects-list"
                 initial="hidden"
@@ -777,20 +779,20 @@ export default function BoothScreen({ navigate }) {
                 onClick={isAutoCapturing ? stopAutoCapture : handleCaptureClick}
                 disabled={!isAutoCapturing && (!!countdown || (autoMode ? isComplete : !!session.captures[session.currentIndex]))}
                 title={isAutoCapturing
-                  ? 'Stop auto capture'
+                  ? t('booth.stopAuto')
                   : autoMode
-                    ? 'Take all remaining photos automatically'
-                    : 'Take one photo for the selected slot'}
+                    ? t('booth.takeAll')
+                    : t('booth.takeOne')}
               >
-                {isAutoCapturing ? <><Square size={20} /> Stop</> : <><Camera size={22} /> Capture</>}
+                {isAutoCapturing ? <><Square size={20} /> {t('booth.stop')}</> : <><Camera size={22} /> {t('booth.capture')}</>}
               </button>
               <div className="camera-overlay-left">
                 <button
                   type="button"
                   className="camera-maximize-btn"
                   onClick={() => setIsPreviewMaximized((prev) => !prev)}
-                  title={isPreviewMaximized ? 'Show strip preview' : 'Maximize video preview'}
-                  aria-label={isPreviewMaximized ? 'Show strip preview' : 'Maximize video preview'}
+                  title={isPreviewMaximized ? t('booth.showStrip') : t('booth.maximize')}
+                  aria-label={isPreviewMaximized ? t('booth.showStrip') : t('booth.maximize')}
                 >
                   {isPreviewMaximized ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
                 </button>
@@ -799,9 +801,9 @@ export default function BoothScreen({ navigate }) {
                   type="button"
                   className={`camera-overlay-btn ${isMirrored ? 'active' : ''}`}
                   aria-pressed={isMirrored}
-                  aria-label={isMirrored ? 'Mirror is on' : 'Mirror is off'}
+                  aria-label={isMirrored ? t('booth.mirrorOn') : t('booth.mirrorOff')}
                   onClick={() => setIsMirrored(!isMirrored)}
-                  title={isMirrored ? 'Mirror is on. Tap to turn off.' : 'Mirror is off. Tap to turn on.'}
+                  title={isMirrored ? t('booth.mirrorOnTitle') : t('booth.mirrorOffTitle')}
                 >
                   <FlipHorizontal size={18} />
                 </button>
@@ -810,11 +812,11 @@ export default function BoothScreen({ navigate }) {
                   type="button"
                   className={`camera-overlay-pill ${timerDuration > 0 ? 'active' : ''}`}
                   onClick={cycleTimerDuration}
-                  title="Tap to change countdown timer"
-                  aria-label={`Countdown timer: ${timerDuration === 0 ? 'No delay' : `${timerDuration} seconds`}`}
+                  title={t('booth.timerTitle')}
+                  aria-label={t('booth.countdownAria', { value: timerDuration === 0 ? t('booth.noDelay') : t('booth.seconds', { count: timerDuration }) })}
                 >
                   <Timer size={17} />
-                  <span>{timerDuration === 0 ? 'No delay' : `${timerDuration}s`}</span>
+                  <span>{timerDuration === 0 ? t('booth.noDelay') : `${timerDuration}s`}</span>
                 </button>
 
                 <button
@@ -823,17 +825,17 @@ export default function BoothScreen({ navigate }) {
                   aria-pressed={autoMode}
                   disabled={isAutoCapturing || !!countdown || isComplete}
                   onClick={() => setAutoMode((prev) => !prev)}
-                  title="When on, Capture takes all remaining photos automatically"
+                  title={t('booth.autoTitle')}
                 >
                   <Repeat size={17} />
-                  <span>Auto</span>
+                  <span>{t('booth.auto')}</span>
                 </button>
               </div>
               {availableCameras.length > 0 && (
                 <select className="camera-select" value={selectedCameraId} onChange={handleCameraChange}>
                   {availableCameras.map(cam => (
                     <option key={cam.deviceId} value={cam.deviceId}>
-                      {cam.label || `Camera ${availableCameras.indexOf(cam) + 1}`}
+                      {cam.label || t('booth.camera', { number: availableCameras.indexOf(cam) + 1 })}
                     </option>
                   ))}
                 </select>
@@ -849,9 +851,9 @@ export default function BoothScreen({ navigate }) {
           >
             <div className="strip-pane-header">
               <span className="strip-pane-progress">
-                {isComplete ? `All ${totalSlots} photos ready` : `Shot ${Math.min(capturedCount + 1, totalSlots)} of ${totalSlots}`}
+                {isComplete ? t('booth.allReady', { count: totalSlots }) : t('booth.shotOf', { current: Math.min(capturedCount + 1, totalSlots), total: totalSlots })}
               </span>
-              <span className="strip-pane-hint">Tap a slot to select</span>
+              <span className="strip-pane-hint">{t('booth.tapSlot')}</span>
             </div>
 
             <motion.div 
@@ -870,16 +872,16 @@ export default function BoothScreen({ navigate }) {
                 style={{ width: template.width * previewScale, height: template.height * previewScale }}
               />
             </motion.div>
-            <div className="strip-pane-actions" role="group" aria-label="Photos and finish">
+            <div className="strip-pane-actions" role="group" aria-label={t('booth.actionsAria')}>
               <button
                 type="button"
                 className="booth-finish-btn"
                 onClick={finishSession}
                 disabled={!isComplete}
-                title={isComplete ? 'Create the finished photo strip' : 'Take all photos first'}
+                title={isComplete ? t('booth.finishTitle') : t('booth.finishHint')}
               >
                 <Check size={20} />
-                <span>Finish</span>
+                <span>{t('booth.finish')}</span>
               </button>
 
               <div className="strip-pane-secondary-row">
@@ -888,10 +890,10 @@ export default function BoothScreen({ navigate }) {
                   className="booth-secondary-action"
                   onClick={retakeCurrent}
                   disabled={!session.captures[session.currentIndex]}
-                  title="Delete the photo in the selected slot and take it again"
+                  title={t('booth.retakeTitle')}
                 >
                   <RotateCcw size={18} />
-                  <span>Retake</span>
+                  <span>{t('booth.retake')}</span>
                 </button>
 
                 <button
@@ -899,10 +901,10 @@ export default function BoothScreen({ navigate }) {
                   className="booth-secondary-action booth-danger-text"
                   onClick={resetAllCaptures}
                   disabled={!session.captures.some(Boolean)}
-                  title="Delete all photos and start again"
+                  title={t('booth.resetAllTitle')}
                 >
                   <Trash2 size={18} />
-                  <span>Reset All</span>
+                  <span>{t('booth.resetAll')}</span>
                 </button>
               </div>
             </div>
@@ -913,11 +915,11 @@ export default function BoothScreen({ navigate }) {
       <Dialog
         isOpen={Boolean(pendingNavigation)}
         onClose={() => setPendingNavigation(null)}
-        title="Discard Photos & Exit?"
+        title={t('booth.discardTitle')}
         size="sm"
         footer={
           <>
-            <Button onClick={() => setPendingNavigation(null)}>Cancel</Button>
+            <Button onClick={() => setPendingNavigation(null)}>{t('common.cancel')}</Button>
             <Button variant="danger" onClick={() => {
               const action = pendingNavigation;
               setPendingNavigation(null);
@@ -926,11 +928,11 @@ export default function BoothScreen({ navigate }) {
               clearSessionMedia();
               clearFinalSession();
               if (action) action();
-            }}>Exit</Button>
+            }}>{t('common.exit')}</Button>
           </>
         }
       >
-        Are you sure you want to exit? Your current photos will be discarded.
+        {t('booth.discardMessage')}
       </Dialog>
     </AppShell>
   );

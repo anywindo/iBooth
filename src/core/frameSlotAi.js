@@ -1,6 +1,7 @@
 import { uid } from "./useStore.js";
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+const MAX_DETECTED_SLOTS = 24;
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -87,8 +88,8 @@ function collectBoxes(mask, template, cell) {
   const { open, cols, rows } = mask;
   const seen = new Uint8Array(cols * rows);
   const boxes = [];
-  const minArea = template.width * template.height * 0.018;
-  const maxArea = template.width * template.height * 0.52;
+  const minArea = template.width * template.height * 0.01;
+  const maxArea = template.width * template.height * 0.78;
 
   for (let y = 1; y < rows - 1; y += 1) {
     for (let x = 1; x < cols - 1; x += 1) {
@@ -128,10 +129,10 @@ function collectBoxes(mask, template, cell) {
       if (
         area >= minArea &&
         area <= maxArea &&
-        width >= template.width * 0.16 &&
-        height >= template.height * 0.055 &&
-        aspect >= 0.45 &&
-        aspect <= 2.5 &&
+        width >= template.width * 0.1 &&
+        height >= template.height * 0.045 &&
+        aspect >= 0.4 &&
+        aspect <= 2.8 &&
         fillRatio >= 0.42
       ) {
         boxes.push({
@@ -177,23 +178,42 @@ function estimateRadius(box) {
 }
 
 function sortBoxesForSlotPattern(boxes, template) {
-  if (boxes.length < 4) return [...boxes].sort((a, b) => (a.y === b.y ? a.x - b.x : a.y - b.y));
+  if (boxes.length <= 1) return [...boxes];
 
-  const sortedByX = [...boxes].sort((a, b) => a.x + a.width / 2 - (b.x + b.width / 2));
-  const split = Math.ceil(sortedByX.length / 2);
-  const left = sortedByX.slice(0, split);
-  const right = sortedByX.slice(split);
-  const leftCenter = left.reduce((sum, box) => sum + box.x + box.width / 2, 0) / left.length;
-  const rightCenter = right.reduce((sum, box) => sum + box.x + box.width / 2, 0) / right.length;
+  const avgHeight = boxes.reduce((sum, box) => sum + box.height, 0) / boxes.length;
+  const rowTolerance = avgHeight * 0.4;
 
-  if (right.length && rightCenter - leftCenter > template.width * 0.22) {
-    return [
-      ...left.sort((a, b) => a.y - b.y),
-      ...right.sort((a, b) => a.y - b.y)
-    ];
+  // Detect classic 2-column double-strip layout (e.g., 2x3 or 2x4) where columns don't overlap horizontally
+  if (boxes.length >= 4 && boxes.length % 2 === 0) {
+    const sortedByX = [...boxes].sort((a, b) => a.x + a.width / 2 - (b.x + b.width / 2));
+    const mid = sortedByX.length / 2;
+    const left = sortedByX.slice(0, mid);
+    const right = sortedByX.slice(mid);
+    const leftMaxRight = Math.max(...left.map((b) => b.x + b.width));
+    const rightMinLeft = Math.min(...right.map((b) => b.x));
+    const leftSpread = Math.max(...left.map((b) => b.x + b.width / 2)) - Math.min(...left.map((b) => b.x + b.width / 2));
+    const rightSpread = Math.max(...right.map((b) => b.x + b.width / 2)) - Math.min(...right.map((b) => b.x + b.width / 2));
+    const avgWidth = boxes.reduce((sum, box) => sum + box.width, 0) / boxes.length;
+
+    if (
+      rightMinLeft >= leftMaxRight - avgWidth * 0.15 &&
+      leftSpread < avgWidth * 0.5 &&
+      rightSpread < avgWidth * 0.5
+    ) {
+      return [
+        ...left.sort((a, b) => a.y - b.y),
+        ...right.sort((a, b) => a.y - b.y)
+      ];
+    }
   }
 
-  return [...boxes].sort((a, b) => (a.y === b.y ? a.x - b.x : a.y - b.y));
+  // General row-major ordering (works cleanly for 1-col strips and 3+/4+ column grids)
+  return [...boxes].sort((a, b) => {
+    const ay = a.y + a.height / 2;
+    const by = b.y + b.height / 2;
+    if (Math.abs(ay - by) > rowTolerance) return ay - by;
+    return a.x - b.x;
+  });
 }
 
 function boxesToSlots(boxes, template) {
@@ -238,9 +258,9 @@ export async function analyzeFrameSlots(frameImage, template) {
 
   const boxes = mergeCandidates(candidates)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 8);
+    .slice(0, MAX_DETECTED_SLOTS);
 
-  if (boxes.length < 2) {
+  if (boxes.length < 1) {
     return {
       slots: createFallbackSlots(template),
       confidence: 0.35,
@@ -249,7 +269,7 @@ export async function analyzeFrameSlots(frameImage, template) {
     };
   }
 
-  const slots = boxesToSlots(boxes.slice(0, 6), template);
+  const slots = boxesToSlots(boxes, template);
   const averageFill = boxes.reduce((sum, box) => sum + box.fillRatio, 0) / boxes.length;
   const confidence = clamp(0.52 + Math.min(slots.length, 4) * 0.08 + averageFill * 0.18, 0.55, 0.96);
 

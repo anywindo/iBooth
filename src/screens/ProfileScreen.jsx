@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { AppShell } from '../components/AppShell';
@@ -68,13 +69,14 @@ function ProfileTabHeader({ title, subtitle, backgroundImage = 'url(/mainsite_bg
 }
 
 export default function ProfileScreen({ navigate }) {
+  const { t } = useTranslation();
   const location = useLocation();
   const { user, updateProfile, updatePassword } = useAuthStore();
   const [helpMenuOpen, setHelpMenuOpen] = useState(false);
   const [showAboutModal, setShowAboutModal] = useState(false);
   const menu = (
     <div style={{ display: 'flex', gap: '8px' }}>
-      <button className="menu-dropdown-button" onClick={() => navigate('/')} title="Return to Home" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><HomeIcon size={16} /><span>Home</span></button>
+      <button className="menu-dropdown-button" onClick={() => navigate('/')} title={t('booth.returnHome')} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><HomeIcon size={16} /><span>{t('common.home')}</span></button>
       {/* <div className="menu-dropdown" onMouseLeave={() => setHelpMenuOpen(false)}>
         <button className="menu-dropdown-button" onPointerDown={() => setHelpMenuOpen(!helpMenuOpen)}>Help</button>
         {helpMenuOpen && (
@@ -450,8 +452,8 @@ export default function ProfileScreen({ navigate }) {
         >
           {/* Hero Section */}
           <ProfileTabHeader 
-            title="Creator Dashboard" 
-            subtitle={`Analytics and engagement for ${user?.name || 'your account'}`} 
+            title={t('profile.creatorDashboard')}
+            subtitle={t('profile.creatorSubtitle', { name: user?.name || t('profile.yourAccount') })} 
           />
 
           <div style={{ width: '100%' }}>
@@ -535,8 +537,8 @@ export default function ProfileScreen({ navigate }) {
           style={{ width: '100%', display: 'flex', flexDirection: 'column' }}
         >
           <ProfileTabHeader 
-            title="My Strips" 
-            subtitle={`${userStrips.length} ${userStrips.length === 1 ? 'Strip' : 'Strips'} created`}
+            title={t('profile.myStrips')}
+            subtitle={t('profile.stripsCreated', { count: userStrips.length })}
             actions={
               <Button variant="primary" onClick={() => setIsWizardOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Plus size={16} /> Create New Strip
@@ -566,7 +568,7 @@ export default function ProfileScreen({ navigate }) {
                     <Search size={14} style={{ color: 'var(--muted)', filter: 'drop-shadow(0 1px 0 rgba(255,255,255,0.8))' }} />
                     <input
                       type="text"
-                      placeholder="Search strips..."
+                      placeholder={t('profile.searchStrips')}
                       value={searchQuery}
                       onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                       style={{ border: 'none', background: 'transparent', outline: 'none', color: 'var(--ink)', fontSize: '13px', width: '100%', textShadow: '0 1px 0 rgba(255,255,255,0.8)' }}
@@ -653,7 +655,7 @@ export default function ProfileScreen({ navigate }) {
                                     variant="ghost"
                                     onClick={(e) => { e.stopPropagation(); loadTemplateToEditor(strip); }}
                                     style={{ padding: '6px' }}
-                                    title="Edit Strip"
+                                    title={t('profile.editStrip')}
                                   >
                                     <Edit2 size={16} />
                                   </Button>
@@ -661,7 +663,7 @@ export default function ProfileScreen({ navigate }) {
                                     variant="ghost"
                                     onClick={(e) => handleDeleteTemplate(strip.id, e)}
                                     style={{ padding: '6px', color: '#ef4444' }}
-                                    title="Delete Strip"
+                                    title={t('profile.deleteStrip')}
                                   >
                                     <Trash2 size={16} />
                                   </Button>
@@ -742,8 +744,8 @@ export default function ProfileScreen({ navigate }) {
           style={{ width: '100%', display: 'flex', flexDirection: 'column' }}
         >
           <ProfileTabHeader 
-            title="Account Settings" 
-            subtitle="Manage your profile information and security." 
+            title={t('profile.accountSettings')}
+            subtitle={t('profile.accountSubtitle')} 
           />
           <Card style={{ marginBottom: '32px' }}>
             <CardHeader>
@@ -923,7 +925,7 @@ export default function ProfileScreen({ navigate }) {
                               size="sm"
                               onClick={handleResetPrinterOptions}
                             >
-                              Reset to Defaults
+                              {t('profile.resetDefaults')}
                             </Button>
                           )}
                         </div>
@@ -1046,7 +1048,7 @@ export default function ProfileScreen({ navigate }) {
                   <>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px' }}>
                       <div className="profile-field" style={{ marginBottom: 0 }}>
-                        <Label htmlFor="export-default-bleed-mm">Bleed (mm)</Label>
+                        <Label htmlFor="export-default-bleed-mm">{t('preview.bleedMm')}</Label>
                         <Input
                           id="export-default-bleed-mm"
                           type="number"
@@ -1058,7 +1060,7 @@ export default function ProfileScreen({ navigate }) {
                         />
                       </div>
                       <div className="profile-field" style={{ marginBottom: 0 }}>
-                        <Label htmlFor="export-default-bleed-color">Bleed Color</Label>
+                        <Label htmlFor="export-default-bleed-color">{t('preview.bleedColor')}</Label>
                         <Input
                           id="export-default-bleed-color"
                           type="color"
@@ -1069,7 +1071,7 @@ export default function ProfileScreen({ navigate }) {
                       </div>
                     </div>
                     <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5, color: 'var(--muted)' }}>
-                      Adds extra outer border padding to compensate for borderless printer overscan and edge cropping. Most borderless photo printers crop ~3–5 mm per edge, so setting 4–5 mm helps prevent your original design from being cut off.
+                      {t('profile.bleedLongHint')}
                     </p>
                   </>
                 )}
@@ -1081,7 +1083,7 @@ export default function ProfileScreen({ navigate }) {
                     size="sm"
                     onClick={() => setExportSettings({ ...DEFAULT_EXPORT_SETTINGS })}
                   >
-                    Reset to Defaults
+                    {t('profile.resetDefaults')}
                   </Button>
                 </div>
               </div>
@@ -1092,24 +1094,24 @@ export default function ProfileScreen({ navigate }) {
             <CardHeader>
               <div>
                 <CardTitle>
-                  <Key size={20} style={{ color: 'var(--accent)' }} /> Settings PIN Lock
+                  <Key size={20} style={{ color: 'var(--accent)' }} /> {t('profile.pinLockTitle')}
                 </CardTitle>
                 <CardDescription>
-                  Change the PIN required to open Settings on this device.
+                  {t('profile.pinLockDesc')}
                 </CardDescription>
               </div>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleChangePinSubmit} className="profile-settings-form">
                 <div className="profile-field">
-                  <Label htmlFor="settings-pin-current">Current PIN</Label>
+                  <Label htmlFor="settings-pin-current">{t('profile.currentPin')}</Label>
                   <Input
                     id="settings-pin-current"
                     type="password"
                     inputMode="numeric"
                     pattern="[0-9]*"
                     maxLength={8}
-                    placeholder="Enter current PIN"
+                    placeholder={t('profile.enterCurrentPin')}
                     value={currentPin}
                     onChange={(e) => {
                       setCurrentPin(e.target.value.replace(/\D/g, ''));
@@ -1119,14 +1121,14 @@ export default function ProfileScreen({ navigate }) {
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
                   <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="settings-pin-new">New PIN (4–8 digits)</Label>
+                    <Label htmlFor="settings-pin-new">{t('profile.newPin')}</Label>
                     <Input
                       id="settings-pin-new"
                       type="password"
                       inputMode="numeric"
                       pattern="[0-9]*"
                       maxLength={8}
-                      placeholder="Enter new PIN"
+                      placeholder={t('profile.enterNewPin')}
                       value={newPin}
                       onChange={(e) => {
                         setNewPin(e.target.value.replace(/\D/g, ''));
@@ -1135,14 +1137,14 @@ export default function ProfileScreen({ navigate }) {
                     />
                   </div>
                   <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="settings-pin-confirm">Confirm New PIN</Label>
+                    <Label htmlFor="settings-pin-confirm">{t('profile.confirmNewPin')}</Label>
                     <Input
                       id="settings-pin-confirm"
                       type="password"
                       inputMode="numeric"
                       pattern="[0-9]*"
                       maxLength={8}
-                      placeholder="Re-enter new PIN"
+                      placeholder={t('profile.reenterNewPin')}
                       value={confirmNewPin}
                       onChange={(e) => {
                         setConfirmNewPin(e.target.value.replace(/\D/g, ''));
@@ -1158,7 +1160,7 @@ export default function ProfileScreen({ navigate }) {
                 )}
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
                   <Button type="button" variant="secondary" onClick={handleLockSettings}>
-                    <Lock size={14} style={{ marginRight: '6px' }} /> Lock Now
+                    <Lock size={14} style={{ marginRight: '6px' }} /> {t('profile.lockNow')}
                   </Button>
                   <Button type="submit" variant="primary" disabled={isChangingPin || !currentPin || newPin.length < 4}>
                     {isChangingPin ? 'Updating...' : 'Change PIN'}
@@ -1174,7 +1176,7 @@ export default function ProfileScreen({ navigate }) {
 
   return (
     <AppShell
-      title={isElectronLocal ? 'Settings' : 'My Account'}
+      title={isElectronLocal ? t('common.settings') : t('profile.myAccount')}
       showBackButton={true}
       onBack={() => navigate('/')}
       menu={menu}
@@ -1184,31 +1186,31 @@ export default function ProfileScreen({ navigate }) {
       <main className="editor-layout" style={{ gridTemplateColumns: '300px 1fr' }}>
         <Sidebar>
           <SidebarHeader
-            title={isElectronLocal ? 'Settings' : 'My Account'}
-            description={isElectronLocal ? 'Configure printer and security settings.' : 'Manage your account profile, settings, and data.'}
+            title={isElectronLocal ? t('common.settings') : t('profile.myAccount')}
+            description={isElectronLocal ? t('profile.settingsDescLocal') : t('profile.myAccountDesc')}
           />
           {!isElectronLocal ? (
-            <SidebarGroup title="ACCOUNT">
+            <SidebarGroup title={t('profile.groupAccount')}>
               <SidebarItem
                 icon={<User size={16} />}
-                title="Creator's Dashboard"
-                description="View your analytics & insights."
+                title={t('profile.creatorDashboard')}
+                description={t('profile.creatorDesc')}
                 active={activeTab === 'profile'}
                 onClick={() => setActiveTab('profile')}
               />
               <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
               <SidebarItem
                 icon={<ImageIcon size={16} />}
-                title="My Strips"
-                description="View your creations."
+                title={t('profile.myStrips')}
+                description={t('profile.myStripsDesc')}
                 active={activeTab === 'strips'}
                 onClick={() => setActiveTab('strips')}
               />
               <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
               <SidebarItem
                 icon={<Shield size={16} />}
-                title="Account Settings"
-                description="Edit email and password."
+                title={t('profile.accountSettings')}
+                description={t('profile.accountSettingsDesc')}
                 active={activeTab === 'settings'}
                 onClick={() => setActiveTab('settings')}
               />
@@ -1217,8 +1219,8 @@ export default function ProfileScreen({ navigate }) {
                   <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
                   <SidebarItem
                     icon={<Settings size={16} />}
-                    title="Settings"
-                    description="Printer & PIN lock settings."
+                    title={t('common.settings')}
+                    description={t('profile.printerPinDesc')}
                     active={activeTab === 'printer'}
                     onClick={() => setActiveTab('printer')}
                   />
@@ -1226,11 +1228,11 @@ export default function ProfileScreen({ navigate }) {
               )}
             </SidebarGroup>
           ) : (
-            <SidebarGroup title="SETTINGS">
+            <SidebarGroup title={t('profile.groupSettings')}>
               <SidebarItem
                 icon={<Settings size={16} />}
-                title="Settings"
-                description="Printer & PIN lock settings."
+                title={t('common.settings')}
+                description={t('profile.printerPinDesc')}
                 active={activeTab === 'printer'}
                 onClick={() => setActiveTab('printer')}
               />
@@ -1265,7 +1267,7 @@ export default function ProfileScreen({ navigate }) {
       <Dialog
         isOpen={Boolean(stripToDelete)}
         onClose={() => setStripToDelete(null)}
-        title="Delete Strip?"
+        title={t('profile.deleteStripTitle')}
         size="sm"
         footer={
           <>

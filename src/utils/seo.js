@@ -16,7 +16,7 @@ export const WEBSITE_SCHEMA = {
   name: 'iBooth',
   url: `${SITE_URL}/`,
   publisher: { '@id': `${SITE_URL}/#organization` },
-  inLanguage: ['en', 'id'],
+  inLanguage: ['id', 'en'],
 };
 
 export function buildUrl(path = '/') {
@@ -29,17 +29,16 @@ export function getRouteSeoConfig(pathname) {
 
   if (normalized === '/' || normalized === '/catalog') {
     return {
-      lang: 'en',
-      title: 'iBooth – Free Online Photo Booth & Photobooth Software (No Watermark)',
+      lang: 'id',
+      title: 'iBooth – Photobooth Online Gratis & Software Photobooth PC Tanpa Watermark',
       description:
-        'Free online photo booth and open-source desktop photobooth software for macOS & Windows. Pick or design custom photo strip templates, capture via webcam, print natively, or share GIFs, MP4s & QR codes instantly.',
+        'Photobooth online gratis dan software photobooth open-source untuk Windows & Mac. Pilih atau buat template photobox ala Korea, foto lewat webcam, cetak langsung, serta ekspor GIF, video MP4 & QR code instan.',
       keywords:
-        'online photo booth, free online photo booth, photobooth online, photo strip maker, webcam photo booth, photo booth template, free photo booth software, korean 4 cut photo booth, iBooth',
+        'photobooth online, photobooth online gratis, photobox online, software photobooth gratis, template photobooth, frame photobox korea, aplikasi photobooth pc, iBooth',
       canonical: buildUrl('/'),
       robots: 'index, follow',
       alternates: [
-        { hrefLang: 'en', href: buildUrl('/') },
-        { hrefLang: 'id', href: buildUrl('/id') },
+        { hrefLang: 'id', href: buildUrl('/') },
         { hrefLang: 'x-default', href: buildUrl('/') },
       ],
       jsonLd: [
@@ -47,14 +46,15 @@ export function getRouteSeoConfig(pathname) {
         WEBSITE_SCHEMA,
         {
           '@type': 'WebApplication',
-          name: 'iBooth Online Photo Booth',
+          name: 'iBooth Photobooth Online Indonesia',
           url: buildUrl('/'),
+          inLanguage: 'id',
           applicationCategory: 'MultimediaApplication',
           operatingSystem: 'Web, macOS, Windows',
           isAccessibleForFree: true,
           description:
-            'Free online photo booth with custom photo strip templates, live webcam capture, GIF & MP4 export, and QR sharing.',
-          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+            'Platform photobooth online gratis tanpa watermark dan software photobooth PC/Mac dengan editor template drag-and-drop.',
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'IDR' },
         },
       ],
     };
@@ -71,7 +71,6 @@ export function getRouteSeoConfig(pathname) {
       canonical: buildUrl('/id'),
       robots: 'index, follow',
       alternates: [
-        { hrefLang: 'en', href: buildUrl('/') },
         { hrefLang: 'id', href: buildUrl('/id') },
         { hrefLang: 'x-default', href: buildUrl('/') },
       ],
@@ -96,12 +95,12 @@ export function getRouteSeoConfig(pathname) {
 
   if (normalized === '/booth' || normalized.startsWith('/booth/')) {
     return {
-      lang: 'en',
-      title: 'Live Webcam Photo Booth – Snap Free Photo Strips Online | iBooth',
+      lang: 'id',
+      title: 'Photobooth Webcam Online – Ambil Photostrip Gratis | iBooth',
       description:
-        'Use your laptop or phone camera to take instant photo strips, Korean 4-cut frames, animated GIFs, and MP4 videos directly in your browser. Free and no watermark.',
+        'Gunakan kamera laptop atau ponsel untuk mengambil photostrip instan, frame 4 potong ala Korea, GIF animasi, dan video MP4 langsung di browser. Gratis dan tanpa watermark.',
       keywords:
-        'webcam photo booth, online photobooth camera, photo strip booth, live photo booth online, photobox kamera laptop',
+        'photobooth webcam, photobooth online kamera, photostrip online, photobooth live, photobox kamera laptop',
       canonical: buildUrl('/booth'),
       robots: 'index, follow',
       jsonLd: [
@@ -109,9 +108,10 @@ export function getRouteSeoConfig(pathname) {
           '@type': 'WebApplication',
           name: 'iBooth Live Capture Booth',
           url: buildUrl('/booth'),
+          inLanguage: 'id',
           applicationCategory: 'MultimediaApplication',
           operatingSystem: 'Web',
-          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'IDR' },
         },
       ],
     };
@@ -119,32 +119,32 @@ export function getRouteSeoConfig(pathname) {
 
   if (normalized === '/download') {
     return {
-      lang: 'en',
-      title: 'Download iBooth – Free Open-Source Photo Booth Software for Windows & macOS',
+      lang: 'id',
+      title: 'Download iBooth – Software Photobooth Gratis untuk PC Windows & Mac',
       description:
-        'Download the free iBooth desktop app for macOS (Apple Silicon & Intel) and Windows. Built for events and photobooth businesses with native hardware printing, offline mode, and custom templates.',
+        'Download software photobooth PC Windows & macOS gratis tanpa watermark. Mendukung cetak printer otomatis (native printing), mode offline untuk event, dan editor template photostrip.',
       keywords:
-        'free photo booth software, photo booth software for mac, photo booth software for windows, open source photo booth software, desktop photo booth app, download iBooth',
+        'download software photobooth gratis, aplikasi photobooth pc windows mac, software photobooth offline, software photobooth cetak otomatis, iBooth',
       canonical: buildUrl('/download'),
       robots: 'index, follow',
       alternates: [
-        { hrefLang: 'en', href: buildUrl('/download') },
-        { hrefLang: 'id', href: buildUrl('/id/download') },
+        { hrefLang: 'id', href: buildUrl('/download') },
         { hrefLang: 'x-default', href: buildUrl('/download') },
       ],
       jsonLd: [
         {
           '@type': 'SoftwareApplication',
-          name: 'iBooth Desktop Photobooth Software',
+          name: 'iBooth Software Photobooth Desktop',
           url: buildUrl('/download'),
+          inLanguage: 'id',
           applicationCategory: 'MultimediaApplication',
           operatingSystem: 'macOS, Windows',
           softwareVersion: '0.0.1',
           isAccessibleForFree: true,
           downloadUrl: 'https://github.com/anywindo/iBooth/releases',
-          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'IDR' },
           description:
-            'Open-source desktop photobooth software for macOS and Windows with instant OS printing, visual template editor, and offline reliability.',
+            'Software photobooth open-source gratis untuk Windows dan macOS dengan fitur cetak otomatis, editor frame, dan dukungan acara offline.',
         },
       ],
     };
@@ -161,7 +161,6 @@ export function getRouteSeoConfig(pathname) {
       canonical: buildUrl('/id/download'),
       robots: 'index, follow',
       alternates: [
-        { hrefLang: 'en', href: buildUrl('/download') },
         { hrefLang: 'id', href: buildUrl('/id/download') },
         { hrefLang: 'x-default', href: buildUrl('/download') },
       ],
@@ -186,9 +185,9 @@ export function getRouteSeoConfig(pathname) {
 
   if (normalized === '/privacy') {
     return {
-      lang: 'en',
-      title: 'Privacy Policy – iBooth',
-      description: 'Read how iBooth handles camera permissions, photo strips, and cloud templates.',
+      lang: 'id',
+      title: 'Kebijakan Privasi – iBooth',
+      description: 'Baca cara iBooth menangani izin kamera, hasil photostrip, dan template cloud.',
       canonical: buildUrl('/privacy'),
       robots: 'index, follow',
     };
@@ -196,9 +195,9 @@ export function getRouteSeoConfig(pathname) {
 
   if (normalized === '/terms') {
     return {
-      lang: 'en',
-      title: 'Terms of Service – iBooth',
-      description: 'Terms of service for using iBooth online photo booth and desktop software.',
+      lang: 'id',
+      title: 'Syarat dan Ketentuan – iBooth',
+      description: 'Syarat dan ketentuan penggunaan photobooth online dan software desktop iBooth.',
       canonical: buildUrl('/terms'),
       robots: 'index, follow',
     };
@@ -206,9 +205,9 @@ export function getRouteSeoConfig(pathname) {
 
   // Private, auth, session share, or app-only routes -> noindex
   return {
-    lang: 'en',
-    title: 'iBooth – Online Photo Booth',
-    description: 'iBooth online photo booth workspace.',
+    lang: 'id',
+    title: 'iBooth – Photobooth Online',
+    description: 'Ruang kerja photobooth online iBooth.',
     canonical: buildUrl(normalized),
     robots: 'noindex, nofollow',
   };

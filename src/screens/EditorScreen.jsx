@@ -1,6 +1,7 @@
 import { Home as HomeIcon } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useStore, normalizeTemplate, uid } from '../core/useStore.js';
 import { CANVAS_PRESETS, formatMm, getCanvasPreset } from '../core/constants.js';
 import { AppShell } from '../components/AppShell.jsx';
@@ -116,6 +117,7 @@ function CollapsibleSection({ title, note, noteClassName = "section-note", headi
 }
 
 export default function EditorScreen({ navigate }) {
+  const { t } = useTranslation();
   const { user, isAuthenticated } = useAuthStore();
   const location = useLocation();
   const returnTo = location.state?.returnTo || '/';
@@ -882,7 +884,7 @@ Instructions:
 
   const menu = (
     <div style={{ display: 'flex', gap: '8px' }}>
-      <button className="menu-dropdown-button" onClick={() => navigate('/')} title="Return to Home" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><HomeIcon size={16} /><span>Home</span></button>
+      <button className="menu-dropdown-button" onClick={() => navigate('/')} title={t('booth.returnHome')} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><HomeIcon size={16} /><span>{t('common.home')}</span></button>
       {!(isElectron() && isMac()) && (
         <>
           <div className="menu-dropdown" onMouseLeave={() => setMenuOpen(false)}>
@@ -946,17 +948,17 @@ Instructions:
 
   return (
     <AppShell
-      title="Editor"
+      title={t('editor.title')}
       menu={menu}
       actions={actions}
       showBackButton
       onBack={() => navigate(returnTo)}
       statusLabel={
         saveStatus === 'saving'
-          ? 'Saving to cloud'
+          ? t('editor.savingCloud')
           : saveStatus === 'saved'
-            ? 'Saved to cloud'
-            : 'Not saved to cloud'
+            ? t('editor.savedCloud')
+            : t('editor.notSavedCloud')
       }
       statusBar={<div>Photobooth {template.width}x{template.height}{canvasUnit}</div>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
@@ -967,7 +969,7 @@ Instructions:
             <h1 style={{ fontSize: '20px', fontWeight: 800, margin: 0, color: 'var(--text-h)', lineHeight: '1.2' }}>Template Editor</h1>
             <p style={{ fontSize: '12px', color: 'var(--text)', margin: '8px 0 0 0', lineHeight: '1.4' }}>Edit the template for your photo booth session.</p>
           </div>
-          <CollapsibleSection title="Template" note="Frame and layout">
+          <CollapsibleSection title={t('editor.template')} note={t('editor.templateNote')}>
             <label>Name<input value={template.name || ''} onChange={(event) => updateTemplate({ ...template, name: event.target.value })} /></label>
             <label>Description
               <textarea
@@ -1037,7 +1039,7 @@ Instructions:
             </div>
             <input ref={frameRef} className="hidden-file" type="file" accept="image/png,.png" onChange={uploadFrame} />
           </CollapsibleSection>
-          <CollapsibleSection title="Output" note={`${template.dpi || selectedPreset.dpi} PPI print file`}>
+          <CollapsibleSection title={t('editor.output')} note={t('editor.outputNote', { ppi: template.dpi || selectedPreset.dpi })}>
             <label>Preset
               <select value={selectedPreset.id} onChange={(event) => changeCanvasPreset(event.target.value)}>
                 {CANVAS_PRESETS.map((preset) => (
@@ -1147,18 +1149,18 @@ Instructions:
             </div>
           </motion.div>
           <div className="zoom-hud">
-            <Button variant="icon" title="Zoom out" onClick={() => setZoom(clamp(zoom / 1.15, 0.18, 2.25))}>-</Button>
-            <Button title="Fit to screen" onClick={fitStage}>Fit</Button>
+            <Button variant="icon" title={t('preview.zoomOut')} onClick={() => setZoom(clamp(zoom / 1.15, 0.18, 2.25))}>-</Button>
+            <Button title={t('preview.fitToScreen')} onClick={fitStage}>{t('preview.fit')}</Button>
             <Button title="100%" onClick={() => setZoom(1)}>100%</Button>
-            <Button variant="icon" title="Zoom in" onClick={() => setZoom(clamp(zoom * 1.15, 0.18, 2.25))}>+</Button>
+            <Button variant="icon" title={t('preview.zoomIn')} onClick={() => setZoom(clamp(zoom * 1.15, 0.18, 2.25))}>+</Button>
             <span className="zoom-value">{Math.round(zoom * 100)}%</span>
           </div>
         </motion.section>
 
         <aside className="panel right">
-          <CollapsibleSection title="Slots" note={template.slots.length} noteClassName="slot-count" headingClassName="section-heading inline">
+          <CollapsibleSection title={t('editor.slots')} note={template.slots.length} noteClassName="slot-count" headingClassName="section-heading inline">
             <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <Button variant="primary" onClick={addSlot}>Add Slot</Button>
+              <Button variant="primary" onClick={addSlot}>{t('editor.addSlot')}</Button>
             </div>
             <div className="slot-list">
               {template.slots.map((slot, index) => (
@@ -1167,14 +1169,14 @@ Instructions:
                     <span className="slot-name">{index + 1}. {slot.name}</span>
                     <span className="slot-size">{Math.round(slot.x)}, {Math.round(slot.y)} · {Math.round(slot.width)} x {Math.round(slot.height)}</span>
                   </div>
-                  <Button variant="icon" title="Delete slot" onClick={(event) => { event.stopPropagation(); deleteSlot(slot.id); }}>×</Button>
+                  <Button variant="icon" title={t('editor.deleteSlot')} onClick={(event) => { event.stopPropagation(); deleteSlot(slot.id); }}>×</Button>
                 </div>
               ))}
             </div>
           </CollapsibleSection>
-          <CollapsibleSection title="Inspector" note={selectedSlot ? selectedSlot.name : 'No slot selected'}>
+          <CollapsibleSection title={t('editor.inspector')} note={selectedSlot ? selectedSlot.name : t('editor.noSlotSelected')}>
             {!selectedSlot ? (
-              <div className="empty-state">Select a slot on the canvas or from the list.</div>
+              <div className="empty-state">{t('editor.selectSlotHint')}</div>
             ) : (
               <>
                 <div className="inspector-summary">

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useStore } from '../core/useStore';
 import { isElectron } from '../core/platform.js';
 import defaultLogo from '../assets/ibootlogo-cb.png';
@@ -62,6 +63,7 @@ function getViewportState(pathname = '') {
 }
 
 export function ViewportGuard({ children }) {
+  const { t } = useTranslation();
   const location = useLocation();
   const theme = useStore((store) => store.theme);
   const [viewport, setViewport] = useState(() => getViewportState(location.pathname));
@@ -89,10 +91,10 @@ export function ViewportGuard({ children }) {
   }
 
   const isMobile = viewport.reason === 'mobile';
-  const title = isMobile ? 'Unavailable on Mobile' : 'Landscape Display Required';
+  const title = isMobile ? t('viewport.mobileTitle') : t('viewport.landscapeTitle');
   const description = isMobile
-    ? 'iBooth is designed for desktop and widescreen booths and is not available on mobile devices.'
-    : 'iBooth requires a widescreen landscape viewport of at least 16:9 (min. 1024 × 576). Rotate your device or widen your browser window to continue.';
+    ? t('viewport.mobileDesc')
+    : t('viewport.landscapeDesc');
 
   return (
     <div className="viewport-guard" role="alert" aria-live="polite">
@@ -107,11 +109,11 @@ export function ViewportGuard({ children }) {
 
         <div className="viewport-guard-meta">
           <span>
-            Current: <strong>{viewport.width} × {viewport.height}</strong>
+            {t('viewport.current')}: <strong>{viewport.width} × {viewport.height}</strong>
           </span>
           <span className="viewport-guard-dot" aria-hidden="true">•</span>
           <span>
-            Minimum: <strong>16:9 Landscape ({MIN_WIDTH} × {MIN_HEIGHT})</strong>
+            {t('viewport.minimum')}: <strong>{t('viewport.minDimensions', { width: MIN_WIDTH, height: MIN_HEIGHT })}</strong>
           </span>
         </div>
       </div>

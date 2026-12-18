@@ -1,13 +1,15 @@
 import React, { useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ZoomIn, ZoomOut, RotateCcw, CloudUpload, Play, Star, Heart, Share2 } from 'lucide-react';
 import { getLocalMediaUrl } from '../core/platform';
 import { useStore } from '../core/useStore.js';
 import { Button } from './Button.jsx';
+import i18n from '../i18n.js';
 
 export const formatTemplateDate = (dateString) => {
   if (!dateString) return 'Unknown';
-  return new Date(dateString).toLocaleDateString('en-US', {
+  return new Date(dateString).toLocaleDateString(i18n.language === 'id' ? 'id-ID' : 'en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric'
@@ -174,6 +176,7 @@ export const InteractivePreview = ({ template, style }) => {
 };
 
 export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onStart, onEdit, onUpload }) => {
+  const { t } = useTranslation();
   const [hoveredStar, setHoveredStar] = useState(0);
   const userRatings = useStore(state => state.userRatings);
   const rateTemplate = useStore(state => state.rateTemplate);
@@ -236,7 +239,7 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: '320px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '12px', overflow: 'hidden' }}>
               {/* Header */}
               <div style={{ padding: '24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: 'var(--text-h)' }}>Template Details</h2>
+                <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: 'var(--text-h)' }}>{t('drawer.templateDetails')}</h2>
                 <Button variant="ghost" onClick={onClose} style={{ padding: '8px' }}><X size={20} /></Button>
               </div>
 
@@ -292,7 +295,7 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', padding: '16px', background: 'var(--panel)', borderRadius: '8px', border: '1px solid var(--border)' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-h)' }}>
-                        Rating 
+                        {t('drawer.rating')} 
                         {template.average_rating > 0 && (
                           <span style={{ fontWeight: 400, color: 'var(--text)', fontSize: '12px', marginLeft: '6px' }}>
                             {Number(template.average_rating).toFixed(1)} ({template.rating_count})
@@ -326,7 +329,7 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '14px', color: 'var(--text)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ fontWeight: 600 }}>Creator</span>
+                      <span style={{ fontWeight: 600 }}>{t('drawer.creator')}</span>
                       <span>
                         {template.creator_name ||
                           (template.owner_id === user?.id || template.owner_id === 'local-user'
@@ -335,7 +338,7 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
                       </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ fontWeight: 600 }}>Created</span>
+                      <span style={{ fontWeight: 600 }}>{t('drawer.created')}</span>
                       <span>{formatTemplateDate(template.created_at)}</span>
                     </div>
                   </div>
@@ -343,7 +346,7 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
 
                 {template.tags && template.tags.length > 0 && (
                   <div style={{ marginTop: 'auto', borderTop: '1px dashed var(--border)', paddingTop: '16px' }}>
-                    <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', color: 'var(--text-h)' }}>Tags</h4>
+                    <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', color: 'var(--text-h)' }}>{t('drawer.tags')}</h4>
                     <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                       {template.tags.map((tag, i) => (
                         <span key={i} style={{ fontSize: '12px', padding: '4px 10px', background: 'var(--panel)', color: 'var(--text)', borderRadius: '100px' }}>
@@ -357,10 +360,10 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
 
               <div style={{ padding: '24px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '12px', background: 'linear-gradient(180deg, var(--bg) 0%, var(--panel) 100%)' }}>
                 <Button onClick={handleShare} style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center', background: 'var(--panel)', border: '1px solid var(--border)', color: 'var(--text-h)' }}>
-                  <Share2 size={16} /> Share Template
+                  <Share2 size={16} /> {t('drawer.shareTemplate')}
                 </Button>
                 <div style={{ display: 'flex', gap: '12px' }}>
-                  <Button variant="primary" style={{ flex: 2 }} onClick={onStart}>Start Session</Button>
+                  <Button variant="primary" style={{ flex: 2 }} onClick={onStart}>{t('drawer.startSession')}</Button>
                   {(isAuthenticated && (user?.role === 'super_admin' || user?.id === template.owner_id || template.owner_id === 'local')) && (
                     <Button style={{ flex: 1 }} onClick={onEdit}>Edit</Button>
                   )}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Heart, Star, Share2, Trash2 } from 'lucide-react';
 import { Button } from './Button';
@@ -69,6 +70,7 @@ export function CatalogCard({
   showToast,
   setTemplateToDelete
 }) {
+  const { t } = useTranslation();
   return (
     <motion.article
       className="catalog-card"
@@ -151,28 +153,28 @@ export function CatalogCard({
                 {template.details.format}
               </span>
               <span className="catalog-badge" style={{ fontSize: '10px', padding: '2px 6px', background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: '4px', fontWeight: 700 }}>
-                {template.details.slotsCount} slots
+                {t('catalog.slotsCount', { count: template.details.slotsCount })}
               </span>
             </div>
           </div>
-          <p style={{ marginTop: '8px' }}>Created {formatTemplateDate(template.created_at)}</p>
+          <p style={{ marginTop: '8px' }}>{t('catalog.created', { date: formatTemplateDate(template.created_at) })}</p>
         </div>
         <div className="catalog-card-actions">
           {(isAuthenticated && (user?.role === 'super_admin' || user?.id === template.owner_id || template.owner_id === 'local')) && (
-            <Button onClick={(e) => { e.stopPropagation(); loadTemplateToEditor(template); }}>Edit</Button>
+            <Button onClick={(e) => { e.stopPropagation(); loadTemplateToEditor(template); }}>{t('catalog.edit')}</Button>
           )}
-          <Button variant="primary" style={{ flex: 1 }} onClick={(e) => { e.stopPropagation(); startBoothSession(template); }}>Start</Button>
+          <Button variant="primary" style={{ flex: 1 }} onClick={(e) => { e.stopPropagation(); startBoothSession(template); }}>{t('catalog.start')}</Button>
           <Button
-            title="Share template"
-            aria-label={`Share ${template.name}`}
+            title={t('catalog.shareTemplate')}
+            aria-label={t('catalog.shareNamed', { name: template.name })}
             onClick={(e) => {
               e.stopPropagation();
               const isElectronEnv = window && window.process && window.process.type;
               const baseUrl = isElectronEnv ? 'https://ibooth.arwndoprtma.space' : window.location.origin;
               const shareUrl = `${baseUrl}/share?t=${template.id}`;
               navigator.clipboard.writeText(shareUrl)
-                .then(() => showToast('Share link copied to clipboard!', 'success'))
-                .catch(() => showToast('Failed to copy link', 'error'));
+                .then(() => showToast(t('catalog.shareCopied'), 'success'))
+                .catch(() => showToast(t('catalog.copyFailed'), 'error'));
             }}
             style={{ flex: 'none', padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
@@ -181,8 +183,8 @@ export function CatalogCard({
           {(isAuthenticated && (user?.role === 'super_admin' || user?.id === template.owner_id || template.owner_id === 'local')) && (
             <Button
               className="catalog-delete-button"
-              title="Delete template"
-              aria-label={`Delete ${template.name}`}
+              title={t('catalog.deleteTemplate')}
+              aria-label={t('catalog.deleteNamed', { name: template.name })}
               onClick={(event) => { event.stopPropagation(); setTemplateToDelete(template.id); }}
             >
               <Trash2 size={15} />

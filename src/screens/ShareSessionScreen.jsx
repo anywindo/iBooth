@@ -1,22 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Download, Clock, Film, Image as ImageIcon, Images, Loader2, AlertCircle, Clapperboard } from 'lucide-react';
 import { getR2PublicUrl } from '../core/shareService.js';
 import logoLight from '../assets/ibootlogo-cb.png';
 import logoDark from '../assets/ibootlogo-cw.png';
 import { useStore } from '../core/useStore.js';
 
-function formatTimeRemaining(expiresAt) {
-  if (!expiresAt) return 'Available for 24h';
+function formatTimeRemaining(expiresAt, t) {
+  if (!expiresAt) return t('share.available24h');
   const diffMs = new Date(expiresAt).getTime() - Date.now();
-  if (diffMs <= 0) return 'Expired';
+  if (diffMs <= 0) return t('share.expired');
   const hours = Math.floor(diffMs / (1000 * 60 * 60));
   const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-  if (hours > 0) return `Expires in ${hours}h ${mins}m`;
-  return `Expires in ${mins}m`;
+  if (hours > 0) return t('share.expiresInHours', { hours, mins });
+  return t('share.expiresInMins', { mins });
 }
 
 export default function ShareSessionScreen() {
+  const { t } = useTranslation();
   const { sessionId } = useParams();
   const theme = useStore((s) => s.theme);
   const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'expired'
@@ -114,7 +116,7 @@ export default function ShareSessionScreen() {
         {status === 'ready' && manifest && (
           <div className="guest-share-expiry">
             <Clock size={14} />
-            <span>{formatTimeRemaining(manifest.expiresAt)}</span>
+            <span>{formatTimeRemaining(manifest.expiresAt, t)}</span>
           </div>
         )}
       </header>
@@ -123,23 +125,23 @@ export default function ShareSessionScreen() {
         {status === 'loading' && (
           <div className="guest-share-state">
             <Loader2 size={32} className="spin" />
-            <p>Loading your photos...</p>
+            <p>{t('share.loading')}</p>
           </div>
         )}
 
         {status === 'expired' && (
           <div className="guest-share-state">
             <AlertCircle size={36} />
-            <h1>Session Expired or Not Found</h1>
-            <p>Photos and Live Videos are automatically deleted 24 hours after capture.</p>
+            <h1>{t('share.expiredTitle')}</h1>
+            <p>{t('share.expiredDesc')}</p>
           </div>
         )}
 
         {status === 'ready' && manifest && (
           <>
             <div className="guest-share-intro">
-              <h1>{manifest.templateName || 'Your iBooth Memories'}</h1>
-              <p>Tap Save on any item below to download to your device.</p>
+              <h1>{manifest.templateName || t('share.defaultTitle')}</h1>
+              <p>{t('share.tapSave')}</p>
             </div>
 
             <div className="guest-share-grid">
@@ -148,7 +150,7 @@ export default function ShareSessionScreen() {
                   <div className="guest-share-card-head">
                     <span className="guest-share-card-title">
                       <Film size={18} />
-                      <span>Live Photostrip</span>
+                      <span>{t('share.livePhotostrip')}</span>
                     </span>
                     <button
                       type="button"
@@ -161,7 +163,7 @@ export default function ShareSessionScreen() {
                       )}
                     >
                       {downloadingKey === 'live' ? <Loader2 size={16} className="spin" /> : <Download size={16} />}
-                      <span>Save Strip Video</span>
+                      <span>{t('share.saveStripVideo')}</span>
                     </button>
                   </div>
                   <div className="guest-share-media-box">
@@ -187,7 +189,7 @@ export default function ShareSessionScreen() {
                   <div className="guest-share-card-head">
                     <span className="guest-share-card-title">
                       <Clapperboard size={18} />
-                      <span>Live Photo Video</span>
+                      <span>{t('share.livePhotoVideo')}</span>
                     </span>
                     <button
                       type="button"
@@ -200,7 +202,7 @@ export default function ShareSessionScreen() {
                       )}
                     >
                       {downloadingKey === 'reel' ? <Loader2 size={16} className="spin" /> : <Download size={16} />}
-                      <span>Save Video</span>
+                      <span>{t('share.saveVideo')}</span>
                     </button>
                   </div>
                   <div className="guest-share-media-box">
@@ -226,7 +228,7 @@ export default function ShareSessionScreen() {
                   <div className="guest-share-card-head">
                     <span className="guest-share-card-title">
                       <ImageIcon size={18} />
-                      <span>Photo Strip</span>
+                      <span>{t('share.photoStrip')}</span>
                     </span>
                     <button
                       type="button"
@@ -235,7 +237,7 @@ export default function ShareSessionScreen() {
                       onClick={() => downloadAsset(manifest.files.strip, `${slugName}-strip.png`, 'strip')}
                     >
                       {downloadingKey === 'strip' ? <Loader2 size={16} className="spin" /> : <Download size={16} />}
-                      <span>Save Photo</span>
+                      <span>{t('share.savePhoto')}</span>
                     </button>
                   </div>
                   <div className="guest-share-media-box">
@@ -253,7 +255,7 @@ export default function ShareSessionScreen() {
                   <div className="guest-share-card-head">
                     <span className="guest-share-card-title">
                       <Images size={18} />
-                      <span>Photo Loop GIF</span>
+                      <span>{t('share.photoLoopGif')}</span>
                     </span>
                     <button
                       type="button"
@@ -262,7 +264,7 @@ export default function ShareSessionScreen() {
                       onClick={() => downloadAsset(manifest.files.loopGif, `${slugName}-loop.gif`, 'gif')}
                     >
                       {downloadingKey === 'gif' ? <Loader2 size={16} className="spin" /> : <Download size={16} />}
-                      <span>Save GIF</span>
+                      <span>{t('share.saveGif')}</span>
                     </button>
                   </div>
                   <div className="guest-share-media-box">
@@ -280,7 +282,7 @@ export default function ShareSessionScreen() {
                   <div className="guest-share-card-head">
                     <span className="guest-share-card-title">
                       <ImageIcon size={18} />
-                      <span>Individual Photos ({manifest.files.photos.length})</span>
+                      <span>{t('share.individualPhotos', { count: manifest.files.photos.length })}</span>
                     </span>
                   </div>
                   <div className="guest-singles-grid">
@@ -298,7 +300,7 @@ export default function ShareSessionScreen() {
                           onClick={() => downloadAsset(photoUrl, `${slugName}-photo-${idx + 1}.jpg`, `photo-${idx}`)}
                         >
                           {downloadingKey === `photo-${idx}` ? <Loader2 size={15} className="spin" /> : <Download size={15} />}
-                          <span>Save #{idx + 1}</span>
+                          <span>{t('share.saveNumber', { number: idx + 1 })}</span>
                         </button>
                       </div>
                     ))}

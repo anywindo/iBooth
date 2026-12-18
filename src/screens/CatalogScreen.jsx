@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info, Heart, Star, Share2 } from 'lucide-react';
 import { getLocalMediaUrl } from '../core/platform';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
@@ -16,6 +17,7 @@ import { Sidebar, SidebarHeader } from '../components/ui/Sidebar.jsx';
 import { CollapsibleSection } from '../components/ui/CollapsibleSection.jsx';
 import { CatalogCard, EmptySlotCard } from '../components/CatalogCard.jsx';
 export default function CatalogScreen({ navigate }) {
+  const { t } = useTranslation();
   const [templates, setTemplates] = useState([]);
   const [tabCounts, setTabCounts] = useState({ local: null, cloud: null });
   const [loading, setLoading] = useState(true);
@@ -69,7 +71,7 @@ export default function CatalogScreen({ navigate }) {
 
   const handleEditorClick = () => {
     if (!isAuthenticated && !isElectron()) {
-      showToast('You will need to login to access the editor', 'warning');
+      showToast(t('catalog.toastLoginEditor'), 'warning');
       return;
     }
     setIsWizardOpen(true);
@@ -87,10 +89,10 @@ export default function CatalogScreen({ navigate }) {
   const handleUpload = async (template) => {
     if (!template) return;
     try {
-      showToast('Uploading template to cloud...', 'info');
+      showToast(t('catalog.toastUploading'), 'info');
       const res = await uploadTemplateToCloud(template);
       if (res.success) {
-        showToast('Template uploaded successfully!', 'success');
+        showToast(t('catalog.toastUploaded'), 'success');
         const refreshResponse = await fetchTemplatesMethod(user?.id);
         if (refreshResponse.success) {
           setTemplates(refreshResponse.data);
@@ -304,10 +306,10 @@ export default function CatalogScreen({ navigate }) {
         }
         return next;
       });
-      showToast('Template deleted', 'success');
+      showToast(t('catalog.toastDeleted'), 'success');
     } catch (err) {
       console.error(err);
-      showToast('Failed to delete template: ' + err.message, 'error');
+      showToast(t('catalog.toastDeleteFailed', { error: err.message }), 'error');
     } finally {
       setTemplateToDelete(null);
     }
@@ -360,30 +362,30 @@ export default function CatalogScreen({ navigate }) {
 
   return (
     <AppShell
-      title="Template Catalog"
+      title={t('catalog.title')}
       showBackButton
       onBack={() => navigate('/')}
       statusLabel={loading ? 'Loading' : 'Clear'}
       menu={menu}
-      actions={<Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>New Template</Button>}
+      actions={<Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>{t('catalog.newTemplate')}</Button>}
       statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
       <main className="editor-layout" style={{ gridTemplateColumns: '300px minmax(640px, 1fr)' }}>
         <Sidebar>
           <SidebarHeader 
-            title="Template Catalog" 
-            subtitle="Pick a strip to start a photo booth session." 
+            title={t('catalog.title')} 
+            subtitle={t('catalog.subtitle')} 
           />
-          <CollapsibleSection title="FILTERS" note="Tap to filter">
+          <CollapsibleSection title={t('catalog.filters')} note={t('catalog.filtersNote')}>
             <div className="touch-field">
-              <span>Search</span>
+              <span>{t('catalog.search')}</span>
               <div className="catalog-search">
                 <Search size={16} />
                 <input
                   type="text"
                   className="touch-input"
-                  placeholder="Search templates..."
+                  placeholder={t('catalog.searchPlaceholder')}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   style={{ paddingRight: searchQuery ? '38px' : undefined }}
@@ -391,7 +393,7 @@ export default function CatalogScreen({ navigate }) {
                 {searchQuery && (
                   <button
                     type="button"
-                    aria-label="Clear search"
+                    aria-label={t('catalog.clearSearch')}
                     onClick={() => setSearchQuery('')}
                     className="catalog-search-clear"
                   >
@@ -402,13 +404,13 @@ export default function CatalogScreen({ navigate }) {
             </div>
 
             <div className="touch-field" style={{ marginTop: '14px' }}>
-              <span>Format</span>
+              <span>{t('catalog.format')}</span>
               <div className="touch-pill-grid">
                 {[
-                  { value: 'all', label: 'All' },
-                  { value: 'strip', label: 'Strip' },
-                  { value: 'grid', label: 'Grid' },
-                  { value: 'landscape', label: 'Landscape' }
+                  { value: 'all', label: t('catalog.formatAll') },
+                  { value: 'strip', label: t('catalog.strip') },
+                  { value: 'grid', label: t('catalog.grid') },
+                  { value: 'landscape', label: t('catalog.landscape') }
                 ].map((opt) => (
                   <button
                     key={opt.value}
@@ -423,10 +425,10 @@ export default function CatalogScreen({ navigate }) {
             </div>
 
             <div className="touch-field" style={{ marginTop: '14px' }}>
-              <span>Slot Count</span>
+              <span>{t('catalog.slotCount')}</span>
               <div className="touch-pill-grid touch-pill-grid-3">
                 {[
-                  { value: 'all', label: 'Any' },
+                  { value: 'all', label: t('catalog.any') },
                   { value: '1', label: '1' },
                   { value: '2', label: '2' },
                   { value: '3', label: '3' },
@@ -446,13 +448,13 @@ export default function CatalogScreen({ navigate }) {
             </div>
 
             <div className="touch-field" style={{ marginTop: '14px' }}>
-              <span>Sort By</span>
+              <span>{t('catalog.sortBy')}</span>
               <div className="touch-pill-grid">
                 {[
-                  { value: 'newest', label: 'Newest' },
-                  { value: 'popular', label: 'Popular' },
-                  { value: 'top_rated', label: 'Top Rated' },
-                  { value: 'oldest', label: 'Oldest' },
+                  { value: 'newest', label: t('catalog.newest') },
+                  { value: 'popular', label: t('catalog.popular') },
+                  { value: 'top_rated', label: t('catalog.topRated') },
+                  { value: 'oldest', label: t('catalog.oldest') },
                   { value: 'a-z', label: 'A – Z' },
                   { value: 'z-a', label: 'Z – A' }
                 ].map((opt) => (
@@ -473,11 +475,11 @@ export default function CatalogScreen({ navigate }) {
               onClick={resetFilters}
               disabled={!(searchQuery || sortOrder !== 'newest' || filterFormat !== 'all' || filterSlots !== 'all')}
             >
-              Reset Filters
+              {t('catalog.resetFilters')}
             </Button>
           </CollapsibleSection>
 
-          <CollapsibleSection title="POPULAR KEYWORDS" note="Tap to search">
+          <CollapsibleSection title={t('catalog.popularKeywords')} note={t('catalog.keywordsNote')}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               {popularKeywords.map(keyword => {
                 const isActive = searchQuery.toLowerCase().trim() === keyword;
@@ -493,7 +495,7 @@ export default function CatalogScreen({ navigate }) {
                 );
               })}
               {popularKeywords.length === 0 && (
-                <div style={{ fontSize: '12px', color: 'var(--muted)', width: '100%', textAlign: 'center', padding: '12px 0' }}>No tags found.</div>
+                <div style={{ fontSize: '12px', color: 'var(--muted)', width: '100%', textAlign: 'center', padding: '12px 0' }}>{t('catalog.noTags')}</div>
               )}
             </div>
           </CollapsibleSection>
@@ -504,11 +506,11 @@ export default function CatalogScreen({ navigate }) {
           <div className="catalog-tab-bar" style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', height: '72px', padding: '0 32px', boxSizing: 'border-box', borderBottom: '1px solid var(--border)', alignItems: 'center', background: 'var(--panel)', flex: '0 0 auto' }}>
             <div style={{ display: 'flex', gap: '8px' }}>
               {(isElectron() ? [
-                { id: 'local', label: 'Local Templates', count: activeTab === 'local' ? templates.length : tabCounts.local },
-                { id: 'cloud', label: 'Cloud Templates', count: activeTab === 'cloud' ? templates.length : tabCounts.cloud }
+                { id: 'local', label: t('catalog.localTemplates'), count: activeTab === 'local' ? templates.length : tabCounts.local },
+                { id: 'cloud', label: t('catalog.cloudTemplates'), count: activeTab === 'cloud' ? templates.length : tabCounts.cloud }
               ] : [
-                { id: 'all', label: 'All Templates', count: templates.length },
-                { id: 'mine', label: 'My Templates', authenticatedOnly: true, count: templates.filter(t => t.owner_id === user?.id).length }
+                { id: 'all', label: t('catalog.allTemplates'), count: templates.length },
+                { id: 'mine', label: t('catalog.myTemplates'), authenticatedOnly: true, count: templates.filter(t => t.owner_id === user?.id).length }
               ]).map(tab => {
                 if (tab.authenticatedOnly && !isAuthenticated) return null;
                 const active = activeTab === tab.id;
@@ -558,7 +560,7 @@ export default function CatalogScreen({ navigate }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
               {/* Show Limit Dropdown */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
-                <span style={{ color: 'var(--muted)', fontWeight: 500 }}>Show:</span>
+                <span style={{ color: 'var(--muted)', fontWeight: 500 }}>{t('catalog.show')}</span>
                 <select
                   value={itemsPerPage}
                   onChange={(e) => {
@@ -608,10 +610,10 @@ export default function CatalogScreen({ navigate }) {
                     touchAction: 'manipulation'
                   }}
                 >
-                  Prev
+                  {t('catalog.prev')}
                 </button>
                 <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink)', minWidth: '64px', textAlign: 'center' }}>
-                  {currentPage} of {totalPages}
+                  {t('catalog.pageOf', { current: currentPage, total: totalPages })}
                 </span>
                 <button
                   disabled={currentPage === totalPages}
@@ -632,7 +634,7 @@ export default function CatalogScreen({ navigate }) {
                     touchAction: 'manipulation'
                   }}
                 >
-                  Next
+                  {t('catalog.next')}
                 </button>
               </div>
             </div>
@@ -647,42 +649,42 @@ export default function CatalogScreen({ navigate }) {
 
                   {filterFormat !== 'all' && (
                     <span className="catalog-chip" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '6px 12px', border: '1px solid var(--border)', borderRadius: '999px', background: 'var(--bg)', cursor: 'pointer' }} onClick={() => setFilterFormat('all')}>
-                      Format: {filterFormat} <X size={12} />
+                      {t('catalog.chipFormat', { value: filterFormat })} <X size={12} />
                     </span>
                   )}
                   {filterSlots !== 'all' && (
                     <span className="catalog-chip" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '6px 12px', border: '1px solid var(--border)', borderRadius: '999px', background: 'var(--bg)', cursor: 'pointer' }} onClick={() => setFilterSlots('all')}>
-                      Slots: {filterSlots} <X size={12} />
+                      {t('catalog.chipSlots', { value: filterSlots })} <X size={12} />
                     </span>
                   )}
                 </div>
               )}
 
               {loading && (
-                <div className="catalog-grid" aria-label="Loading templates">
+                <div className="catalog-grid" aria-label={t('catalog.loadingTemplates')}>
                   {Array.from({ length: itemsPerPage }).map((_, index) => (
                     <EmptySlotCard key={`loading-slot-${index}`} shimmer />
                   ))}
                 </div>
               )}
-              {error && <div className="catalog-state error">Error: {error}</div>}
+              {error && <div className="catalog-state error">{t('catalog.error', { error })}</div>}
 
               {!loading && !error && templates.length === 0 && activeTab === 'cloud' && !isOnline && isElectron() && (
                 <div className="catalog-state catalog-empty-state">
                   <CloudOff size={30} />
-                  <span>You are offline. Cloud templates are not available.</span>
+                  <span>{t('catalog.offlineCloud')}</span>
                 </div>
               )}
               {!loading && !error && templates.length === 0 && !(activeTab === 'cloud' && !isOnline && isElectron()) && (
                 <div className="catalog-state catalog-empty-state">
                   <ImageIcon size={30} />
-                  <span>No templates yet. Create your first layout in the editor.</span>
-                  <Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>Open Editor</Button>
+                  <span>{t('catalog.empty')}</span>
+                  <Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>{t('catalog.openEditor')}</Button>
                 </div>
               )}
 
               {!loading && !error && templates.length > 0 && filteredTemplates.length === 0 && (
-                <div className="catalog-state">No templates match your search filters.</div>
+                <div className="catalog-state">{t('catalog.noMatch')}</div>
               )}
 
               {!loading && !error && filteredTemplates.length > 0 && (
@@ -693,7 +695,7 @@ export default function CatalogScreen({ navigate }) {
                   variants={{ show: { transition: { staggerChildren: 0.04 } } }}
                 >
                   {paginatedTemplates.map((template) => {
-                    const lastKnownName = localStorage.getItem('lastKnownName') || 'Guest';
+                    const lastKnownName = localStorage.getItem('lastKnownName') || t('catalog.guest');
                     const creatorName = template.creator_name || template.profiles?.display_name || user?.name || lastKnownName;
                     return (
                       <CatalogCard 
@@ -750,16 +752,16 @@ export default function CatalogScreen({ navigate }) {
       <Dialog
         isOpen={Boolean(templateToDelete)}
         onClose={() => setTemplateToDelete(null)}
-        title="Delete Template?"
+        title={t('catalog.deleteTitle')}
         size="sm"
         footer={
           <>
-            <Button onClick={() => setTemplateToDelete(null)}>Cancel</Button>
-            <Button variant="danger" onClick={confirmDeleteTemplate}>Delete</Button>
+            <Button onClick={() => setTemplateToDelete(null)}>{t('common.cancel')}</Button>
+            <Button variant="danger" onClick={confirmDeleteTemplate}>{t('common.delete')}</Button>
           </>
         }
       >
-        Are you sure you want to delete this template? This action cannot be undone.
+        {t('catalog.deleteMessage')}
       </Dialog>
     </AppShell>
   );

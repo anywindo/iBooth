@@ -2,7 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useStore } from '../core/useStore';
-import { Sun, Moon, RefreshCcw } from 'lucide-react';
+import { Sun, Moon, RefreshCcw, Languages } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { toggleLanguage } from '../i18n.js';
 import defaultLogo from '../assets/ibootlogo-cb.png';
 import whiteLogo from '../assets/ibootlogo-cw.png';
 import iconLogo from '../assets/favicon.png';
@@ -15,6 +17,7 @@ let furthestHistoryIndex = null;
 
 export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarRight, statusLabel = 'Clear', children, showBackButton = false, onBack, onLogoClick, onNavigateAttempt, hideAuthButton = false, hideAppearance = false }) {
   const { user, logout } = useAuthStore();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const navigationType = useNavigationType();
@@ -69,7 +72,7 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
           <button
             type="button"
             onClick={() => { if (onLogoClick) onLogoClick(); else attemptNavigation(() => navigate('/')); }}
-            aria-label="Go to homepage"
+            aria-label={t('common.goHome')}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -115,7 +118,7 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
                 }}
                 className="auth-button"
               >
-                {user ? user.name || 'Account' : 'Login'}
+                {user ? user.name || t('common.account') : t('common.login')}
               </button>
               {user && showProfileMenu && (
                 <div className="menu-dropdown-content" style={{ position: 'absolute', top: '100%', right: 0, left: 'auto', marginTop: '8px' }}>
@@ -125,14 +128,13 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
                         className="menu-dropdown-item"
                         onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate('/profile')); }}
                       >
-                        Profile
-                      </button>
+                        {t('common.profile')}                      </button>
                       {isElectron() && (
                         <button
                           className="menu-dropdown-item"
                           onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate('/profile?tab=printer')); }}
                         >
-                          Settings
+                          {t('common.settings')}
                         </button>
                       )}
                       <button
@@ -140,7 +142,7 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
                         style={{ color: '#ff4d4f' }}
                         onClick={() => { setShowProfileMenu(false); attemptNavigation(() => handleLogout()); }}
                       >
-                        Log Out
+                        {t('common.logout')}
                       </button>
                     </>
                   ) : (
@@ -150,20 +152,48 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
                           className="menu-dropdown-item"
                           onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate('/profile?tab=printer')); }}
                         >
-                          Settings
+                          {t('common.settings')}
                         </button>
                       )}
                       <button
                         className="menu-dropdown-item"
                         onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate('/auth')); }}
                       >
-                        Login to Cloud
+                        {t('common.loginCloud')}
                       </button>
                     </>
                   )}
                 </div>
               )}
             </div>
+          )}
+          {!hideAppearance && (
+            <button
+              type="button"
+              className="menu-dropdown-button icon"
+              onClick={toggleLanguage}
+              title={t('common.language')}
+              aria-label={t('common.language')}
+              style={{
+                minHeight: '40px',
+                height: '40px',
+                padding: '0 10px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '4px',
+                border: '1px solid var(--line)',
+                borderRadius: '10px',
+                background: 'transparent',
+                boxShadow: 'none',
+                fontSize: '12px',
+                fontWeight: 700,
+                touchAction: 'manipulation'
+              }}
+            >
+              <Languages size={16} />
+              <span>{i18n.language === 'id' ? 'ID' : 'EN'}</span>
+            </button>
           )}
           {!hideAppearance && (
             <button
@@ -183,7 +213,7 @@ export function AppShell({ title, subtitle, actions, menu, statusBar, statusBarR
                 boxShadow: 'none',
                 touchAction: 'manipulation'
               }}
-              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              title={theme === 'dark' ? t('common.lightMode') : t('common.darkMode')}
             >
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>

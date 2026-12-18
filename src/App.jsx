@@ -21,6 +21,7 @@ import { UpdateManager } from './components/UpdateManager.jsx';
 import { ViewportGuard } from './components/ViewportGuard.jsx';
 import { usePageSeo } from './hooks/usePageSeo.js';
 import { getRouteSeoConfig } from './utils/seo.js';
+import { setLanguage } from './i18n.js';
 
 const ProtectedRoute = ({ children, redirectTo = '/' }) => {
   const { isAuthenticated, isLoading } = useAuthStore();
@@ -47,6 +48,13 @@ function AppContent() {
   }, [location.pathname]);
 
   usePageSeo(seoConfig);
+
+  useEffect(() => {
+    // The /id routes show the Indonesian site.
+    if (location.pathname === '/id' || location.pathname.startsWith('/id/')) {
+      setLanguage('id');
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     // In Electron, auth is immediate and local
