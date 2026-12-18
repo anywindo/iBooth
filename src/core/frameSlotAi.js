@@ -33,7 +33,7 @@ export function createFallbackSlots(template) {
     width: slotWidth,
     height: slotHeight,
     rotation: 0,
-    radius: 18,
+    radius: 0,
     fit: "cover",
     mirror: true
     };
@@ -173,10 +173,6 @@ function mergeCandidates(candidates) {
   return merged;
 }
 
-function estimateRadius(box) {
-  return clamp(Math.round(Math.min(box.width, box.height) * 0.045), 8, 28);
-}
-
 function sortBoxesForSlotPattern(boxes, template) {
   if (boxes.length <= 1) return [...boxes];
 
@@ -226,7 +222,7 @@ function boxesToSlots(boxes, template) {
       width: clamp(Math.round(box.width - 10), 60, template.width),
       height: clamp(Math.round(box.height - 10), 60, template.height),
       rotation: 0,
-      radius: estimateRadius(box),
+      radius: 0,
       fit: "cover",
       mirror: true
     }));

@@ -6,6 +6,28 @@ export const CANVAS_PRESETS = [
   { id: "square-4x4", name: "Square 4 x 4 in", width: 1200, height: 1200, mmWidth: 101.6, mmHeight: 101.6, dpi: 300 }
 ];
 
+export const TEMPLATE_THEMES = [
+  "General",
+  "Wedding",
+  "Birthday",
+  "Graduation",
+  "Anniversary",
+  "Party & Festival",
+  "Corporate",
+  "Baby & Bridal Shower",
+  "Retro & Vintage",
+  "Seasonal & Holiday",
+  "Movie",
+  "Other"
+];
+
+export const TEMPLATE_COLOR_STYLES = [
+  "Light",
+  "Dark",
+  "Monochrome",
+  "Colorful"
+];
+
 export const DEFAULT_PRESET_ID = "strip-51x152";
 export const OUTPUT = CANVAS_PRESETS.find((preset) => preset.id === DEFAULT_PRESET_ID);
 export const STORAGE_KEY = "photobooth-desktop-template";

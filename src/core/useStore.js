@@ -20,10 +20,10 @@ export function createDefaultTemplate() {
     bleed: 2,
     frameImage: "",
     slots: [
-      { id: uid(), name: "Slot 1", x: 62, y: 80, width: 478, height: 392, rotation: 0, radius: 18, fit: "cover", mirror: true },
-      { id: uid(), name: "Slot 2", x: 62, y: 510, width: 478, height: 392, rotation: 0, radius: 18, fit: "cover", mirror: true },
-      { id: uid(), name: "Slot 3", x: 62, y: 940, width: 478, height: 392, rotation: 0, radius: 18, fit: "cover", mirror: true },
-      { id: uid(), name: "Slot 4", x: 62, y: 1370, width: 478, height: 300, rotation: 0, radius: 18, fit: "cover", mirror: true }
+      { id: uid(), name: "Slot 1", x: 62, y: 80, width: 478, height: 392, rotation: 0, radius: 0, fit: "cover", mirror: true },
+      { id: uid(), name: "Slot 2", x: 62, y: 510, width: 478, height: 392, rotation: 0, radius: 0, fit: "cover", mirror: true },
+      { id: uid(), name: "Slot 3", x: 62, y: 940, width: 478, height: 392, rotation: 0, radius: 0, fit: "cover", mirror: true },
+      { id: uid(), name: "Slot 4", x: 62, y: 1370, width: 478, height: 300, rotation: 0, radius: 0, fit: "cover", mirror: true }
     ]
   };
 }

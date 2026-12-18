@@ -6,6 +6,9 @@ import { useStore } from '../core/useStore.js';
 import { useAuthStore } from '../store/authStore.js';
 import { analyzeFrameSlots } from '../core/frameSlotAi.js';
 import { compressToTransparentWebp } from '../utils/compressor.js';
+import { TEMPLATE_COLOR_STYLES, TEMPLATE_THEMES } from '../core/constants.js';
+import { isElectron } from '../core/platform.js';
+import { findBestPresetForFrame } from './editor/editorUtils.js';
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -143,18 +146,26 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
       showToast('No slots detected. Use Advanced Editor to add them manually.', 'warning');
       return;
     }
+    if (!isElectron() && !user?.id) {
+      showToast('Please log in to publish templates to the cloud.', 'warning');
+      return;
+    }
 
     setIsSaving(true);
     try {
+      const preset = findBestPresetForFrame(frameSize);
+      const parsedTags = tags.split(',').map((t) => t.trim()).filter(Boolean);
       const newTemplate = {
         name,
+        presetId: preset.id,
+        dpi: preset.dpi,
+        description,
+        tags: parsedTags,
+        theme,
+        colorStyle,
         details: {
           format,
-          slotsCount: analyzedSlots.length,
-          description,
-          tags: tags.split(',').map(t => t.trim()).filter(Boolean),
-          theme,
-          colorStyle
+          slotsCount: analyzedSlots.length
         },
         slots: analyzedSlots,
         frameImage,
@@ -163,7 +174,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
         background: '#ffffff'
       };
 
-      const { success, error } = await saveTemplate(newTemplate, user.id, null);
+      const { success, error } = await saveTemplate(newTemplate, user?.id || 'local', null);
       if (!success) throw new Error(error || 'Failed to save');
 
       showToast('Template published successfully!', 'success');
@@ -269,12 +280,9 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                           onChange={(e) => setTheme(e.target.value)}
                           style={{ boxSizing: 'border-box', height: '42px', padding: '0 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none', width: '100%' }}
                         >
-                          <option value="General">General</option>
-                          <option value="Wedding">Wedding</option>
-                          <option value="Birthday">Birthday</option>
-                          <option value="Corporate">Corporate</option>
-                          <option value="Holiday">Holiday</option>
-                          <option value="Vintage">Vintage</option>
+                          {TEMPLATE_THEMES.map((item) => (
+                            <option key={item} value={item}>{item}</option>
+                          ))}
                         </select>
                       </div>
                       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -284,10 +292,9 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                           onChange={(e) => setColorStyle(e.target.value)}
                           style={{ boxSizing: 'border-box', height: '42px', padding: '0 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none', width: '100%' }}
                         >
-                          <option value="Light">Light</option>
-                          <option value="Dark">Dark</option>
-                          <option value="Monochrome">Monochrome</option>
-                          <option value="Colorful">Colorful</option>
+                          {TEMPLATE_COLOR_STYLES.map((style) => (
+                            <option key={style} value={style}>{style}</option>
+                          ))}
                         </select>
                       </div>
                     </div>
@@ -341,7 +348,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                         <div style={{ position: 'relative', width: 'auto', height: '100%', maxHeight: '300px', aspectRatio: `${frameSize.width}/${frameSize.height}` }}>
                           <img src={frameImage} alt="Frame preview" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                           {/* AI Slots Overlay */}
-                          {analyzedSlots.map(slot => (
+                          {analyzedSlots.map((slot, index) => (
                             <div key={slot.id} style={{
                               position: 'absolute',
                               left: `${(slot.x / frameSize.width) * 100}%`,
@@ -352,7 +359,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                               background: 'rgba(var(--accent-rgb), 0.2)',
                               display: 'flex', alignItems: 'center', justifyContent: 'center'
                             }}>
-                              <span style={{ background: 'var(--accent)', color: '#fff', fontSize: '10px', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>Slot {slot.order}</span>
+                              <span style={{ background: 'var(--accent)', color: '#fff', fontSize: '10px', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>Slot {index + 1}</span>
                             </div>
                           ))}
                         </div>

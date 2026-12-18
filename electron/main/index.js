@@ -253,14 +253,6 @@ app.whenReady().then(async () => {
               accelerator: 'CmdOrCtrl+S',
               click: () => mainWindow.webContents.send('editor:action', 'save-template')
             },
-            {
-              label: 'Import from JSON...',
-              click: () => mainWindow.webContents.send('editor:action', 'import-json')
-            },
-            {
-              label: 'Export to JSON...',
-              click: () => mainWindow.webContents.send('editor:action', 'export-json')
-            },
             { type: 'separator' },
             {
               label: 'Upload Frame...',
