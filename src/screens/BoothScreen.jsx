@@ -6,7 +6,7 @@ import { Button } from '../components/Button.jsx';
 import TemplateCanvas, { drawTemplateToCanvas } from '../components/TemplateCanvas.jsx';
 import Dialog from '../components/Dialog.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2, Maximize2, Minimize2, Repeat } from 'lucide-react';
+import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2, Maximize2, Minimize2, Repeat, Home } from 'lucide-react';
 import rioImage from '../assets/rio.jpg';
 import shutterBeepSound from '../assets/SHUTTER BEEP.mp3';
 import shutterSound from '../assets/SHUTTER.mp3';
@@ -644,16 +644,35 @@ export default function BoothScreen({ navigate }) {
     }, 'image/png');
   }
 
-  const actions = (
-    <>
-      {/* Empty actions since Exit moved to bottom controls */}
-    </>
+  const handleGoHome = () => {
+    if (capturedCount > 0) {
+      setPendingNavigation(() => () => navigate('/'));
+      return;
+    }
+    liveClipPromisesRef.current = [];
+    setBooth(null);
+    clearSessionMedia();
+    clearFinalSession();
+    navigate('/');
+  };
+
+  const menu = (
+    <button
+      type="button"
+      className="menu-dropdown-button"
+      onClick={handleGoHome}
+      title="Return to Home"
+      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+    >
+      <Home size={16} />
+      <span>Home</span>
+    </button>
   );
 
   return (
     <AppShell
       title="iBooth"
-      actions={actions}
+      menu={menu}
       hideAuthButton={true}
       onBack={() => setPendingNavigation(() => () => navigate(returnTo))}
       onNavigateAttempt={(action) => setPendingNavigation(() => action)}

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowUpRight, Camera, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Camera, Sparkles, X, Home as HomeIcon } from 'lucide-react';
 import { AppShell } from '../components/AppShell.jsx';
 import ReactMarkdown from 'react-markdown';
 import { useNavigate } from 'react-router-dom';
@@ -340,7 +340,7 @@ export default function LandingScreen() {
   const menu = (
     <div style={{ display: 'flex', gap: '8px' }}>
       {/* <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button> */}
-      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
+      <button className="menu-dropdown-button" onClick={() => navigate('/')} title="Return to Home" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><HomeIcon size={16} /><span>Home</span></button>
       {/* <div className="menu-dropdown" onMouseLeave={() => setHelpMenuOpen(false)}>
         <button className="menu-dropdown-button" onPointerDown={() => setHelpMenuOpen(!helpMenuOpen)}>Help</button>
         {helpMenuOpen && (

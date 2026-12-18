@@ -6,7 +6,7 @@ import { AppShell } from '../components/AppShell';
 import { useAuthStore } from '../store/authStore';
 import { useStore, normalizeTemplate } from '../core/useStore';
 import { DEFAULT_EXPORT_SETTINGS } from '../core/constants.js';
-import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal } from 'lucide-react';
+import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
 import { getSettingsPinLength, hasSettingsPin, isValidPinFormat, recordSettingsPinLength, saveSettingsPin, verifySettingsPin } from '../core/settingsPin.js';
 import { PinLockOverlay } from '../components/PinLockOverlay.jsx';
@@ -74,7 +74,7 @@ export default function ProfileScreen({ navigate }) {
   const [showAboutModal, setShowAboutModal] = useState(false);
   const menu = (
     <div style={{ display: 'flex', gap: '8px' }}>
-      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
+      <button className="menu-dropdown-button" onClick={() => navigate('/')} title="Return to Home" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><HomeIcon size={16} /><span>Home</span></button>
       {/* <div className="menu-dropdown" onMouseLeave={() => setHelpMenuOpen(false)}>
         <button className="menu-dropdown-button" onPointerDown={() => setHelpMenuOpen(!helpMenuOpen)}>Help</button>
         {helpMenuOpen && (

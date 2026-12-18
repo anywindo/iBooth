@@ -1,3 +1,4 @@
+import { Home as HomeIcon } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useStore, normalizeTemplate, uid } from '../core/useStore.js';
@@ -881,7 +882,7 @@ Instructions:
 
   const menu = (
     <div style={{ display: 'flex', gap: '8px' }}>
-      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
+      <button className="menu-dropdown-button" onClick={() => navigate('/')} title="Return to Home" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><HomeIcon size={16} /><span>Home</span></button>
       {!(isElectron() && isMac()) && (
         <>
           <div className="menu-dropdown" onMouseLeave={() => setMenuOpen(false)}>

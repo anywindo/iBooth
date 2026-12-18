@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /profile
+Disallow: /editor
+Disallow: /preview
+Disallow: /reset-password
+Disallow: /s/
+
+Sitemap: https://ibooth.arwndoprtma.space/sitemap.xml

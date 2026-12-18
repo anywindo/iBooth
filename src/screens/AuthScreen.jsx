@@ -1,3 +1,4 @@
+import { Home as HomeIcon } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -257,7 +258,7 @@ export default function AuthScreen({ navigate }) {
       hideAuthButton={true}
       menu={
         <div style={{ display: 'flex', gap: '8px' }}>
-          <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
+          <button className="menu-dropdown-button" onClick={() => navigate('/')} title="Return to Home" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><HomeIcon size={16} /><span>Home</span></button>
         </div>
       }
     >

@@ -113,11 +113,7 @@ export default function CatalogScreen({ navigate }) {
     }
   };
 
-  const menu = (
-    <div style={{ display: 'flex', gap: '8px' }}>
-      <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button>
-    </div>
-  );
+  const menu = null;
 
   useEffect(() => {
     if (!isElectron()) return;
