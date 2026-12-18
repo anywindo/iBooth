@@ -157,6 +157,33 @@ export default function ShareSessionScreen() {
             </div>
 
             <div className="guest-share-grid">
+              {manifest.files?.strip && (
+                <section className="guest-share-card">
+                  <div className="guest-share-card-head">
+                    <span className="guest-share-card-title">
+                      <ImageIcon size={18} />
+                      <span>{t('share.photoStrip')}</span>
+                    </span>
+                    <button
+                      type="button"
+                      className="primary guest-save-btn"
+                      disabled={downloadingKey === 'strip'}
+                      onClick={() => downloadAsset(manifest.files.strip, `${slugName}-strip.png`, 'strip')}
+                    >
+                      {downloadingKey === 'strip' ? <Loader2 size={16} className="spin" /> : <Download size={16} />}
+                      <span>{t('share.savePhoto')}</span>
+                    </button>
+                  </div>
+                  <div className="guest-share-media-box">
+                    <img
+                      src={manifest.files.strip}
+                      alt="Photo Strip"
+                      className="guest-share-media"
+                    />
+                  </div>
+                </section>
+              )}
+
               {manifest.files?.liveVideo && (
                 <section className="guest-share-card">
                   <div className="guest-share-card-head">
@@ -229,33 +256,6 @@ export default function ShareSessionScreen() {
                       controls
                       controlsList="nodownload noplaybackrate"
                       disablePictureInPicture
-                      className="guest-share-media"
-                    />
-                  </div>
-                </section>
-              )}
-
-              {manifest.files?.strip && (
-                <section className="guest-share-card">
-                  <div className="guest-share-card-head">
-                    <span className="guest-share-card-title">
-                      <ImageIcon size={18} />
-                      <span>{t('share.photoStrip')}</span>
-                    </span>
-                    <button
-                      type="button"
-                      className="primary guest-save-btn"
-                      disabled={downloadingKey === 'strip'}
-                      onClick={() => downloadAsset(manifest.files.strip, `${slugName}-strip.png`, 'strip')}
-                    >
-                      {downloadingKey === 'strip' ? <Loader2 size={16} className="spin" /> : <Download size={16} />}
-                      <span>{t('share.savePhoto')}</span>
-                    </button>
-                  </div>
-                  <div className="guest-share-media-box">
-                    <img
-                      src={manifest.files.strip}
-                      alt="Photo Strip"
                       className="guest-share-media"
                     />
                   </div>
