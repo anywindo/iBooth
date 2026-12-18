@@ -1,3 +1,14 @@
+## [0.0.3] - 2026-12-19 - Editor Overhaul, Default Camera & Electron OAuth
+
+### Changelogs
+- Overhauled the template editor with rulers/guides, layout tools, layer tools, context menu, and updated topbar layout.
+- Added Default Camera selection in Settings with persistence and auto-selection in Booth.
+- Added first-visit photobooth tutorial, booth shot preview, and custom dropdown UI.
+- Fixed overlapping Printer Driver Options dropdowns in Settings.
+- Opened Google OAuth in the external browser with loopback callback on Electron.
+- Improved share page layout and configured R2 public URL handling (`cdn.arwndoprtma.space`).
+- Updated media encoder handling and release metadata/download links to `0.0.3`.
+
 ## [0.0.2] - 2026-12-18 - Indonesian Localization, Security Fixes & Polish
 
 ### Changelogs

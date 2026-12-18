@@ -57,12 +57,12 @@ export default function DownloadScreen() {
 
   const downloadLinks = {
     mac: {
-      arm64: 'https://github.com/anywindo/iBooth/releases/download/v0.0.2/iBooth-0.0.2-mac-arm64.dmg',
-      x64: 'https://github.com/anywindo/iBooth/releases/download/v0.0.2/iBooth-0.0.2-mac-x64.dmg'
+      arm64: 'https://github.com/anywindo/iBooth/releases/download/v0.0.3/iBooth-0.0.3-mac-arm64.dmg',
+      x64: 'https://github.com/anywindo/iBooth/releases/download/v0.0.3/iBooth-0.0.3-mac-x64.dmg'
     },
     windows: {
-      arm64: 'https://github.com/anywindo/iBooth/releases/download/v0.0.2/iBooth-0.0.2-win-arm64.exe',
-      x64: 'https://github.com/anywindo/iBooth/releases/download/v0.0.2/iBooth-0.0.2-win-x64.exe'
+      arm64: 'https://github.com/anywindo/iBooth/releases/download/v0.0.3/iBooth-0.0.3-win-arm64.exe',
+      x64: 'https://github.com/anywindo/iBooth/releases/download/v0.0.3/iBooth-0.0.3-win-x64.exe'
     }
   };
 
