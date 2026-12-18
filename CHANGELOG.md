@@ -1,3 +1,10 @@
+## [0.0.2] - 2026-12-18 - Indonesian Localization, Security Fixes & Polish
+
+### Changelogs
+- Added Indonesian (`id`) and English (`en`) localization across the app, including Catalog, Booth, Preview, Download, Share Session, Editor, Profile/Settings, Template Drawer, PIN Lock overlay, and Viewport Guard.
+- Updated dependencies via `npm audit fix` to resolve 72 security vulnerabilities.
+- Updated release metadata and download links to `0.0.2`.
+
 ## [0.0.1-stable] - 2026-07-XX - Template Creation Wizard & Stability Improvements
 
 ### Known Bugs

@@ -1,6 +1,6 @@
 {
   "name": "iBooth",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "main": "./out/main/index.js",
   "scripts": {
@@ -53,5 +53,11 @@
   },
   "overrides": {
     "postcss": "^8.5.16"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "ffmpeg-static@5.3.0": true,
+    "fsevents@2.3.3": true,
+    "electron-winstaller@5.4.0": true
   }
 }
