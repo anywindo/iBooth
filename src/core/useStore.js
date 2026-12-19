@@ -57,7 +57,7 @@ export function normalizeTemplate(template) {
       rotation: Number(slot.rotation) || 0,
       radius: Number(slot.radius) || 0,
       fit: slot.fit || "cover",
-      mirror: Boolean(slot.mirror)
+      mirror: slot.mirror == null ? true : Boolean(slot.mirror)
     }))
   };
 }

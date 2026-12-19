@@ -266,7 +266,8 @@ function collectSlots(layers, offsetX = 0, offsetY = 0, acc = []) {
         height: Math.round(layer.height),
         rotation: Number(layer.rotation) || 0,
         radius: Number(layer.radius) || 0,
-        fit: layer.fit || 'cover'
+        fit: layer.fit || 'cover',
+        mirror: layer.mirror == null ? true : Boolean(layer.mirror)
       });
     } else if (layer.type === 'group' && Array.isArray(layer.children)) {
       collectSlots(layer.children, offsetX + layer.x, offsetY + layer.y, acc);
