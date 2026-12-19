@@ -382,6 +382,11 @@
     "refreshing": "Refreshing...",
     "systemDefaultCam": "System Default (First Available)",
     "cameraPermissionHint": "Click \"Refresh Cameras\" to grant camera permission and show device names.",
+    "testPrint": "Test Print",
+    "testingPrint": "Testing...",
+    "testCamera": "Test Camera",
+    "stopCameraTest": "Stop Test",
+    "cameraTestError": "Could not open camera. Please check permissions or select another device.",
     "exportTitle": "Default Export Settings",
     "exportDesc": "Pre-configure default format, quality, color mode, and print bleed applied automatically to every photo session."
   }

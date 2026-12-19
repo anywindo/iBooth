@@ -511,6 +511,11 @@
     "refreshing": "Memuat...",
     "systemDefaultCam": "Default Sistem (Pertama Tersedia)",
     "cameraPermissionHint": "Klik \"Muat Ulang Kamera\" untuk memberi izin kamera dan menampilkan nama perangkat.",
+    "testPrint": "Tes Cetak",
+    "testingPrint": "Mencetak...",
+    "testCamera": "Tes Kamera",
+    "stopCameraTest": "Hentikan Tes",
+    "cameraTestError": "Gagal membuka kamera. Periksa izin kamera atau pilih perangkat lain.",
     "exportTitle": "Setelan Ekspor Default",
     "exportDesc": "Atur format, kualitas, mode warna, dan margin bleed default yang diterapkan otomatis pada setiap sesi foto."
   }
