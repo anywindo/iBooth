@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { AppShell } from '../components/AppShell';
 import { useAuthStore } from '../store/authStore';
-import { useStore, normalizeTemplate, getFirstKioskGate } from '../core/useStore';
+import { useStore, normalizeTemplate, getFirstKioskGate, getNextKioskGate } from '../core/useStore';
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_KIOSK_SETTINGS } from '../core/constants.js';
 import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon, RefreshCw, Maximize2, Minimize2, Eye, Upload, Clock, FileText, QrCode, Palette, RotateCcw } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
@@ -1850,61 +1850,107 @@ export default function ProfileScreen({ navigate }) {
 
                 {/* QRIS Payment Mockup */}
                 <div style={{ paddingTop: '16px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-                    <label htmlFor="kiosk-payment-enabled" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                      <input
-                        type="checkbox"
-                        id="kiosk-payment-enabled"
-                        checked={Boolean(kioskSettings?.paymentEnabled)}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentEnabled: e.target.checked })}
-                        style={{ width: 'auto', margin: 0 }}
-                      />
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 260px' }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        <QrCode size={15} /> Enable QRIS Payment Screen (Mockup)
+                        <QrCode size={15} /> {t('settingsTabs.enablePayment')}
                       </span>
-                    </label>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setIsPreviewingPayment(true)}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                    >
-                      <Eye size={14} /> Preview Payment
-                    </Button>
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
-                    <div className="profile-field" style={{ marginBottom: 0 }}>
-                      <Label htmlFor="kiosk-payment-merchant">Merchant Name</Label>
-                      <Input
-                        id="kiosk-payment-merchant"
-                        type="text"
-                        value={kioskSettings?.paymentMerchantName ?? ''}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentMerchantName: e.target.value })}
-                        placeholder="iBooth Studio"
-                      />
+                      <span style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                        {kioskSettings?.paymentEnabled ? t('settingsTabs.paymentModeOnDesc') : t('settingsTabs.paymentModeOffDesc')}
+                      </span>
                     </div>
-                    <div className="profile-field" style={{ marginBottom: 0 }}>
-                      <Label htmlFor="kiosk-payment-amount">Price (IDR)</Label>
-                      <Input
-                        id="kiosk-payment-amount"
-                        type="number"
-                        min={0}
-                        step={1000}
-                        value={kioskSettings?.paymentAmountIdr ?? 25000}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentAmountIdr: Math.max(0, Number(e.target.value) || 0) })}
-                      />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <div
+                        role="group"
+                        aria-label={t('settingsTabs.enablePayment')}
+                        style={{
+                          display: 'inline-flex',
+                          border: '1px solid var(--border)',
+                          borderRadius: '10px',
+                          padding: '2px',
+                          background: 'var(--bg)',
+                          gap: '2px'
+                        }}
+                      >
+                        <Button
+                          type="button"
+                          variant={kioskSettings?.paymentEnabled ? 'primary' : 'ghost'}
+                          size="sm"
+                          aria-pressed={Boolean(kioskSettings?.paymentEnabled)}
+                          onClick={() => setKioskSettings({ ...kioskSettings, paymentEnabled: true })}
+                        >
+                          {t('settingsTabs.paymentOn')}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant={!kioskSettings?.paymentEnabled ? 'primary' : 'ghost'}
+                          size="sm"
+                          aria-pressed={!kioskSettings?.paymentEnabled}
+                          onClick={() => {
+                            const nextSettings = { ...kioskSettings, paymentEnabled: false };
+                            setKioskSettings(nextSettings);
+                            if (kioskStep === 'payment') {
+                              const nextStep = getNextKioskGate('payment', nextSettings);
+                              setKioskStep(nextStep);
+                              if (nextStep === 'active') {
+                                startKioskSessionTimer();
+                              }
+                            }
+                          }}
+                        >
+                          {t('settingsTabs.paymentOff')}
+                        </Button>
+                      </div>
+                      {Boolean(kioskSettings?.paymentEnabled) && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setIsPreviewingPayment(true)}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                        >
+                          <Eye size={14} /> {t('settingsTabs.previewPayment')}
+                        </Button>
+                      )}
                     </div>
                   </div>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-payment-subtitle">Payment Instructions</Label>
-                    <Input
-                      id="kiosk-payment-subtitle"
-                      type="text"
-                      value={kioskSettings?.paymentSubtitle ?? ''}
-                      onChange={(e) => setKioskSettings({ ...kioskSettings, paymentSubtitle: e.target.value })}
-                      placeholder="Scan the QRIS code with your e-wallet or mobile banking app"
-                    />
-                  </div>
+                  {Boolean(kioskSettings?.paymentEnabled) && (
+                    <>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
+                        <div className="profile-field" style={{ marginBottom: 0 }}>
+                          <Label htmlFor="kiosk-payment-merchant">{t('settingsTabs.merchantName')}</Label>
+                          <Input
+                            id="kiosk-payment-merchant"
+                            type="text"
+                            value={kioskSettings?.paymentMerchantName ?? ''}
+                            onChange={(e) => setKioskSettings({ ...kioskSettings, paymentMerchantName: e.target.value })}
+                            placeholder="iBooth Studio"
+                          />
+                        </div>
+                        <div className="profile-field" style={{ marginBottom: 0 }}>
+                          <Label htmlFor="kiosk-payment-amount">{t('settingsTabs.priceIdr')}</Label>
+                          <Input
+                            id="kiosk-payment-amount"
+                            type="number"
+                            min={0}
+                            step={1000}
+                            value={kioskSettings?.paymentAmountIdr ?? 25000}
+                            onChange={(e) => setKioskSettings({ ...kioskSettings, paymentAmountIdr: Math.max(0, Number(e.target.value) || 0) })}
+                          />
+                        </div>
+                      </div>
+                      <div className="profile-field" style={{ marginBottom: 0 }}>
+                        <Label htmlFor="kiosk-payment-subtitle">{t('settingsTabs.paymentInstructions')}</Label>
+                        <Input
+                          id="kiosk-payment-subtitle"
+                          type="text"
+                          value={kioskSettings?.paymentSubtitle ?? ''}
+                          onChange={(e) => setKioskSettings({ ...kioskSettings, paymentSubtitle: e.target.value })}
+                          placeholder="Scan the QRIS code with your e-wallet or mobile banking app"
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </CardContent>

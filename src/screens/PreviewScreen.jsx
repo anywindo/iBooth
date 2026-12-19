@@ -222,6 +222,7 @@ export default function PreviewScreen({ navigate }) {
   const [showNewSessionDialog, setShowNewSessionDialog] = useState(false);
   const [printCopies, setPrintCopies] = useState(1);
   const [printState, setPrintState] = useState('idle'); // 'idle' | 'printing' | 'printed'
+  const isBackToBoothLocked = isKioskActive && printState !== 'idle';
   const configuredMaxCopies = isKioskActive ? (Number(kioskSettings?.maxPrintCopies) || 0) : 0;
   const maxAllowedCopies = configuredMaxCopies > 0 ? Math.min(99, configuredMaxCopies) : 99;
 
@@ -1451,7 +1452,12 @@ export default function PreviewScreen({ navigate }) {
             <button
               type="button"
               className="touch-action-btn touch-action-subtle"
-              onClick={() => navigate(`/booth/${template.id}`, { state: { returnTo } })}
+              disabled={isBackToBoothLocked}
+              style={isBackToBoothLocked ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+              onClick={() => {
+                if (isBackToBoothLocked) return;
+                navigate(`/booth/${template.id}`, { state: { returnTo } });
+              }}
             >
               <ArrowLeft size={18} />
               <span>{t('preview.backToBooth')}</span>

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
-import { useStore } from '../core/useStore';
+import { useStore, getFirstKioskGate } from '../core/useStore';
 import { Sun, Moon, RefreshCcw, Languages, HelpCircle, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toggleLanguage } from '../i18n.js';
@@ -27,8 +27,12 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
   const isKioskActive = useStore((state) => state.isKioskActive);
   const setIsKioskActive = useStore((state) => state.setIsKioskActive);
   const kioskSettings = useStore((state) => state.kioskSettings);
+  const setKioskSettings = useStore((state) => state.setKioskSettings);
   const kioskStep = useStore((state) => state.kioskStep);
+  const setKioskStep = useStore((state) => state.setKioskStep);
   const kioskSessionEndsAt = useStore((state) => state.kioskSessionEndsAt);
+  const startKioskSessionTimer = useStore((state) => state.startKioskSessionTimer);
+  const clearKioskSessionTimer = useStore((state) => state.clearKioskSessionTimer);
   const [remainingSeconds, setRemainingSeconds] = useState(null);
 
   useEffect(() => {
@@ -91,6 +95,28 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
   const handleLogout = async () => {
     await logout();
     navigate('/', { replace: true });
+  };
+
+  const handleLaunchKiosk = async () => {
+    if (!isElectron() || !window.electronAPI?.kiosk?.set) return;
+    try {
+      const actualState = await window.electronAPI.kiosk.set(true);
+      const enabled = Boolean(actualState);
+      setIsKioskActive(enabled);
+      setKioskSettings({ ...kioskSettings, enabled });
+      if (enabled) {
+        const firstGate = getFirstKioskGate(kioskSettings);
+        setKioskStep(firstGate);
+        if (firstGate === 'active') {
+          startKioskSessionTimer();
+        } else {
+          clearKioskSessionTimer();
+        }
+        navigate('/');
+      }
+    } catch {
+      // Ignore IPC errors
+    }
   };
 
   const attemptNavigation = (action) => {
@@ -201,6 +227,14 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
                           {t('common.settings')}
                         </button>
                       )}
+                      {isElectron() && !isKioskActive && (
+                        <button
+                          className="menu-dropdown-item"
+                          onClick={() => { setShowProfileMenu(false); attemptNavigation(() => handleLaunchKiosk()); }}
+                        >
+                          {t('common.launchKiosk')}
+                        </button>
+                      )}
                       {!isKioskActive && (
                         <button
                           className="menu-dropdown-item"
@@ -219,6 +253,14 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
                           onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate('/profile?tab=printer')); }}
                         >
                           {t('common.settings')}
+                        </button>
+                      )}
+                      {isElectron() && !isKioskActive && (
+                        <button
+                          className="menu-dropdown-item"
+                          onClick={() => { setShowProfileMenu(false); attemptNavigation(() => handleLaunchKiosk()); }}
+                        >
+                          {t('common.launchKiosk')}
                         </button>
                       )}
                       <button

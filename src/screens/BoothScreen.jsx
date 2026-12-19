@@ -272,6 +272,20 @@ export default function BoothScreen({ navigate }) {
   }, [session]);
 
   useEffect(() => {
+    const existingMedia = useStore.getState().sessionMedia;
+    if (
+      existingMedia &&
+      existingMedia.sessionId === session.id &&
+      Array.isArray(existingMedia.liveClips)
+    ) {
+      liveClipPromisesRef.current = template.slots.map((_, index) => {
+        const clip = existingMedia.liveClips[index];
+        return clip ? Promise.resolve(clip) : null;
+      });
+    }
+  }, [session.id, template?.slots?.length]);
+
+  useEffect(() => {
     activeEffectRef.current = activeEffect;
   }, [activeEffect]);
 
@@ -682,6 +696,7 @@ export default function BoothScreen({ navigate }) {
         liveClips,
         stillStripBlob: blob,
         liveVideoBlob: null,
+        liveReelBlob: null,
         loopGifBlob: null,
         shareInfo: null,
       });
