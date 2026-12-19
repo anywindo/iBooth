@@ -7,7 +7,7 @@ import { Button } from '../components/Button.jsx';
 import TemplateCanvas, { drawTemplateToCanvas } from '../components/TemplateCanvas.jsx';
 import Dialog from '../components/Dialog.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2, Maximize2, Minimize2, Repeat, Home, X, ArrowLeftRight } from 'lucide-react';
+import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2, Maximize2, Minimize2, Repeat, Home } from 'lucide-react';
 import rioImage from '../assets/rio.jpg';
 import shutterBeepSound from '../assets/SHUTTER BEEP.mp3';
 import shutterSound from '../assets/SHUTTER.mp3';
@@ -19,6 +19,7 @@ import p400LutUrl from '../assets/luts/P400.cube?url';
 import viceLutUrl from '../assets/luts/Vice.cube?url';
 import { loadLut, applyLutToCanvas, applyLutToImageData, createWebGlLutRenderer } from '../core/lut.js';
 import { applyDuotoneToCanvas, applyDuotoneToImageData, createWebGlDuotoneRenderer } from '../core/duotone.js';
+import { DuotoneBubble } from '../components/DuotoneBubble.jsx';
 import { createLiveRingBuffer } from '../core/liveCapture.js';
 import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
 import { Select } from '../components/ui/Select.jsx';
@@ -354,7 +355,7 @@ export default function BoothScreen({ navigate }) {
       const paneRect = pane.getBoundingClientRect();
       const cellRect = cell.getBoundingClientRect();
       const cellCenter = cellRect.top - paneRect.top + cellRect.height / 2;
-      const bubbleHeight = 196;
+      const bubbleHeight = 380;
       const minTop = 76;
       const maxTop = Math.max(minTop, paneRect.height - bubbleHeight - 16);
       setDuotoneBubbleTop(clamp(cellCenter - 40, minTop, maxTop));
@@ -886,70 +887,12 @@ export default function BoothScreen({ navigate }) {
             </aside>
             <AnimatePresence>
               {activeEffect.duotone && isDuotoneOpen && (
-                <motion.div
-                  className="duotone-bubble"
-                  style={{ top: `${duotoneBubbleTop}px` }}
-                  initial={{ opacity: 0, x: -10, scale: 0.96 }}
-                  animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={{ opacity: 0, x: -10, scale: 0.96 }}
-                  transition={{ duration: 0.16, ease: 'easeOut' }}
-                  role="dialog"
-                  aria-label="Duo Tone color controls"
-                >
-                  <div className="duotone-bubble-header">
-                    <span className="duotone-bubble-title">Duo Tone</span>
-                    <div className="duotone-bubble-actions">
-                      <button
-                        type="button"
-                        className="duotone-icon-btn"
-                        onClick={() => setDuotoneColors((prev) => ({ shadow: prev.highlight, highlight: prev.shadow }))}
-                        title="Swap colors"
-                        aria-label="Swap highlight and shadow colors"
-                      >
-                        <ArrowLeftRight size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="duotone-icon-btn"
-                        onClick={() => setIsDuotoneOpen(false)}
-                        title="Close"
-                        aria-label="Close Duo Tone controls"
-                      >
-                        <X size={15} />
-                      </button>
-                    </div>
-                  </div>
-                  <div
-                    className="duotone-gradient-bar"
-                    style={{ background: `linear-gradient(90deg, ${duotoneColors.shadow} 0%, ${duotoneColors.highlight} 100%)` }}
-                  />
-                  <label className="duotone-picker-row">
-                    <span className="duotone-picker-label">Highlight</span>
-                    <div className="duotone-picker-control">
-                      <span className="duotone-hex">{duotoneColors.highlight.toUpperCase()}</span>
-                      <input
-                        type="color"
-                        className="duotone-color-input"
-                        value={duotoneColors.highlight}
-                        onChange={(e) => setDuotoneColors((prev) => ({ ...prev, highlight: e.target.value }))}
-                        aria-label="Highlight color"
-                      />
-                    </div>
-                  </label>
-                  <label className="duotone-picker-row">
-                    <span className="duotone-picker-label">Shadow</span>
-                    <div className="duotone-picker-control">
-                      <span className="duotone-hex">{duotoneColors.shadow.toUpperCase()}</span>
-                      <input
-                        type="color"
-                        className="duotone-color-input"
-                        value={duotoneColors.shadow}
-                        onChange={(e) => setDuotoneColors((prev) => ({ ...prev, shadow: e.target.value }))}
-                        aria-label="Shadow color"
-                      />
-                    </div>
-                  </label>
-                </motion.div>
+                <DuotoneBubble
+                  top={duotoneBubbleTop}
+                  duotoneColors={duotoneColors}
+                  onChangeColors={setDuotoneColors}
+                  onClose={() => setIsDuotoneOpen(false)}
+                />
               )}
             </AnimatePresence>
             <motion.div 
