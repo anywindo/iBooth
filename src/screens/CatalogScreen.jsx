@@ -719,7 +719,15 @@ export default function CatalogScreen({ navigate }) {
                 >
                   {paginatedTemplates.map((template, index) => {
                     const lastKnownName = localStorage.getItem('lastKnownName') || t('catalog.guest');
-                    const creatorName = template.creator_name || template.profiles?.display_name || user?.name || lastKnownName;
+                    const resolvedProfileName =
+                      template.creator_name && template.creator_name !== 'Unknown User'
+                        ? template.creator_name
+                        : template.profiles?.display_name;
+                    const creatorName =
+                      resolvedProfileName ||
+                      (template.owner_id === user?.id ? user?.name : null) ||
+                      template.creator_name ||
+                      lastKnownName;
                     return (
                       <CatalogCard 
                         key={template.id}

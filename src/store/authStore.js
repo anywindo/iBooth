@@ -6,6 +6,33 @@ const extractError = (error, defaultMsg) => {
   return error?.message || defaultMsg;
 };
 
+const syncProfileDisplayName = async (userId, displayName, { onlyIfMissing = false } = {}) => {
+  if (!userId || userId === 'local' || !displayName) return;
+  try {
+    if (onlyIfMissing) {
+      const { data: existing, error: fetchError } = await supabase
+        .from('profiles')
+        .select('display_name')
+        .eq('id', userId)
+        .maybeSingle();
+      if (fetchError) {
+        console.warn('Failed to read profile display_name:', fetchError);
+        return;
+      }
+      if (existing?.display_name) return;
+    }
+
+    const { error } = await supabase
+      .from('profiles')
+      .upsert({ id: userId, display_name: displayName }, { onConflict: 'id' });
+    if (error) {
+      console.warn('Failed to sync profile display_name:', error);
+    }
+  } catch (err) {
+    console.warn('syncProfileDisplayName error:', err);
+  }
+};
+
 export const useAuthStore = create((set, get) => {
   // Handle OAuth session callback from external browser in Electron
   if (isElectron() && typeof window !== 'undefined' && window.electronAPI?.auth?.onCallback) {
@@ -52,13 +79,18 @@ export const useAuthStore = create((set, get) => {
         // Delay the profile fetch slightly to ensure the Supabase client has 
         // completely finished initializing its internal auth headers for INITIAL_SESSION
         // Use user_metadata or emailPrefix
-        const name = session.user?.user_metadata?.display_name || emailPrefix;
+        const name = session.user?.user_metadata?.display_name || session.user?.user_metadata?.full_name || session.user?.user_metadata?.name || emailPrefix;
         if (name) {
           localStorage.setItem('lastKnownName', name);
         }
         set(state => ({ 
           user: { ...state.user, ...session.user, name }
         }));
+
+        // Ensure public.profiles.display_name is populated so templates don't show "Unknown User"
+        if (session.user?.id && name) {
+          syncProfileDisplayName(session.user.id, name, { onlyIfMissing: true });
+        }
       } else {
         if (isElectron()) {
           set({ 
@@ -188,6 +220,11 @@ export const useAuthStore = create((set, get) => {
         if (name) {
           const { error } = await supabase.auth.updateUser({ data: { display_name: name } });
           if (error) throw error;
+
+          const { error: profileError } = await supabase
+            .from('profiles')
+            .upsert({ id: user.id, display_name: name }, { onConflict: 'id' });
+          if (profileError) throw profileError;
         }
 
         if (data.email && data.email !== user.email) {
