@@ -72,9 +72,11 @@ export default function CatalogScreen({ navigate }) {
   const [showAboutModal, setShowAboutModal] = useState(false);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const startStageIfFirstVisit = useTutorialStore((s) => s.startStageIfFirstVisit);
+  const isKioskActive = useStore((s) => s.isKioskActive);
+  const kioskStep = useStore((s) => s.kioskStep);
 
   useEffect(() => {
-    if (loading) return;
+    if (loading || (isKioskActive && kioskStep !== 'active')) return;
     let timerId = null;
 
     const scheduleStart = () => {
@@ -98,7 +100,7 @@ export default function CatalogScreen({ navigate }) {
       if (timerId) clearTimeout(timerId);
       window.removeEventListener('ibooth:cookie-consent-resolved', handleConsentResolved);
     };
-  }, [loading, startStageIfFirstVisit]);
+  }, [loading, isKioskActive, kioskStep, startStageIfFirstVisit]);
 
   const handleEditorClick = () => {
     if (!isAuthenticated && !isElectron()) {

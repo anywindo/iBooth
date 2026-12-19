@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { DEFAULT_PRESET_ID, OUTPUT, SESSION_KEY, STORAGE_KEY, THEME_KEY, PRINTER_SETTINGS_KEY, CAMERA_SETTINGS_KEY, DEFAULT_CAMERA_SETTINGS, KIOSK_SETTINGS_KEY, DEFAULT_KIOSK_SETTINGS, EXPORT_SETTINGS_KEY, DEFAULT_EXPORT_SETTINGS, applyTheme, getCanvasPreset, getInitialTheme } from "./constants.js";
 import { supabase } from '../utils/supabase.js';
 import { useAuthStore } from '../store/authStore.js';
+import { useTutorialStore } from '../store/tutorialStore.js';
 import { isElectron } from './platform.js';
 
 // Kiosk flow gate helpers
@@ -519,7 +520,11 @@ export const useStore = create((set, get) => {
       } catch {}
     },
 
-    setIsKioskActive: (active) => set({ isKioskActive: Boolean(active) }),
+    setIsKioskActive: (active) => {
+      const isActive = Boolean(active);
+      set({ isKioskActive: isActive });
+      useTutorialStore.getState().setKioskSessionMode(isActive);
+    },
     setKioskStep: (step) => set({ kioskStep: step }),
     setKioskSessionEndsAt: (endsAt) => set({ kioskSessionEndsAt: endsAt }),
     setKioskGraceUsed: (used) => set({ kioskGraceUsed: Boolean(used) }),
@@ -558,6 +563,7 @@ export const useStore = create((set, get) => {
         cameraStream.getTracks().forEach((track) => track.stop());
       }
       clearFinalSession();
+      useTutorialStore.getState().resetForKioskSession();
       const nextStep = getFirstKioskGate(kioskSettings);
       const minutes = Number(kioskSettings?.sessionDurationMinutes) || 0;
       const autoStartTimer = nextStep === 'active' && minutes > 0;
