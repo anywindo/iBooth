@@ -7,7 +7,7 @@ import { Button } from '../components/Button.jsx';
 import TemplateCanvas, { drawTemplateToCanvas } from '../components/TemplateCanvas.jsx';
 import Dialog from '../components/Dialog.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2, Maximize2, Minimize2, Repeat, Home } from 'lucide-react';
+import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2, Maximize2, Minimize2, Repeat, Home, X, ArrowLeftRight } from 'lucide-react';
 import rioImage from '../assets/rio.jpg';
 import shutterBeepSound from '../assets/SHUTTER BEEP.mp3';
 import shutterSound from '../assets/SHUTTER.mp3';
@@ -18,6 +18,7 @@ import goldenLutUrl from '../assets/luts/Golden.cube?url';
 import p400LutUrl from '../assets/luts/P400.cube?url';
 import viceLutUrl from '../assets/luts/Vice.cube?url';
 import { loadLut, applyLutToCanvas, applyLutToImageData, createWebGlLutRenderer } from '../core/lut.js';
+import { applyDuotoneToCanvas, applyDuotoneToImageData, createWebGlDuotoneRenderer } from '../core/duotone.js';
 import { createLiveRingBuffer } from '../core/liveCapture.js';
 import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
 import { Select } from '../components/ui/Select.jsx';
@@ -61,6 +62,7 @@ const EFFECTS = [
   { name: 'Golden', filter: 'none', lut: goldenLutUrl },
   { name: 'Portra 400', filter: 'none', lut: p400LutUrl },
   { name: 'Vice', filter: 'none', lut: viceLutUrl },
+  { name: 'Duo Tone', filter: 'none', duotone: true },
   { name: 'Jakarta', filter: 'contrast(110%) brightness(110%) saturate(130%) sepia(20%)' },
   { name: 'Rio de Janeiro', filter: 'contrast(130%) saturate(150%) brightness(110%)', overlay: rioImage, blendMode: 'screen', overlaySize: '100% 100%' },
   { name: 'Paris', filter: 'contrast(90%) brightness(110%) sepia(30%) grayscale(20%)' },
@@ -79,20 +81,54 @@ const EFFECTS = [
   { name: 'Faded', filter: 'contrast(80%) brightness(120%) saturate(80%)' },
 ];
 
-function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, onSelect }) {
+function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, duotoneColors, cellRef, onSelect }) {
   const videoRef = useRef(null);
   const lutCanvasRef = useRef(null);
+  const duotoneColorsRef = useRef(duotoneColors);
+  const usesCanvas = Boolean(effect.lut || effect.duotone);
 
   useEffect(() => {
-    if (!effect.lut && videoRef.current && stream) {
+    duotoneColorsRef.current = duotoneColors;
+  }, [duotoneColors]);
+
+  useEffect(() => {
+    if (!usesCanvas && videoRef.current && stream) {
       videoRef.current.srcObject = stream;
     }
-  }, [effect.lut, stream]);
+  }, [usesCanvas, stream]);
 
   useEffect(() => {
-    if (!effect.lut || !stream) return;
+    if (!usesCanvas || !stream) return;
     let cancelled = false;
     let intervalId = null;
+
+    if (effect.duotone) {
+      const drawThumb = () => {
+        const video = sourceVideoRef?.current;
+        const canvas = lutCanvasRef.current;
+        if (!video || !canvas || video.readyState < 2) return;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return;
+        const vw = video.videoWidth || 160;
+        const vh = video.videoHeight || 90;
+        const cw = canvas.width;
+        const ch = canvas.height;
+        const scale = Math.max(cw / vw, ch / vh);
+        const dw = vw * scale;
+        const dh = vh * scale;
+        ctx.drawImage(video, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+        const imageData = ctx.getImageData(0, 0, cw, ch);
+        const colors = duotoneColorsRef.current || { shadow: '#1a1b4b', highlight: '#ff6b6b' };
+        applyDuotoneToImageData(imageData, colors.shadow, colors.highlight);
+        ctx.putImageData(imageData, 0, 0);
+      };
+      drawThumb();
+      intervalId = setInterval(drawThumb, 120);
+      return () => {
+        cancelled = true;
+        if (intervalId) clearInterval(intervalId);
+      };
+    }
 
     loadLut(effect.lut).then((lut) => {
       if (cancelled || !lut) return;
@@ -122,10 +158,11 @@ function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, onSe
       cancelled = true;
       if (intervalId) clearInterval(intervalId);
     };
-  }, [effect.lut, stream, sourceVideoRef]);
+  }, [usesCanvas, effect.lut, effect.duotone, stream, sourceVideoRef]);
 
   return (
     <motion.button 
+      ref={cellRef}
       type="button" 
       className={`effect-cell ${isActive ? 'active' : ''}`} 
       onClick={() => onSelect(effect)}
@@ -135,7 +172,7 @@ function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, onSe
       }}
     >
       <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: 0, overflow: 'hidden' }}>
-        {effect.lut ? (
+        {usesCanvas ? (
           <canvas
             ref={lutCanvasRef}
             width={160}
@@ -224,6 +261,9 @@ export default function BoothScreen({ navigate }) {
   const [flash, setFlash] = useState(false);
   const [previewScale, setPreviewScale] = useState(1);
   const [activeEffect, setActiveEffect] = useState(EFFECTS[0]);
+  const [duotoneColors, setDuotoneColors] = useState({ shadow: '#1a1b4b', highlight: '#ff6b6b' });
+  const [isDuotoneOpen, setIsDuotoneOpen] = useState(false);
+  const [duotoneBubbleTop, setDuotoneBubbleTop] = useState(84);
   const [availableCameras, setAvailableCameras] = useState([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [isAutoCapturing, setIsAutoCapturing] = useState(false);
@@ -235,6 +275,11 @@ export default function BoothScreen({ navigate }) {
   const [previewedShotIndex, setPreviewedShotIndex] = useState(null);
   const activeEffectRef = useRef(activeEffect);
   const isMirroredRef = useRef(isMirrored);
+  const duotoneColorsRef = useRef(duotoneColors);
+  const duotoneRendererRef = useRef(null);
+  const cameraPaneRef = useRef(null);
+  const effectsListRef = useRef(null);
+  const duotoneCellRef = useRef(null);
   const ringBufferRef = useRef(null);
   const liveClipPromisesRef = useRef([]);
   const countdownIntervalRef = useRef(null);
@@ -294,6 +339,39 @@ export default function BoothScreen({ navigate }) {
   useEffect(() => {
     isMirroredRef.current = isMirrored;
   }, [isMirrored]);
+
+  useEffect(() => {
+    duotoneColorsRef.current = duotoneColors;
+    if (duotoneRendererRef.current) {
+      duotoneRendererRef.current.setColors(duotoneColors.shadow, duotoneColors.highlight);
+    }
+  }, [duotoneColors]);
+
+  useEffect(() => {
+    if (!activeEffect.duotone || !isDuotoneOpen) return;
+
+    const updateBubbleTop = () => {
+      const pane = cameraPaneRef.current;
+      const cell = duotoneCellRef.current;
+      if (!pane || !cell) return;
+      const paneRect = pane.getBoundingClientRect();
+      const cellRect = cell.getBoundingClientRect();
+      const cellCenter = cellRect.top - paneRect.top + cellRect.height / 2;
+      const bubbleHeight = 196;
+      const minTop = 76;
+      const maxTop = Math.max(minTop, paneRect.height - bubbleHeight - 16);
+      setDuotoneBubbleTop(clamp(cellCenter - 40, minTop, maxTop));
+    };
+
+    updateBubbleTop();
+    const listEl = effectsListRef.current;
+    listEl?.addEventListener('scroll', updateBubbleTop, { passive: true });
+    window.addEventListener('resize', updateBubbleTop);
+    return () => {
+      listEl?.removeEventListener('scroll', updateBubbleTop);
+      window.removeEventListener('resize', updateBubbleTop);
+    };
+  }, [activeEffect.duotone, isDuotoneOpen]);
 
   useEffect(() => {
     if (!cameraStream) {
@@ -381,11 +459,34 @@ export default function BoothScreen({ navigate }) {
     if (videoRef.current && cameraStream) videoRef.current.srcObject = cameraStream;
   }, [cameraStream]);
 
-  // Real-time WebGL 3D LUT live preview when a .cube LUT filter is active
+  // Real-time WebGL 3D LUT / Duo Tone live preview
   useEffect(() => {
-    if (!activeEffect.lut || !cameraStream) return;
+    if ((!activeEffect.lut && !activeEffect.duotone) || !cameraStream) return;
     const canvas = lutPreviewCanvasRef.current;
     if (!canvas) return;
+
+    if (activeEffect.duotone) {
+      const renderer = createWebGlDuotoneRenderer(canvas);
+      if (!renderer) return;
+      duotoneRendererRef.current = renderer;
+      renderer.setColors(duotoneColorsRef.current.shadow, duotoneColorsRef.current.highlight);
+
+      let cancelled = false;
+      let rafId = null;
+      const tick = () => {
+        if (cancelled) return;
+        renderer.render(videoRef.current, isMirroredRef.current);
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+
+      return () => {
+        cancelled = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        if (duotoneRendererRef.current === renderer) duotoneRendererRef.current = null;
+        renderer.destroy();
+      };
+    }
 
     const renderer = createWebGlLutRenderer(canvas);
     if (!renderer) return;
@@ -409,7 +510,7 @@ export default function BoothScreen({ navigate }) {
       if (rafId) cancelAnimationFrame(rafId);
       renderer.destroy();
     };
-  }, [activeEffect.lut, cameraStream, isMirrored]);
+  }, [activeEffect.lut, activeEffect.duotone, cameraStream, isMirrored]);
 
   useEffect(() => () => stopCameraStream(), [stopCameraStream]);
 
@@ -600,6 +701,8 @@ export default function BoothScreen({ navigate }) {
       if (lut) {
         applyLutToCanvas(canvas, lut);
       }
+    } else if (activeEffect.duotone) {
+      applyDuotoneToCanvas(canvas, duotoneColorsRef.current.shadow, duotoneColorsRef.current.highlight);
     }
     
     if (activeEffect.overlay) {
@@ -742,10 +845,11 @@ export default function BoothScreen({ navigate }) {
     >
       <main className="booth-layout">
         <section className={`booth-main ${isPreviewMaximized ? 'is-maximized' : ''}`}>
-          <div className="camera-pane">
+          <div className="camera-pane" ref={cameraPaneRef}>
             <aside className="effects-sidebar" data-tour="booth-effects">
               <div className="effects-sidebar-title">{t('booth.effects')}</div>
               <motion.div 
+                ref={effectsListRef}
                 className="effects-list"
                 initial="hidden"
                 animate="visible"
@@ -764,11 +868,93 @@ export default function BoothScreen({ navigate }) {
                     sourceVideoRef={videoRef}
                     isActive={activeEffect.name === eff.name}
                     isMirrored={isMirrored}
-                    onSelect={(f) => setActiveEffect(f)} 
+                    duotoneColors={eff.duotone ? duotoneColors : undefined}
+                    cellRef={eff.duotone ? duotoneCellRef : undefined}
+                    onSelect={(f) => {
+                      if (f.duotone) {
+                        if (activeEffect.duotone) {
+                          setIsDuotoneOpen((prev) => !prev);
+                        } else {
+                          setActiveEffect(f);
+                          setIsDuotoneOpen(true);
+                        }
+                      } else {
+                        setActiveEffect(f);
+                        setIsDuotoneOpen(false);
+                      }
+                    }} 
                   />
                 ))}
               </motion.div>
             </aside>
+            <AnimatePresence>
+              {activeEffect.duotone && isDuotoneOpen && (
+                <motion.div
+                  className="duotone-bubble"
+                  style={{ top: `${duotoneBubbleTop}px` }}
+                  initial={{ opacity: 0, x: -10, scale: 0.96 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: -10, scale: 0.96 }}
+                  transition={{ duration: 0.16, ease: 'easeOut' }}
+                  role="dialog"
+                  aria-label="Duo Tone color controls"
+                >
+                  <div className="duotone-bubble-header">
+                    <span className="duotone-bubble-title">Duo Tone</span>
+                    <div className="duotone-bubble-actions">
+                      <button
+                        type="button"
+                        className="duotone-icon-btn"
+                        onClick={() => setDuotoneColors((prev) => ({ shadow: prev.highlight, highlight: prev.shadow }))}
+                        title="Swap colors"
+                        aria-label="Swap highlight and shadow colors"
+                      >
+                        <ArrowLeftRight size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="duotone-icon-btn"
+                        onClick={() => setIsDuotoneOpen(false)}
+                        title="Close"
+                        aria-label="Close Duo Tone controls"
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                  </div>
+                  <div
+                    className="duotone-gradient-bar"
+                    style={{ background: `linear-gradient(90deg, ${duotoneColors.shadow} 0%, ${duotoneColors.highlight} 100%)` }}
+                  />
+                  <label className="duotone-picker-row">
+                    <span className="duotone-picker-label">Highlight</span>
+                    <div className="duotone-picker-control">
+                      <span className="duotone-hex">{duotoneColors.highlight.toUpperCase()}</span>
+                      <input
+                        type="color"
+                        className="duotone-color-input"
+                        value={duotoneColors.highlight}
+                        onChange={(e) => setDuotoneColors((prev) => ({ ...prev, highlight: e.target.value }))}
+                        aria-label="Highlight color"
+                      />
+                    </div>
+                  </label>
+                  <label className="duotone-picker-row">
+                    <span className="duotone-picker-label">Shadow</span>
+                    <div className="duotone-picker-control">
+                      <span className="duotone-hex">{duotoneColors.shadow.toUpperCase()}</span>
+                      <input
+                        type="color"
+                        className="duotone-color-input"
+                        value={duotoneColors.shadow}
+                        onChange={(e) => setDuotoneColors((prev) => ({ ...prev, shadow: e.target.value }))}
+                        aria-label="Shadow color"
+                      />
+                    </div>
+                  </label>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <motion.div 
               className="camera-preview-stage"
               initial={{ opacity: 0, y: 10 }}
@@ -783,11 +969,11 @@ export default function BoothScreen({ navigate }) {
                   height: '100%', 
                   objectFit: 'contain',
                   transform: isMirrored ? 'scaleX(-1)' : 'none',
-                  opacity: activeEffect.lut ? 0 : 1,
-                  position: activeEffect.lut ? 'absolute' : 'relative',
-                  pointerEvents: activeEffect.lut ? 'none' : 'auto'
+                  opacity: activeEffect.lut || activeEffect.duotone ? 0 : 1,
+                  position: activeEffect.lut || activeEffect.duotone ? 'absolute' : 'relative',
+                  pointerEvents: activeEffect.lut || activeEffect.duotone ? 'none' : 'auto'
                 }} />
-                {activeEffect.lut && (
+                {(activeEffect.lut || activeEffect.duotone) && (
                   <canvas
                     ref={lutPreviewCanvasRef}
                     style={{

@@ -74,8 +74,8 @@ export function createLiveRingBuffer({
     ctx.globalCompositeOperation = 'source-over';
 
     const lutCanvas = lutCanvasRef?.current;
-    if (effect.lut && lutCanvas && lutCanvas.width > 0 && lutCanvas.height > 0) {
-      // WebGL LUT renderer already bakes isMirrored into lutCanvas
+    if ((effect.lut || effect.duotone) && lutCanvas && lutCanvas.width > 0 && lutCanvas.height > 0) {
+      // WebGL LUT / Duo Tone renderer already bakes isMirrored into lutCanvas
       drawCover(lutCanvas, lutCanvas.width, lutCanvas.height, false);
     } else {
       ctx.filter = effect.filter && effect.filter !== 'none' ? effect.filter : 'none';
