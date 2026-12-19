@@ -409,13 +409,6 @@ export default function BoothScreen({ navigate }) {
   useEffect(() => () => stopCameraStream(), [stopCameraStream]);
 
   useEffect(() => {
-    const currentSlot = template?.slots?.[session?.currentIndex];
-    if (currentSlot) {
-      setIsMirrored(currentSlot.mirror ?? true);
-    }
-  }, [session?.currentIndex, template?.slots]);
-
-  useEffect(() => {
     const node = previewWrapRef.current;
     if (!node) return;
     const resize = () => {
