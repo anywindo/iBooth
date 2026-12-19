@@ -30,7 +30,7 @@ export function getRouteSeoConfig(pathname) {
   if (normalized === '/' || normalized === '/catalog') {
     return {
       lang: 'id',
-      title: 'iBooth – Photobooth Online Gratis & Software Photobooth PC Tanpa Watermark',
+      title: 'iBooth – Photobooth',
       description:
         'Photobooth online gratis dan software photobooth open-source untuk Windows & Mac. Pilih atau buat template photobox ala Korea, foto lewat webcam, cetak langsung, serta ekspor GIF, video MP4 & QR code instan.',
       keywords:
@@ -63,7 +63,7 @@ export function getRouteSeoConfig(pathname) {
   if (normalized === '/id') {
     return {
       lang: 'id',
-      title: 'iBooth – Photobooth Online Gratis & Software Photobooth PC Tanpa Watermark',
+      title: 'iBooth – Photobooth',
       description:
         'Photobooth online gratis dan software photobooth open-source untuk Windows & Mac. Pilih atau buat template photobox ala Korea, foto lewat webcam, cetak langsung, serta ekspor GIF, video MP4 & QR code instan.',
       keywords:

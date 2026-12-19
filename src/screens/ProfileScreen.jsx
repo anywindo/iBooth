@@ -1103,8 +1103,8 @@ export default function ProfileScreen({ navigate }) {
               alignItems: 'center',
               gap: '4px',
               borderBottom: '1px solid var(--border)',
-              overflowX: 'auto',
-              paddingBottom: '0'
+              flexWrap: 'wrap',
+              overflow: 'visible'
             }}
           >
             {[
@@ -1513,7 +1513,7 @@ export default function ProfileScreen({ navigate }) {
                         welcomeOverlayOpacity: DEFAULT_KIOSK_SETTINGS.welcomeOverlayOpacity
                       })}
                     >
-                      Reset Defaults
+                      {t('settingsTabs.resetDefaults')}
                     </Button>
                     <Button
                       variant="secondary"
@@ -1521,14 +1521,14 @@ export default function ProfileScreen({ navigate }) {
                       onClick={() => setIsPreviewingWelcome(true)}
                       style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                     >
-                      <Eye size={14} /> Preview
+                      <Eye size={14} /> {t('settingsTabs.preview')}
                     </Button>
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
                   <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-welcome-title">Title</Label>
+                    <Label htmlFor="kiosk-welcome-title">{t('settingsTabs.title')}</Label>
                     <Input
                       id="kiosk-welcome-title"
                       type="text"
@@ -1538,7 +1538,7 @@ export default function ProfileScreen({ navigate }) {
                     />
                   </div>
                   <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-welcome-button-text">Button Text</Label>
+                    <Label htmlFor="kiosk-welcome-button-text">{t('settingsTabs.buttonText')}</Label>
                     <Input
                       id="kiosk-welcome-button-text"
                       type="text"
@@ -1550,7 +1550,7 @@ export default function ProfileScreen({ navigate }) {
                 </div>
 
                 <div className="profile-field" style={{ marginBottom: 0 }}>
-                  <Label htmlFor="kiosk-welcome-subtitle">Subtitle</Label>
+                  <Label htmlFor="kiosk-welcome-subtitle">{t('settingsTabs.subtitle')}</Label>
                   <Input
                     id="kiosk-welcome-subtitle"
                     type="text"
@@ -1561,7 +1561,7 @@ export default function ProfileScreen({ navigate }) {
                 </div>
 
                 <div className="profile-field" style={{ marginBottom: 0 }}>
-                  <Label>Custom Logo</Label>
+                  <Label>{t('settingsTabs.customLogo')}</Label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <label
                       style={{
@@ -1576,7 +1576,7 @@ export default function ProfileScreen({ navigate }) {
                         cursor: 'pointer'
                       }}
                     >
-                      <Upload size={14} /> Upload Logo
+                      <Upload size={14} /> {t('settingsTabs.uploadLogo')}
                       <input
                         type="file"
                         accept="image/*"
@@ -1605,20 +1605,20 @@ export default function ProfileScreen({ navigate }) {
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '12px' }}>
                   <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-welcome-bg-type">Background Type</Label>
+                    <Label htmlFor="kiosk-welcome-bg-type">{t('settingsTabs.bgType')}</Label>
                     <Select
                       id="kiosk-welcome-bg-type"
                       value={kioskSettings?.welcomeBackgroundType || 'color'}
                       onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeBackgroundType: e.target.value })}
                       style={{ width: '100%' }}
                     >
-                      <option value="color">Solid Color</option>
-                      <option value="image">Custom Image</option>
+                      <option value="color">{t('settingsTabs.solidColor')}</option>
+                      <option value="image">{t('settingsTabs.customImage')}</option>
                     </Select>
                   </div>
 
                   <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-welcome-bg-color">Background Color</Label>
+                    <Label htmlFor="kiosk-welcome-bg-color">{t('settingsTabs.bgColor')}</Label>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <input
                         id="kiosk-welcome-bg-color"
@@ -1637,7 +1637,7 @@ export default function ProfileScreen({ navigate }) {
                   </div>
 
                   <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-welcome-accent">Accent Color</Label>
+                    <Label htmlFor="kiosk-welcome-accent">{t('settingsTabs.accentColor')}</Label>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <input
                         id="kiosk-welcome-accent"
@@ -1656,7 +1656,7 @@ export default function ProfileScreen({ navigate }) {
                   </div>
 
                   <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-welcome-text-color">Text Color</Label>
+                    <Label htmlFor="kiosk-welcome-text-color">{t('settingsTabs.textColor')}</Label>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <input
                         id="kiosk-welcome-text-color"
@@ -1678,7 +1678,7 @@ export default function ProfileScreen({ navigate }) {
                 {kioskSettings?.welcomeBackgroundType === 'image' && (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px', paddingTop: '8px', borderTop: '1px solid var(--border)' }}>
                     <div className="profile-field" style={{ marginBottom: 0 }}>
-                      <Label>Background Image</Label>
+                      <Label>{t('settingsTabs.bgImage')}</Label>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <label
                           style={{
@@ -1693,7 +1693,7 @@ export default function ProfileScreen({ navigate }) {
                             cursor: 'pointer'
                           }}
                         >
-                          <Upload size={14} /> Upload Image
+                          <Upload size={14} /> {t('settingsTabs.uploadImage')}
                           <input
                             type="file"
                             accept="image/*"
@@ -1943,34 +1943,34 @@ export default function ProfileScreen({ navigate }) {
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
                   <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-main-brand-name">Brand Name Override</Label>
+                    <Label htmlFor="kiosk-main-brand-name">{t('settingsTabs.brandNameOverride')}</Label>
                     <Input
                       id="kiosk-main-brand-name"
                       type="text"
                       value={kioskSettings?.mainUiBrandName ?? ''}
                       onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiBrandName: e.target.value })}
-                      placeholder="Leave empty for iBooth"
+                      placeholder={t('settingsTabs.brandNamePlaceholder')}
                     />
                   </div>
 
                   <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-main-theme">Theme Override</Label>
+                    <Label htmlFor="kiosk-main-theme">{t('settingsTabs.themeOverride')}</Label>
                     <Select
                       id="kiosk-main-theme"
                       value={kioskSettings?.mainUiTheme || 'inherit'}
                       onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiTheme: e.target.value })}
                       style={{ width: '100%' }}
                     >
-                      <option value="inherit">Use App Theme</option>
-                      <option value="light">Force Light</option>
-                      <option value="dark">Force Dark</option>
+                      <option value="inherit">{t('settingsTabs.useAppTheme')}</option>
+                      <option value="light">{t('settingsTabs.forceLight')}</option>
+                      <option value="dark">{t('settingsTabs.forceDark')}</option>
                     </Select>
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
                   <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label>Topbar Logo Override</Label>
+                    <Label>{t('settingsTabs.topbarLogoOverride')}</Label>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <label
                         style={{
@@ -2013,7 +2013,7 @@ export default function ProfileScreen({ navigate }) {
                   </div>
 
                   <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-main-accent">Main UI Accent Color</Label>
+                    <Label htmlFor="kiosk-main-accent">{t('settingsTabs.mainUiAccent')}</Label>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <input
                         id="kiosk-main-accent"

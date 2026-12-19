@@ -9,7 +9,7 @@ import { useTutorialStore, getTutorialStageForPath } from '../store/tutorialStor
 import defaultLogo from '../assets/ibootlogo-cb.png';
 import whiteLogo from '../assets/ibootlogo-cw.png';
 import iconLogo from '../assets/favicon.png';
-import { isElectron } from '../core/platform.js';
+import { isElectron, getPlatform } from '../core/platform.js';
 import packageJson from '../../package.json';
 import Dialog from './Dialog.jsx';
 import { Button } from './Button.jsx';
@@ -103,7 +103,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
 
   return (
     <div className="app-shell">
-      <header className="topbar" style={{ paddingLeft: isElectron() ? '72px' : undefined, WebkitAppRegion: isElectron() ? 'drag' : 'auto' }}>
+      <header className="topbar" style={{ paddingLeft: getPlatform() === 'darwin' ? '72px' : undefined, paddingRight: getPlatform() === 'win32' && !isKioskActive ? '140px' : undefined, WebkitAppRegion: isElectron() ? 'drag' : 'auto' }}>
         <div className="brand" style={{ WebkitAppRegion: 'no-drag', width: isElectron() ? '228px' : undefined, boxSizing: isElectron() ? 'border-box' : undefined, paddingRight: isElectron() ? '16px' : undefined }}>
           {isKioskActive ? (
             <div

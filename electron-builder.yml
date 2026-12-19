@@ -7,6 +7,7 @@ directories:
 asarUnpack:
   - "**/ffmpeg-static/**"
   - "**/sharp/**"
+  - "**/@img/**"
 
 mac:
   category: public.app-category.photography

@@ -398,6 +398,15 @@
       "tipQr": "Pindai QR untuk simpan",
       "beginTimer": "Mulai Timer & Masuk",
       "begin": "Mulai Sesi"
+    },
+    "finish": {
+      "button": "Selesaikan Sesi",
+      "title": "Selesaikan Sesi?",
+      "message": "Sudah selesai? Sesi Anda akan berakhir dan kode QR maupun pratinjau di layar akan dibersihkan untuk tamu berikutnya."
+    },
+    "print": {
+      "printing": "Mencetak...",
+      "printed": "Sudah Dicetak"
     }
   },
   "settingsTabs": {
@@ -482,7 +491,9 @@
     "forceLight": "Paksa Terang",
     "forceDark": "Paksa Gelap",
     "topbarLogoOverride": "Ganti Logo Header",
-    "mainUiAccent": "Warna Aksen UI Utama"
+    "mainUiAccent": "Warna Aksen UI Utama",
+    "exportTitle": "Setelan Ekspor Default",
+    "exportDesc": "Atur format, kualitas, mode warna, dan margin bleed default yang diterapkan otomatis pada setiap sesi foto."
   },
   "toasts": {
     "kioskWarn2m": "Waktu sesi Anda tersisa 2 menit.",

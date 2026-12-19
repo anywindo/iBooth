@@ -399,6 +399,15 @@
       "tipQr": "Scan QR to save",
       "beginTimer": "Start Timer & Begin",
       "begin": "Begin Session"
+    },
+    "finish": {
+      "button": "Finish Session",
+      "title": "Finish Session?",
+      "message": "Done? Your session will end and any unsaved QR code or preview on screen will be cleared for the next guest."
+    },
+    "print": {
+      "printing": "Printing...",
+      "printed": "Printed"
     }
   },
   "settingsTabs": {
@@ -483,7 +492,9 @@
     "forceLight": "Force Light",
     "forceDark": "Force Dark",
     "topbarLogoOverride": "Topbar Logo Override",
-    "mainUiAccent": "Main UI Accent Color"
+    "mainUiAccent": "Main UI Accent Color",
+    "exportTitle": "Default Export Settings",
+    "exportDesc": "Pre-configure default format, quality, color mode, and print bleed applied automatically to every photo session."
   },
   "toasts": {
     "kioskWarn2m": "2 minutes remaining in your session.",

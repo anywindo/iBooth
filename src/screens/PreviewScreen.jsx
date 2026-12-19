@@ -1225,9 +1225,9 @@ export default function PreviewScreen({ navigate }) {
               <Printer size={22} />
               <span>
                 {printState === 'printing'
-                  ? 'Printing...'
+                  ? t('kiosk.print.printing')
                   : printState === 'printed'
-                    ? 'Printed'
+                    ? t('kiosk.print.printed')
                     : printCopies > 1
                       ? t('preview.printCopiesCount', { count: printCopies })
                       : t('preview.printPhoto')}
@@ -1463,7 +1463,7 @@ export default function PreviewScreen({ navigate }) {
                 onClick={() => setShowFinishKioskDialog(true)}
                 style={{ backgroundColor: 'var(--accent)', color: '#ffffff', borderColor: 'var(--accent)' }}
               >
-                <span>Finish Session</span>
+                <span>{t('kiosk.finish.button')}</span>
               </button>
             ) : (
               <div className="preview-touch-footer-row">
@@ -1534,7 +1534,7 @@ export default function PreviewScreen({ navigate }) {
       <Dialog
         isOpen={showFinishKioskDialog}
         onClose={() => setShowFinishKioskDialog(false)}
-        title="Finish Session?"
+        title={t('kiosk.finish.title')}
         size="sm"
         footer={
           <>
@@ -1547,12 +1547,12 @@ export default function PreviewScreen({ navigate }) {
                 navigate('/', { replace: true });
               }}
             >
-              Finish Session
+              {t('kiosk.finish.button')}
             </Button>
           </>
         }
       >
-        Done? Your session will end and any unsaved QR code or preview on screen will be cleared for the next guest.
+        {t('kiosk.finish.message')}
       </Dialog>
 
       {isElectron() && (
