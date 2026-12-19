@@ -171,6 +171,9 @@ export default function BoothScreen({ navigate }) {
   const fetchTemplateById = useStore((store) => store.fetchTemplateById);
   const cameraStream = useStore((store) => store.cameraStream);
   const cameraSettings = useStore((store) => store.cameraSettings);
+  const isKioskActive = useStore((store) => store.isKioskActive);
+  const kioskSettings = useStore((store) => store.kioskSettings);
+  const hideBackToCatalog = Boolean(isKioskActive);
   const setCameraStream = useStore((store) => store.setCameraStream);
   const booth = useStore((store) => store.booth);
   const setBooth = useStore((store) => store.setBooth);
@@ -722,10 +725,10 @@ export default function BoothScreen({ navigate }) {
   return (
     <AppShell
       title="iBooth"
-      menu={menu}
+      menu={hideBackToCatalog ? null : menu}
       hideAuthButton={true}
-      onBack={() => setPendingNavigation(() => () => navigate(returnTo))}
-      onNavigateAttempt={(action) => setPendingNavigation(() => action)}
+      onBack={hideBackToCatalog ? undefined : () => setPendingNavigation(() => () => navigate(returnTo))}
+      onNavigateAttempt={hideBackToCatalog ? undefined : (action) => setPendingNavigation(() => action)}
     >
       <main className="booth-layout">
         <section className={`booth-main ${isPreviewMaximized ? 'is-maximized' : ''}`}>

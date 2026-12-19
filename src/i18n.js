@@ -28,7 +28,7 @@ i18n
   });
 
 export function setLanguage(lang) {
-  const next = LANGUAGES.includes(lang) ? lang : 'en';
+  const next = LANGUAGES.includes(lang) ? lang : 'id';
   return i18n.changeLanguage(next);
 }
 

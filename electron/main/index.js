@@ -354,7 +354,24 @@ app.whenReady().then(async () => {
   ipcMain.handle('templates:delete', (_, id) => deleteTemplate(id));
   ipcMain.handle('templates:importFrame', () => importFrame(mainWindow));
   
-  ipcMain.handle('print', (_, options) => printImage(options));
+  ipcMain.handle('print', async (_, options) => {
+    const needsDialog = !options?.silent;
+    const shouldTemporarilyLower =
+      needsDialog && isKioskMode && activeMainWindow && !activeMainWindow.isDestroyed();
+
+    if (shouldTemporarilyLower) {
+      activeMainWindow.setAlwaysOnTop(false);
+    }
+
+    try {
+      return await printImage(options);
+    } finally {
+      if (shouldTemporarilyLower && isKioskMode && activeMainWindow && !activeMainWindow.isDestroyed()) {
+        activeMainWindow.setAlwaysOnTop(true, 'screen-saver');
+        activeMainWindow.focus();
+      }
+    }
+  });
   ipcMain.handle('print:getPrinters', async () => {
     const printers = await mainWindow.webContents.getPrintersAsync();
     const list = printers.map(p => ({ name: p.name, isDefault: p.isDefault }));
@@ -384,6 +401,15 @@ app.whenReady().then(async () => {
     return applyKioskMode(activeMainWindow, Boolean(enabled));
   });
   ipcMain.handle('kiosk:get', () => isKioskMode);
+  ipcMain.handle('kiosk:setAlwaysOnTop', (_, alwaysOnTop) => {
+    if (!isKioskMode || !activeMainWindow || activeMainWindow.isDestroyed()) return false;
+    if (alwaysOnTop) {
+      activeMainWindow.setAlwaysOnTop(true, 'screen-saver');
+    } else {
+      activeMainWindow.setAlwaysOnTop(false);
+    }
+    return true;
+  });
 
   ipcMain.handle('editor:setMenu', (_, isEditor) => {
     if (process.platform !== 'darwin') return;

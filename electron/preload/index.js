@@ -47,7 +47,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   kiosk: {
     set: (enabled) => ipcRenderer.invoke('kiosk:set', enabled),
-    get: () => ipcRenderer.invoke('kiosk:get')
+    get: () => ipcRenderer.invoke('kiosk:get'),
+    setAlwaysOnTop: (alwaysOnTop) => ipcRenderer.invoke('kiosk:setAlwaysOnTop', alwaysOnTop)
   },
   editor: {
     setMenu: (isEditor) => ipcRenderer.invoke('editor:setMenu', isEditor),

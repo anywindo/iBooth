@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last Updated:** July 16, 2026
+**Last Updated:** December 19, 2026
 
 Welcome to **iBooth** ("we," "our," or "us"). We are committed to protecting your privacy and ensuring you have a positive experience on our app.
 
@@ -39,7 +39,13 @@ Depending on your location, you may have the right to request access to, deletio
 
 We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page and updating the "Last Updated" date.
 
-## 8. Contact Us
+## 8. Kiosk Session Data & Photo Delivery
+
+When using **iBooth** in Kiosk Mode on a shared device:
+*   **Automatic Session Reset:** Active camera streams and in-progress session photos are cleared from the kiosk booth interface when you tap Finish Session or when the session timer expires, helping prevent the next guest from viewing your photos.
+*   **Photo Delivery:** Depending on the operator's setup, your finished photos may be printed locally and/or uploaded temporarily to generate a QR code download link so you can save them to your own device.
+
+## 9. Contact Us
 
 If you have any questions about this Privacy Policy, please contact us at:
 [support@arwndoprtma.space](mailto:support@arwndoprtma.space)

@@ -4,6 +4,31 @@ import { supabase } from '../utils/supabase.js';
 import { useAuthStore } from '../store/authStore.js';
 import { isElectron } from './platform.js';
 
+// Kiosk flow gate helpers
+export function getFirstKioskGate(kioskSettings) {
+  if (kioskSettings?.welcomeEnabled) return 'welcome';
+  if (kioskSettings?.termsEnabled) return 'terms';
+  if (kioskSettings?.paymentEnabled) return 'payment';
+  return 'active';
+}
+
+export function getNextKioskGate(currentStep, kioskSettings) {
+  const hasTimer = (Number(kioskSettings?.sessionDurationMinutes) || 0) > 0;
+  if (currentStep === 'welcome') {
+    if (kioskSettings?.termsEnabled) return 'terms';
+    if (kioskSettings?.paymentEnabled) return 'payment';
+    return hasTimer ? 'splash' : 'active';
+  }
+  if (currentStep === 'terms') {
+    if (kioskSettings?.paymentEnabled) return 'payment';
+    return hasTimer ? 'splash' : 'active';
+  }
+  if (currentStep === 'payment') {
+    return hasTimer ? 'splash' : 'active';
+  }
+  return 'active';
+}
+
 // Utility to generate a unique ID
 export function uid() {
   return Math.random().toString(36).substring(2, 9);
@@ -136,6 +161,10 @@ export const useStore = create((set, get) => {
     pan: { x: 0, y: 0 },
     cameraStream: null,
     isKioskActive: false,
+    kioskStep: 'none', // 'none' | 'welcome' | 'terms' | 'payment' | 'splash' | 'active'
+    kioskSessionEndsAt: null,
+    kioskSessionDurationMs: 0,
+    kioskGraceUsed: false,
     booth: null,
     previewZoom: 0.44,
     theme: initialTheme,
@@ -491,6 +520,59 @@ export const useStore = create((set, get) => {
     },
 
     setIsKioskActive: (active) => set({ isKioskActive: Boolean(active) }),
+    setKioskStep: (step) => set({ kioskStep: step }),
+    setKioskSessionEndsAt: (endsAt) => set({ kioskSessionEndsAt: endsAt }),
+    setKioskGraceUsed: (used) => set({ kioskGraceUsed: Boolean(used) }),
+    startKioskSessionTimer: () => {
+      const minutes = Number(get().kioskSettings?.sessionDurationMinutes) || 0;
+      if (minutes <= 0) {
+        set({ kioskSessionEndsAt: null, kioskSessionDurationMs: 0, kioskGraceUsed: false });
+        return;
+      }
+      const durationMs = minutes * 60 * 1000;
+      set({
+        kioskSessionEndsAt: Date.now() + durationMs,
+        kioskSessionDurationMs: durationMs,
+        kioskGraceUsed: false
+      });
+    },
+    extendKioskSessionTimer: (extraMinutes = 2) => {
+      const addMs = Math.max(0, Number(extraMinutes) || 0) * 60 * 1000;
+      if (addMs <= 0) return;
+      const { kioskSessionEndsAt, kioskSessionDurationMs } = get();
+      const base = kioskSessionEndsAt && kioskSessionEndsAt > Date.now() ? kioskSessionEndsAt : Date.now();
+      set({
+        kioskSessionEndsAt: base + addMs,
+        kioskSessionDurationMs: Math.max(kioskSessionDurationMs, base + addMs - Date.now()),
+        kioskGraceUsed: false
+      });
+    },
+    clearKioskSessionTimer: () => set({
+      kioskSessionEndsAt: null,
+      kioskSessionDurationMs: 0,
+      kioskGraceUsed: false
+    }),
+    resetKioskSessionToStart: () => {
+      const { cameraStream, kioskSettings } = get();
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+      }
+      clearFinalSession();
+      const nextStep = getFirstKioskGate(kioskSettings);
+      const minutes = Number(kioskSettings?.sessionDurationMinutes) || 0;
+      const autoStartTimer = nextStep === 'active' && minutes > 0;
+      set({
+        cameraStream: null,
+        booth: null,
+        liveSessionClips: {},
+        liveSessionStrip: null,
+        liveSessionGif: null,
+        kioskStep: nextStep,
+        kioskSessionEndsAt: autoStartTimer ? Date.now() + minutes * 60 * 1000 : null,
+        kioskSessionDurationMs: autoStartTimer ? minutes * 60 * 1000 : 0,
+        kioskGraceUsed: false
+      });
+    },
 
     setExportSettings: (settings) => {
       const merged = { ...DEFAULT_EXPORT_SETTINGS, ...settings };

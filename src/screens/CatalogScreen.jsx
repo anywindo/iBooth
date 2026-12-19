@@ -702,7 +702,9 @@ export default function CatalogScreen({ navigate }) {
                 <div className="catalog-state catalog-empty-state">
                   <ImageIcon size={30} />
                   <span>{t('catalog.empty')}</span>
-                  <Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>{t('catalog.openEditor')}</Button>
+                  {!kioskSettings?.disableEditing && (
+                    <Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>{t('catalog.openEditor')}</Button>
+                  )}
                 </div>
               )}
 

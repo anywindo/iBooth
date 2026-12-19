@@ -350,6 +350,10 @@ export async function printImage({ imagePath, copies = 1, silent = false, device
         if (trimmedDeviceName) {
           printOptions.deviceName = trimmedDeviceName;
         }
+        if (!printOptions.silent) {
+          printWindow.setAlwaysOnTop(true, 'screen-saver');
+          printWindow.focus();
+        }
         printWindow.webContents.print(printOptions, (success, failureReason) => {
           if (!printWindow.isDestroyed()) printWindow.close();
           if (!success) {

@@ -214,8 +214,20 @@ export default function PreviewScreen({ navigate }) {
     exportSettings?.bleedColor || output.bleedColor
   );
   const [showExitDialog, setShowExitDialog] = useState(false);
+  const [showFinishKioskDialog, setShowFinishKioskDialog] = useState(false);
+  const isKioskActive = useStore((s) => s.isKioskActive);
+  const kioskSettings = useStore((s) => s.kioskSettings);
+  const resetKioskSessionToStart = useStore((s) => s.resetKioskSessionToStart);
+  const hideBackToCatalog = Boolean(isKioskActive);
   const [showNewSessionDialog, setShowNewSessionDialog] = useState(false);
   const [printCopies, setPrintCopies] = useState(1);
+  const [printState, setPrintState] = useState('idle'); // 'idle' | 'printing' | 'printed'
+  const configuredMaxCopies = isKioskActive ? (Number(kioskSettings?.maxPrintCopies) || 0) : 0;
+  const maxAllowedCopies = configuredMaxCopies > 0 ? Math.min(99, configuredMaxCopies) : 99;
+
+  useEffect(() => {
+    setPrintCopies((c) => Math.min(c, maxAllowedCopies));
+  }, [maxAllowedCopies]);
 
   // Live Photo & QR Share state
   const [activeTab, setActiveTab] = useState('photo'); // 'photo' | 'live' | 'reel' | 'gif'
@@ -627,7 +639,7 @@ export default function PreviewScreen({ navigate }) {
     setShowQrDialog(true);
     if (sessionMedia.shareInfo?.shareUrl) {
       if (!qrDataUrl) {
-        const dataUrl = await QRCode.toDataURL(sessionMedia.shareInfo.shareUrl, { width: 320, margin: 2 });
+        const dataUrl = await QRCode.toDataURL(sessionMedia.shareInfo.shareUrl, { width: 480, margin: 2 });
         setQrDataUrl(dataUrl);
       }
       setQrStatus('ready');
@@ -663,7 +675,7 @@ export default function PreviewScreen({ navigate }) {
         onProgress: (msg) => setQrStatusText(msg),
       });
 
-      const dataUrl = await QRCode.toDataURL(shareInfo.shareUrl, { width: 320, margin: 2 });
+      const dataUrl = await QRCode.toDataURL(shareInfo.shareUrl, { width: 480, margin: 2 });
       setSessionMedia({ shareInfo });
       setQrDataUrl(dataUrl);
       setQrStatus('ready');
@@ -754,6 +766,7 @@ export default function PreviewScreen({ navigate }) {
   }
 
   function printFinal() {
+    if (printState !== 'idle') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -818,13 +831,14 @@ export default function PreviewScreen({ navigate }) {
       colorMode
     });
 
-    const rawCopies = Math.max(1, printCopies || 1);
+    const rawCopies = Math.min(maxAllowedCopies, Math.max(1, printCopies || 1));
     const targetCopies = isStrip ? Math.ceil(rawCopies / 2) : rawCopies;
 
     if (isElectron()) {
       const ps = useStore.getState().printerSettings;
       const showToast = useStore.getState().showToast;
-      showToast('Sending to printer...', 'info');
+      setPrintState('printing');
+      showToast(t('toasts.sendingToPrinter'), 'info');
 
       window.electronAPI.print.printImage({
         imagePath: finalCanvas.toDataURL('image/png'),
@@ -834,15 +848,18 @@ export default function PreviewScreen({ navigate }) {
         printerOptions: ps.enabled && ps.deviceName ? (ps.optionsByPrinter?.[ps.deviceName] || {}) : {}
       })
         .then(() => {
-          showToast('Printed successfully!', 'success');
+          setPrintState('printed');
+          showToast(t('toasts.printedSuccess'), 'success');
         })
         .catch(err => {
+          setPrintState('idle');
           console.error('Print failed:', err);
-          showToast(`Print failed: ${err.message || err}`, 'danger');
+          showToast(t('toasts.printFailed', { error: err.message || err }), 'danger');
         });
       return;
     }
 
+    setPrintState('printed');
     const win = window.open('', '_blank', 'width=900,height=1200');
     if (!win) return;
     const dataUrl = finalCanvas.toDataURL('image/png');
@@ -871,9 +888,13 @@ export default function PreviewScreen({ navigate }) {
     <AppShell
       title={t('preview.title')}
       hideAuthButton={true}
-      onBack={() => navigate(`/booth/${template.id}`, { state: { returnTo } })}
+      onBack={hideBackToCatalog ? undefined : () => navigate(`/booth/${template.id}`, { state: { returnTo } })}
       onNavigateAttempt={(action) => {
-        setShowExitDialog(true);
+        if (hideBackToCatalog) {
+          setShowFinishKioskDialog(true);
+        } else {
+          setShowExitDialog(true);
+        }
       }}
     >
       <main className="preview-layout preview-touch-layout">
@@ -1177,7 +1198,7 @@ export default function PreviewScreen({ navigate }) {
                   type="button"
                   className="touch-copies-btn"
                   aria-label={t('preview.decreaseCopies')}
-                  disabled={printCopies <= 1}
+                  disabled={printState !== 'idle' || printCopies <= 1}
                   onClick={() => setPrintCopies((c) => Math.max(1, c - 1))}
                 >
                   <Minus size={18} />
@@ -1187,16 +1208,30 @@ export default function PreviewScreen({ navigate }) {
                   type="button"
                   className="touch-copies-btn"
                   aria-label={t('preview.increaseCopies')}
-                  disabled={printCopies >= 99}
-                  onClick={() => setPrintCopies((c) => Math.min(99, c + 1))}
+                  disabled={printState !== 'idle' || printCopies >= maxAllowedCopies}
+                  onClick={() => setPrintCopies((c) => Math.min(maxAllowedCopies, c + 1))}
                 >
                   <Plus size={18} />
                 </button>
               </div>
             </div>
-            <button type="button" className="primary touch-action-btn touch-action-hero" onClick={printFinal}>
+            <button
+              type="button"
+              className="primary touch-action-btn touch-action-hero"
+              onClick={printFinal}
+              disabled={printState !== 'idle'}
+              style={printState !== 'idle' ? { opacity: 0.65, cursor: 'not-allowed' } : undefined}
+            >
               <Printer size={22} />
-              <span>{printCopies > 1 ? t('preview.printCopiesCount', { count: printCopies }) : t('preview.printPhoto')}</span>
+              <span>
+                {printState === 'printing'
+                  ? 'Printing...'
+                  : printState === 'printed'
+                    ? 'Printed'
+                    : printCopies > 1
+                      ? t('preview.printCopiesCount', { count: printCopies })
+                      : t('preview.printPhoto')}
+              </span>
             </button>
             {isElectron() && (
               <button type="button" className="touch-action-btn touch-action-qr" onClick={handleGetQrCode}>
@@ -1204,42 +1239,44 @@ export default function PreviewScreen({ navigate }) {
                 <span>{t('preview.getQrCode')}</span>
               </button>
             )}
-            <div className="preview-download-row">
-              <button
-                type="button"
-                className="touch-action-btn touch-action-secondary"
-                onClick={handleDownloadActive}
-                disabled={
-                  (activeTab === 'live' && !sessionMedia.liveVideoBlob)
-                  || (activeTab === 'reel' && !sessionMedia.liveReelBlob)
-                  || (activeTab === 'gif' && !sessionMedia.loopGifBlob)
-                }
-              >
-                <Download size={20} />
-                <span>
-                  {activeTab === 'live'
-                    ? t('preview.downloadStripMp4')
-                    : activeTab === 'reel'
-                      ? t('preview.downloadLivePhoto')
-                      : activeTab === 'gif'
-                        ? t('preview.downloadGif')
-                        : t('preview.downloadFormat', { format: format.toUpperCase() })}
-                </span>
-              </button>
-              {(sessionMedia.liveVideoBlob || sessionMedia.liveReelBlob || sessionMedia.loopGifBlob) && (
+            {!isKioskActive && (
+              <div className="preview-download-row">
                 <button
                   type="button"
-                  className="touch-action-btn touch-action-subtle preview-download-all-btn"
-                  onClick={handleDownloadAll}
-                  title={t('preview.downloadAllTitle')}
+                  className="touch-action-btn touch-action-secondary"
+                  onClick={handleDownloadActive}
+                  disabled={
+                    (activeTab === 'live' && !sessionMedia.liveVideoBlob)
+                    || (activeTab === 'reel' && !sessionMedia.liveReelBlob)
+                    || (activeTab === 'gif' && !sessionMedia.loopGifBlob)
+                  }
                 >
-                  {t('preview.all')}
+                  <Download size={20} />
+                  <span>
+                    {activeTab === 'live'
+                      ? t('preview.downloadStripMp4')
+                      : activeTab === 'reel'
+                        ? t('preview.downloadLivePhoto')
+                        : activeTab === 'gif'
+                          ? t('preview.downloadGif')
+                          : t('preview.downloadFormat', { format: format.toUpperCase() })}
+                  </span>
                 </button>
-              )}
-            </div>
+                {(sessionMedia.liveVideoBlob || sessionMedia.liveReelBlob || sessionMedia.loopGifBlob) && (
+                  <button
+                    type="button"
+                    className="touch-action-btn touch-action-subtle preview-download-all-btn"
+                    onClick={handleDownloadAll}
+                    title={t('preview.downloadAllTitle')}
+                  >
+                    {t('preview.all')}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
-          {sessionMedia.stillCaptures?.some(Boolean) && (
+          {!isKioskActive && sessionMedia.stillCaptures?.some(Boolean) && (
             <div className="preview-singles-card">
               <div className="preview-singles-head">
                 <span>{t('preview.individualPhotos', { count: sessionMedia.stillCaptures.filter(Boolean).length })}</span>
@@ -1270,7 +1307,8 @@ export default function PreviewScreen({ navigate }) {
           )}
 
           {/* Collapsible Export Settings */}
-          <div className="touch-settings-card" data-tour="preview-export-settings">
+          {!isKioskActive && (
+            <div className="touch-settings-card" data-tour="preview-export-settings">
             <button
               type="button"
               className="touch-settings-trigger"
@@ -1404,6 +1442,7 @@ export default function PreviewScreen({ navigate }) {
               )}
             </AnimatePresence>
           </div>
+          )}
 
           <div className="preview-touch-spacer" />
 
@@ -1417,24 +1456,35 @@ export default function PreviewScreen({ navigate }) {
               <ArrowLeft size={18} />
               <span>{t('preview.backToBooth')}</span>
             </button>
-            <div className="preview-touch-footer-row">
+            {isKioskActive ? (
               <button
                 type="button"
-                className="touch-action-btn touch-action-subtle"
-                onClick={() => setShowNewSessionDialog(true)}
+                className="primary touch-action-btn"
+                onClick={() => setShowFinishKioskDialog(true)}
+                style={{ backgroundColor: 'var(--accent)', color: '#ffffff', borderColor: 'var(--accent)' }}
               >
-                <RotateCcw size={18} />
-                <span>{t('preview.newSession')}</span>
+                <span>Finish Session</span>
               </button>
-              <button
-                type="button"
-                className="touch-action-btn touch-action-danger"
-                onClick={() => setShowExitDialog(true)}
-              >
-                <LogOut size={18} />
-                <span>{t('common.exit')}</span>
-              </button>
-            </div>
+            ) : (
+              <div className="preview-touch-footer-row">
+                <button
+                  type="button"
+                  className="touch-action-btn touch-action-subtle"
+                  onClick={() => setShowNewSessionDialog(true)}
+                >
+                  <RotateCcw size={18} />
+                  <span>{t('preview.newSession')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="touch-action-btn touch-action-danger"
+                  onClick={() => setShowExitDialog(true)}
+                >
+                  <LogOut size={18} />
+                  <span>{t('common.exit')}</span>
+                </button>
+              </div>
+            )}
           </div>
         </aside>
       </main>
@@ -1481,12 +1531,36 @@ export default function PreviewScreen({ navigate }) {
         {t('preview.discardMessage')}
       </Dialog>
 
+      <Dialog
+        isOpen={showFinishKioskDialog}
+        onClose={() => setShowFinishKioskDialog(false)}
+        title="Finish Session?"
+        size="sm"
+        footer={
+          <>
+            <Button onClick={() => setShowFinishKioskDialog(false)}>{t('common.cancel')}</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setShowFinishKioskDialog(false);
+                resetKioskSessionToStart();
+                navigate('/', { replace: true });
+              }}
+            >
+              Finish Session
+            </Button>
+          </>
+        }
+      >
+        Done? Your session will end and any unsaved QR code or preview on screen will be cleared for the next guest.
+      </Dialog>
+
       {isElectron() && (
         <Dialog
           isOpen={showQrDialog}
           onClose={() => setShowQrDialog(false)}
           title={t('preview.scanQrTitle')}
-          size="sm"
+          size="md"
           footer={
             <Button onClick={() => setShowQrDialog(false)}>{t('preview.close')}</Button>
           }

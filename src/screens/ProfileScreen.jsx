@@ -5,12 +5,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { AppShell } from '../components/AppShell';
 import { useAuthStore } from '../store/authStore';
-import { useStore, normalizeTemplate } from '../core/useStore';
-import { DEFAULT_EXPORT_SETTINGS } from '../core/constants.js';
-import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon, RefreshCw, Maximize2, Minimize2 } from 'lucide-react';
+import { useStore, normalizeTemplate, getFirstKioskGate } from '../core/useStore';
+import { DEFAULT_EXPORT_SETTINGS, DEFAULT_KIOSK_SETTINGS } from '../core/constants.js';
+import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon, RefreshCw, Maximize2, Minimize2, Eye, Upload, Clock, FileText, QrCode, Palette, RotateCcw } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
 import { getSettingsPinLength, hasSettingsPin, isValidPinFormat, recordSettingsPinLength, saveSettingsPin, verifySettingsPin } from '../core/settingsPin.js';
 import { PinLockOverlay } from '../components/PinLockOverlay.jsx';
+import { KioskWelcomeScreen } from '../components/KioskWelcomeScreen.jsx';
+import { KioskTermsScreen } from '../components/KioskTermsScreen.jsx';
+import { KioskPaymentScreen } from '../components/KioskPaymentScreen.jsx';
 import { AboutModal } from '../components/AboutModal.jsx';
 import { TemplateThumbnail, getInitials, getRandomColor } from '../components/CatalogCard.jsx';
 import { TemplateDrawer } from '../components/TemplateDrawer';
@@ -96,6 +99,7 @@ export default function ProfileScreen({ navigate }) {
     ? 'printer'
     : (new URLSearchParams(location.search).get('tab') || 'profile');
   const [activeTab, setActiveTab] = useState(defaultTab);
+  const [settingsSubTab, setSettingsSubTab] = useState('hardware');
 
   useEffect(() => {
     if (isElectronLocal) {
@@ -202,7 +206,37 @@ export default function ProfileScreen({ navigate }) {
   const [isLoadingCameras, setIsLoadingCameras] = useState(false);
   const [kioskEnabled, setKioskEnabled] = useState(false);
   const [isTogglingKiosk, setIsTogglingKiosk] = useState(false);
+  const [isPreviewingWelcome, setIsPreviewingWelcome] = useState(false);
+  const [isPreviewingTerms, setIsPreviewingTerms] = useState(false);
+  const [isPreviewingPayment, setIsPreviewingPayment] = useState(false);
   const setIsKioskActive = useStore((s) => s.setIsKioskActive);
+  const kioskStep = useStore((s) => s.kioskStep);
+  const setKioskStep = useStore((s) => s.setKioskStep);
+  const startKioskSessionTimer = useStore((s) => s.startKioskSessionTimer);
+  const extendKioskSessionTimer = useStore((s) => s.extendKioskSessionTimer);
+  const clearKioskSessionTimer = useStore((s) => s.clearKioskSessionTimer);
+  const resetKioskSessionToStart = useStore((s) => s.resetKioskSessionToStart);
+
+  const handleKioskImageUpload = (event, field) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      useStore.getState().showToast('Please select a valid image file.', 'error');
+      return;
+    }
+    if (file.size > 2.5 * 1024 * 1024) {
+      useStore.getState().showToast('Image must be smaller than 2.5 MB.', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setKioskSettings({ ...kioskSettings, [field]: reader.result });
+      }
+    };
+    reader.readAsDataURL(file);
+    event.target.value = '';
+  };
   const [printerOptionsList, setPrinterOptionsList] = useState([]);
   const [isLoadingPrinterOptions, setIsLoadingPrinterOptions] = useState(false);
 
@@ -250,6 +284,20 @@ export default function ProfileScreen({ navigate }) {
       const enabled = Boolean(actualState);
       setKioskEnabled(enabled);
       setIsKioskActive(enabled);
+      setKioskSettings({ ...kioskSettings, enabled });
+      if (enabled) {
+        const firstGate = getFirstKioskGate(kioskSettings);
+        setKioskStep(firstGate);
+        if (firstGate === 'active') {
+          startKioskSessionTimer();
+        } else {
+          clearKioskSessionTimer();
+        }
+        navigate('/');
+      } else {
+        setKioskStep('none');
+        clearKioskSessionTimer();
+      }
     } catch {
       // Ignore IPC errors
     } finally {
@@ -931,14 +979,71 @@ export default function ProfileScreen({ navigate }) {
           className="profile-page profile-settings-page"
           style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
         >
+          {/* Settings Sub-Tab Bar */}
+          <div
+            role="tablist"
+            aria-label="Settings sections"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+              borderBottom: '1px solid var(--border)',
+              overflowX: 'auto',
+              paddingBottom: '0'
+            }}
+          >
+            {[
+              { id: 'hardware', label: t('settingsTabs.hardware'), icon: Printer },
+              { id: 'kiosk', label: t('settingsTabs.kiosk'), icon: Maximize2 },
+              { id: 'branding', label: t('settingsTabs.branding'), icon: Palette },
+              { id: 'security', label: t('settingsTabs.security'), icon: Lock }
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive = settingsSubTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setSettingsSubTab(tab.id)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '12px 18px',
+                    minHeight: 'auto',
+                    minWidth: 'auto',
+                    border: 'none',
+                    borderBottom: isActive ? '2px solid var(--accent)' : '2px solid transparent',
+                    borderRadius: 0,
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
+                    fontSize: '14px',
+                    fontWeight: isActive ? 700 : 600,
+                    whiteSpace: 'nowrap',
+                    cursor: 'pointer',
+                    marginBottom: '-1px'
+                  }}
+                >
+                  <Icon size={16} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {settingsSubTab === 'hardware' && (
+          <>
           <Card>
             <CardHeader>
               <div>
                 <CardTitle>
-                  <Printer size={20} style={{ color: 'var(--accent)' }} /> Printer
+                  <Printer size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.printerTitle')}
                 </CardTitle>
                 <CardDescription>
-                  Configure auto-printing settings. If enabled, clicking "Print" will print immediately to the selected printer without showing a print dialog.
+                  {t('settingsTabs.printerDesc')}
                 </CardDescription>
               </div>
             </CardHeader>
@@ -952,13 +1057,13 @@ export default function ProfileScreen({ navigate }) {
                     onChange={(e) => setPrinterSettings({ ...printerSettings, enabled: e.target.checked })}
                     style={{ width: 'auto', margin: 0 }}
                   />
-                  <Label htmlFor="printer-enabled" style={{ margin: 0, fontWeight: 'normal', cursor: 'pointer' }}>Enable Automatic Printing (Skip Dialog)</Label>
+                  <Label htmlFor="printer-enabled" style={{ margin: 0, fontWeight: 'normal', cursor: 'pointer' }}>{t('settingsTabs.enableAutoPrint')}</Label>
                 </div>
 
                 {printerSettings?.enabled && (
                   <>
                     <div className="profile-field">
-                      <Label>Select Printer</Label>
+                      <Label>{t('settingsTabs.selectPrinter')}</Label>
                       <Select
                         value={printerSettings?.deviceName || ''}
                         onChange={(e) => setPrinterSettings({ ...printerSettings, deviceName: e.target.value })}
@@ -977,7 +1082,7 @@ export default function ProfileScreen({ navigate }) {
                       <div style={{ marginTop: '12px', paddingTop: '16px', borderTop: '1px solid var(--border)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
                           <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                            Printer Driver Options
+                            {t('settingsTabs.driverOptions')}
                           </span>
                           {Object.keys(printerSettings?.optionsByPrinter?.[printerSettings.deviceName] || {}).length > 0 && (
                             <Button
@@ -992,7 +1097,7 @@ export default function ProfileScreen({ navigate }) {
 
                         {isLoadingPrinterOptions ? (
                           <div style={{ fontSize: '13px', color: 'var(--text-secondary)', padding: '8px 0' }}>
-                            Loading printer options...
+                            {t('settingsTabs.loadingOptions')}
                           </div>
                         ) : printerOptionsList.length > 0 ? (
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
@@ -1025,7 +1130,7 @@ export default function ProfileScreen({ navigate }) {
                           </div>
                         ) : (
                           <div style={{ fontSize: '13px', color: 'var(--text-secondary)', padding: '4px 0' }}>
-                            No configurable driver options available for this printer.
+                            {t('settingsTabs.noDriverOptions')}
                           </div>
                         )}
                       </div>
@@ -1040,10 +1145,10 @@ export default function ProfileScreen({ navigate }) {
             <CardHeader>
               <div>
                 <CardTitle>
-                  <Camera size={20} style={{ color: 'var(--accent)' }} /> Default Camera
+                  <Camera size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.cameraTitle')}
                 </CardTitle>
                 <CardDescription>
-                  Choose the default camera used automatically when starting a photobooth session.
+                  {t('settingsTabs.cameraDesc')}
                 </CardDescription>
               </div>
             </CardHeader>
@@ -1051,7 +1156,7 @@ export default function ProfileScreen({ navigate }) {
               <div className="profile-settings-form">
                 <div className="profile-field" style={{ marginBottom: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <Label htmlFor="default-camera-select" style={{ margin: 0 }}>Select Camera</Label>
+                    <Label htmlFor="default-camera-select" style={{ margin: 0 }}>{t('settingsTabs.selectCamera')}</Label>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -1060,7 +1165,7 @@ export default function ProfileScreen({ navigate }) {
                       style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                     >
                       <RefreshCw size={14} />
-                      {isLoadingCameras ? 'Refreshing...' : 'Refresh Cameras'}
+                      {isLoadingCameras ? t('settingsTabs.refreshing') : t('settingsTabs.refreshCameras')}
                     </Button>
                   </div>
                   <Select
@@ -1076,7 +1181,7 @@ export default function ProfileScreen({ navigate }) {
                     }}
                     style={{ width: '100%' }}
                   >
-                    <option value="">System Default (First Available)</option>
+                    <option value="">{t('settingsTabs.systemDefaultCam')}</option>
                     {cameraSettings?.deviceId &&
                       !availableCameras.some((cam) => cam.deviceId === cameraSettings.deviceId) && (
                         <option value={cameraSettings.deviceId}>
@@ -1091,14 +1196,17 @@ export default function ProfileScreen({ navigate }) {
                   </Select>
                   {availableCameras.length > 0 && availableCameras.every((cam) => !cam.label) && (
                     <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '6px' }}>
-                      Click &quot;Refresh Cameras&quot; to grant camera permission and show device names.
+                      {t('settingsTabs.cameraPermissionHint')}
                     </div>
                   )}
                 </div>
               </div>
             </CardContent>
           </Card>
+          </>
+          )}
 
+          {settingsSubTab === 'kiosk' && (
           <Card>
             <CardHeader>
               <div>
@@ -1108,19 +1216,19 @@ export default function ProfileScreen({ navigate }) {
                   ) : (
                     <Maximize2 size={20} style={{ color: 'var(--accent)' }} />
                   )}{' '}
-                  Kiosk Mode
+                  {t('settingsTabs.kioskTitle')}
                 </CardTitle>
                 <CardDescription>
-                  Lock iBooth in full-screen mode so it cannot be minimized or closed. To exit Kiosk Mode, come back to Settings and turn it off here.
+                  {t('settingsTabs.kioskDesc')}
                 </CardDescription>
               </div>
             </CardHeader>
             <CardContent>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                    Status:{' '}
+                    {t('settingsTabs.status')}{' '}
                     <strong style={{ color: kioskEnabled ? 'var(--accent)' : 'var(--text-primary)' }}>
-                      {kioskEnabled ? 'Active (Locked Full Screen)' : 'Off'}
+                      {kioskEnabled ? t('settingsTabs.statusActive') : t('settingsTabs.statusOff')}
                     </strong>
                   </span>
                   <Button
@@ -1131,34 +1239,638 @@ export default function ProfileScreen({ navigate }) {
                   >
                     {kioskEnabled ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
                     {isTogglingKiosk
-                      ? 'Updating...'
+                      ? t('settingsTabs.updating')
                       : kioskEnabled
-                        ? 'Exit Kiosk Mode'
-                        : 'Enter Kiosk Mode'}
+                        ? t('settingsTabs.exitKiosk')
+                        : t('settingsTabs.enterKiosk')}
                   </Button>
                 </div>
-                <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--border)' }}>
-                  <label htmlFor="kiosk-disable-editing" style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
+                <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <label htmlFor="kiosk-disable-editing" style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', lineHeight: 1.4 }}>
                     <input
                       type="checkbox"
                       id="kiosk-disable-editing"
                       checked={Boolean(kioskSettings?.disableEditing)}
                       onChange={(e) => setKioskSettings({ ...kioskSettings, disableEditing: e.target.checked })}
-                      style={{ width: 'auto', margin: '2px 0 0 0' }}
+                      style={{ width: '16px', height: '16px', margin: 0, flexShrink: 0 }}
                     />
-                    <span style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
                       <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        Disable Editing &amp; Editor
+                        {t('settingsTabs.disableEditing')}
                       </span>
                       <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                        Hide &quot;New Template&quot;, Edit, and Delete buttons across the app and block access to the template editor.
+                        {t('settingsTabs.disableEditingDesc')}
                       </span>
                     </span>
                   </label>
+
+                  {kioskEnabled && kioskStep === 'active' && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', paddingTop: '8px', borderTop: '1px solid var(--border)' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginRight: '4px' }}>
+                        {t('settingsTabs.activeSessionControls')}
+                      </span>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          extendKioskSessionTimer(2);
+                          useStore.getState().showToast(t('toasts.kioskAdded2m'), 'success');
+                        }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      >
+                        <Clock size={14} /> {t('settingsTabs.add2Min')}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          resetKioskSessionToStart();
+                          navigate('/', { replace: true });
+                        }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      >
+                        <RotateCcw size={14} /> {t('settingsTabs.resetToWelcome')}
+                      </Button>
+                    </div>
+                  )}
+
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    {t('settingsTabs.shortcutHint')}
+                  </div>
                 </div>
             </CardContent>
           </Card>
+          )}
 
+          {settingsSubTab === 'branding' && (
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>
+                  <ImageIcon size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.welcomeTitle')}
+                </CardTitle>
+                <CardDescription>
+                  {t('settingsTabs.welcomeDesc')}
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="profile-settings-form" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                  <label htmlFor="kiosk-welcome-enabled" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      id="kiosk-welcome-enabled"
+                      checked={Boolean(kioskSettings?.welcomeEnabled)}
+                      onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeEnabled: e.target.checked })}
+                      style={{ width: 'auto', margin: 0 }}
+                    />
+                    <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                      {t('settingsTabs.enableWelcome')}
+                    </span>
+                  </label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setKioskSettings({
+                        ...kioskSettings,
+                        welcomeTitle: DEFAULT_KIOSK_SETTINGS.welcomeTitle,
+                        welcomeSubtitle: DEFAULT_KIOSK_SETTINGS.welcomeSubtitle,
+                        welcomeButtonText: DEFAULT_KIOSK_SETTINGS.welcomeButtonText,
+                        welcomeLogoUrl: DEFAULT_KIOSK_SETTINGS.welcomeLogoUrl,
+                        welcomeBackgroundType: DEFAULT_KIOSK_SETTINGS.welcomeBackgroundType,
+                        welcomeBackgroundColor: DEFAULT_KIOSK_SETTINGS.welcomeBackgroundColor,
+                        welcomeBackgroundImage: DEFAULT_KIOSK_SETTINGS.welcomeBackgroundImage,
+                        welcomeAccentColor: DEFAULT_KIOSK_SETTINGS.welcomeAccentColor,
+                        welcomeTextColor: DEFAULT_KIOSK_SETTINGS.welcomeTextColor,
+                        welcomeOverlayOpacity: DEFAULT_KIOSK_SETTINGS.welcomeOverlayOpacity
+                      })}
+                    >
+                      Reset Defaults
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setIsPreviewingWelcome(true)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <Eye size={14} /> Preview
+                    </Button>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-welcome-title">Title</Label>
+                    <Input
+                      id="kiosk-welcome-title"
+                      type="text"
+                      value={kioskSettings?.welcomeTitle ?? ''}
+                      onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeTitle: e.target.value })}
+                      placeholder="Welcome to the Photobooth"
+                    />
+                  </div>
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-welcome-button-text">Button Text</Label>
+                    <Input
+                      id="kiosk-welcome-button-text"
+                      type="text"
+                      value={kioskSettings?.welcomeButtonText ?? ''}
+                      onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeButtonText: e.target.value })}
+                      placeholder="Start Photo Session"
+                    />
+                  </div>
+                </div>
+
+                <div className="profile-field" style={{ marginBottom: 0 }}>
+                  <Label htmlFor="kiosk-welcome-subtitle">Subtitle</Label>
+                  <Input
+                    id="kiosk-welcome-subtitle"
+                    type="text"
+                    value={kioskSettings?.welcomeSubtitle ?? ''}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeSubtitle: e.target.value })}
+                    placeholder="Tap anywhere to start your photo session"
+                  />
+                </div>
+
+                <div className="profile-field" style={{ marginBottom: 0 }}>
+                  <Label>Custom Logo</Label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <label
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '8px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--border)',
+                        background: 'var(--bg)',
+                        fontSize: '13px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <Upload size={14} /> Upload Logo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleKioskImageUpload(e, 'welcomeLogoUrl')}
+                        style={{ display: 'none' }}
+                      />
+                    </label>
+                    {kioskSettings?.welcomeLogoUrl && (
+                      <>
+                        <img
+                          src={kioskSettings.welcomeLogoUrl}
+                          alt="Logo preview"
+                          style={{ height: 32, width: 'auto', maxWidth: 80, objectFit: 'contain', borderRadius: 4, border: '1px solid var(--border)', padding: 2 }}
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setKioskSettings({ ...kioskSettings, welcomeLogoUrl: '' })}
+                        >
+                          Remove
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '12px' }}>
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-welcome-bg-type">Background Type</Label>
+                    <Select
+                      id="kiosk-welcome-bg-type"
+                      value={kioskSettings?.welcomeBackgroundType || 'color'}
+                      onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeBackgroundType: e.target.value })}
+                      style={{ width: '100%' }}
+                    >
+                      <option value="color">Solid Color</option>
+                      <option value="image">Custom Image</option>
+                    </Select>
+                  </div>
+
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-welcome-bg-color">Background Color</Label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <input
+                        id="kiosk-welcome-bg-color"
+                        type="color"
+                        value={kioskSettings?.welcomeBackgroundColor || '#0f172a'}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeBackgroundColor: e.target.value })}
+                        style={{ width: 42, height: 36, padding: 2, borderRadius: 6, border: '1px solid var(--border)', cursor: 'pointer', background: 'transparent' }}
+                      />
+                      <Input
+                        type="text"
+                        value={kioskSettings?.welcomeBackgroundColor || '#0f172a'}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeBackgroundColor: e.target.value })}
+                        style={{ flex: 1, minWidth: 0 }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-welcome-accent">Accent Color</Label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <input
+                        id="kiosk-welcome-accent"
+                        type="color"
+                        value={kioskSettings?.welcomeAccentColor || '#6d28d9'}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeAccentColor: e.target.value })}
+                        style={{ width: 42, height: 36, padding: 2, borderRadius: 6, border: '1px solid var(--border)', cursor: 'pointer', background: 'transparent' }}
+                      />
+                      <Input
+                        type="text"
+                        value={kioskSettings?.welcomeAccentColor || '#6d28d9'}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeAccentColor: e.target.value })}
+                        style={{ flex: 1, minWidth: 0 }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-welcome-text-color">Text Color</Label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <input
+                        id="kiosk-welcome-text-color"
+                        type="color"
+                        value={kioskSettings?.welcomeTextColor || '#ffffff'}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeTextColor: e.target.value })}
+                        style={{ width: 42, height: 36, padding: 2, borderRadius: 6, border: '1px solid var(--border)', cursor: 'pointer', background: 'transparent' }}
+                      />
+                      <Input
+                        type="text"
+                        value={kioskSettings?.welcomeTextColor || '#ffffff'}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeTextColor: e.target.value })}
+                        style={{ flex: 1, minWidth: 0 }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {kioskSettings?.welcomeBackgroundType === 'image' && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px', paddingTop: '8px', borderTop: '1px solid var(--border)' }}>
+                    <div className="profile-field" style={{ marginBottom: 0 }}>
+                      <Label>Background Image</Label>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <label
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '8px 12px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--border)',
+                            background: 'var(--bg)',
+                            fontSize: '13px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <Upload size={14} /> Upload Image
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleKioskImageUpload(e, 'welcomeBackgroundImage')}
+                            style={{ display: 'none' }}
+                          />
+                        </label>
+                        {kioskSettings?.welcomeBackgroundImage && (
+                          <>
+                            <img
+                              src={kioskSettings.welcomeBackgroundImage}
+                              alt="Background preview"
+                              style={{ height: 36, width: 56, objectFit: 'cover', borderRadius: 4, border: '1px solid var(--border)' }}
+                            />
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setKioskSettings({ ...kioskSettings, welcomeBackgroundImage: '' })}
+                            >
+                              Remove
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="profile-field" style={{ marginBottom: 0 }}>
+                      <Label htmlFor="kiosk-welcome-overlay">
+                        Overlay Darkness ({Math.round((kioskSettings?.welcomeOverlayOpacity ?? 0.45) * 100)}%)
+                      </Label>
+                      <input
+                        id="kiosk-welcome-overlay"
+                        type="range"
+                        min={0}
+                        max={0.85}
+                        step={0.05}
+                        value={kioskSettings?.welcomeOverlayOpacity ?? 0.45}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeOverlayOpacity: Number(e.target.value) })}
+                        style={{ width: '100%' }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+          )}
+
+          {settingsSubTab === 'kiosk' && (
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>
+                  <Clock size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.sessionTitle')}
+                </CardTitle>
+                <CardDescription>
+                  {t('settingsTabs.sessionDesc')}
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="profile-settings-form" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
+                  {/* Session Timer */}
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-session-duration">{t('settingsTabs.sessionTimer')}</Label>
+                    <Input
+                      id="kiosk-session-duration"
+                      type="number"
+                      min={0}
+                      max={180}
+                      value={kioskSettings?.sessionDurationMinutes ?? 10}
+                      onChange={(e) => setKioskSettings({ ...kioskSettings, sessionDurationMinutes: Math.max(0, Number(e.target.value) || 0) })}
+                    />
+                    <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                      {t('settingsTabs.sessionTimerHint')}
+                    </div>
+                  </div>
+
+                  {/* Max Print Copies */}
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-max-print-copies">{t('settingsTabs.maxPrintCopies')}</Label>
+                    <Input
+                      id="kiosk-max-print-copies"
+                      type="number"
+                      min={0}
+                      max={99}
+                      value={kioskSettings?.maxPrintCopies ?? 0}
+                      onChange={(e) => setKioskSettings({ ...kioskSettings, maxPrintCopies: Math.max(0, Math.min(99, Number(e.target.value) || 0)) })}
+                    />
+                    <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                      {t('settingsTabs.maxPrintCopiesHint')}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Terms & Privacy Gate */}
+                <div style={{ paddingTop: '16px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                    <label htmlFor="kiosk-terms-enabled" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        id="kiosk-terms-enabled"
+                        checked={Boolean(kioskSettings?.termsEnabled)}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, termsEnabled: e.target.checked })}
+                        style={{ width: 'auto', margin: 0 }}
+                      />
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                        <FileText size={15} /> Require Terms &amp; Privacy Acceptance
+                      </span>
+                    </label>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setIsPreviewingTerms(true)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <Eye size={14} /> Preview T&amp;C
+                    </Button>
+                  </div>
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-terms-title">Screen Title</Label>
+                    <Input
+                      id="kiosk-terms-title"
+                      type="text"
+                      value={kioskSettings?.termsTitle ?? ''}
+                      onChange={(e) => setKioskSettings({ ...kioskSettings, termsTitle: e.target.value })}
+                      placeholder="Terms & Privacy"
+                    />
+                  </div>
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-terms-custom">Custom Terms &amp; Privacy Markdown (optional)</Label>
+                    <textarea
+                      id="kiosk-terms-custom"
+                      rows={4}
+                      value={kioskSettings?.customTermsMarkdown ?? ''}
+                      onChange={(e) => setKioskSettings({ ...kioskSettings, customTermsMarkdown: e.target.value })}
+                      placeholder="Leave empty to use the built-in iBooth Terms of Service & Privacy Policy."
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--border)',
+                        background: 'var(--bg)',
+                        color: 'var(--text-primary)',
+                        fontSize: '13px',
+                        fontFamily: 'inherit',
+                        resize: 'vertical',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* QRIS Payment Mockup */}
+                <div style={{ paddingTop: '16px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                    <label htmlFor="kiosk-payment-enabled" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        id="kiosk-payment-enabled"
+                        checked={Boolean(kioskSettings?.paymentEnabled)}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentEnabled: e.target.checked })}
+                        style={{ width: 'auto', margin: 0 }}
+                      />
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                        <QrCode size={15} /> Enable QRIS Payment Screen (Mockup)
+                      </span>
+                    </label>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setIsPreviewingPayment(true)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <Eye size={14} /> Preview Payment
+                    </Button>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
+                    <div className="profile-field" style={{ marginBottom: 0 }}>
+                      <Label htmlFor="kiosk-payment-merchant">Merchant Name</Label>
+                      <Input
+                        id="kiosk-payment-merchant"
+                        type="text"
+                        value={kioskSettings?.paymentMerchantName ?? ''}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentMerchantName: e.target.value })}
+                        placeholder="iBooth Studio"
+                      />
+                    </div>
+                    <div className="profile-field" style={{ marginBottom: 0 }}>
+                      <Label htmlFor="kiosk-payment-amount">Price (IDR)</Label>
+                      <Input
+                        id="kiosk-payment-amount"
+                        type="number"
+                        min={0}
+                        step={1000}
+                        value={kioskSettings?.paymentAmountIdr ?? 25000}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentAmountIdr: Math.max(0, Number(e.target.value) || 0) })}
+                      />
+                    </div>
+                  </div>
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-payment-subtitle">Payment Instructions</Label>
+                    <Input
+                      id="kiosk-payment-subtitle"
+                      type="text"
+                      value={kioskSettings?.paymentSubtitle ?? ''}
+                      onChange={(e) => setKioskSettings({ ...kioskSettings, paymentSubtitle: e.target.value })}
+                      placeholder="Scan the QRIS code with your e-wallet or mobile banking app"
+                    />
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          )}
+
+          {settingsSubTab === 'branding' && (
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>
+                  <Palette size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.brandingTitle')}
+                </CardTitle>
+                <CardDescription>
+                  {t('settingsTabs.brandingDesc')}
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="profile-settings-form" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setKioskSettings({
+                      ...kioskSettings,
+                      mainUiBrandName: DEFAULT_KIOSK_SETTINGS.mainUiBrandName,
+                      mainUiLogoUrl: DEFAULT_KIOSK_SETTINGS.mainUiLogoUrl,
+                      mainUiAccentColor: DEFAULT_KIOSK_SETTINGS.mainUiAccentColor,
+                      mainUiTheme: DEFAULT_KIOSK_SETTINGS.mainUiTheme
+                    })}
+                  >
+                    Reset Defaults
+                  </Button>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-main-brand-name">Brand Name Override</Label>
+                    <Input
+                      id="kiosk-main-brand-name"
+                      type="text"
+                      value={kioskSettings?.mainUiBrandName ?? ''}
+                      onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiBrandName: e.target.value })}
+                      placeholder="Leave empty for iBooth"
+                    />
+                  </div>
+
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-main-theme">Theme Override</Label>
+                    <Select
+                      id="kiosk-main-theme"
+                      value={kioskSettings?.mainUiTheme || 'inherit'}
+                      onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiTheme: e.target.value })}
+                      style={{ width: '100%' }}
+                    >
+                      <option value="inherit">Use App Theme</option>
+                      <option value="light">Force Light</option>
+                      <option value="dark">Force Dark</option>
+                    </Select>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label>Topbar Logo Override</Label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <label
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '8px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--border)',
+                          background: 'var(--bg)',
+                          fontSize: '13px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <Upload size={14} /> Upload Logo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleKioskImageUpload(e, 'mainUiLogoUrl')}
+                          style={{ display: 'none' }}
+                        />
+                      </label>
+                      {kioskSettings?.mainUiLogoUrl && (
+                        <>
+                          <img
+                            src={kioskSettings.mainUiLogoUrl}
+                            alt="Topbar logo preview"
+                            style={{ height: 32, width: 'auto', maxWidth: 80, objectFit: 'contain', borderRadius: 4, border: '1px solid var(--border)', padding: 2 }}
+                          />
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setKioskSettings({ ...kioskSettings, mainUiLogoUrl: '' })}
+                          >
+                            Remove
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="profile-field" style={{ marginBottom: 0 }}>
+                    <Label htmlFor="kiosk-main-accent">Main UI Accent Color</Label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <input
+                        id="kiosk-main-accent"
+                        type="color"
+                        value={kioskSettings?.mainUiAccentColor || '#6d28d9'}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiAccentColor: e.target.value })}
+                        style={{ width: 42, height: 36, padding: 2, borderRadius: 6, border: '1px solid var(--border)', cursor: 'pointer', background: 'transparent' }}
+                      />
+                      <Input
+                        type="text"
+                        value={kioskSettings?.mainUiAccentColor || '#6d28d9'}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiAccentColor: e.target.value })}
+                        style={{ flex: 1, minWidth: 0 }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          )}
+
+          {settingsSubTab === 'hardware' && (
           <Card>
             <CardHeader>
               <div>
@@ -1272,7 +1984,9 @@ export default function ProfileScreen({ navigate }) {
               </div>
             </CardContent>
           </Card>
+          )}
 
+          {settingsSubTab === 'security' && (
           <Card>
             <CardHeader>
               <div>
@@ -1352,6 +2066,7 @@ export default function ProfileScreen({ navigate }) {
               </form>
             </CardContent>
           </Card>
+          )}
         </motion.div>
       );
     }
@@ -1484,6 +2199,26 @@ export default function ProfileScreen({ navigate }) {
           />
         )}
       </AnimatePresence>
+      <KioskWelcomeScreen
+        isOpen={isPreviewingWelcome}
+        isPreview
+        settings={kioskSettings}
+        onStart={() => setIsPreviewingWelcome(false)}
+      />
+      <KioskTermsScreen
+        isOpen={isPreviewingTerms}
+        isPreview
+        settings={kioskSettings}
+        onAccept={() => setIsPreviewingTerms(false)}
+        onBack={() => setIsPreviewingTerms(false)}
+      />
+      <KioskPaymentScreen
+        isOpen={isPreviewingPayment}
+        isPreview
+        settings={kioskSettings}
+        onPaid={() => setIsPreviewingPayment(false)}
+        onCancel={() => setIsPreviewingPayment(false)}
+      />
     </AppShell>
   );
 }

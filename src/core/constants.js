@@ -41,7 +41,38 @@ export const DEFAULT_CAMERA_SETTINGS = {
 };
 export const KIOSK_SETTINGS_KEY = "photobooth-kiosk-settings";
 export const DEFAULT_KIOSK_SETTINGS = {
-  disableEditing: false
+  enabled: false,
+  disableEditing: true,
+  // Welcome screen
+  welcomeEnabled: true,
+  welcomeTitle: 'Welcome to iBooth',
+  welcomeSubtitle: 'Tap anywhere to start your photo session',
+  welcomeButtonText: 'Start Photo Session',
+  welcomeLogoUrl: '',
+  welcomeBackgroundType: 'image',
+  welcomeBackgroundColor: '#0f172a',
+  welcomeBackgroundImage: '/mainsite_bg.jpg',
+  welcomeAccentColor: '#6d28d9',
+  welcomeTextColor: '#ffffff',
+  welcomeOverlayOpacity: 0.45,
+  // Session timer (minutes; 0 = unlimited / timer hidden)
+  sessionDurationMinutes: 10,
+  // Print limit (0 = unlimited)
+  maxPrintCopies: 0,
+  // T&C & Privacy gate
+  termsEnabled: true,
+  termsTitle: 'Terms & Privacy',
+  customTermsMarkdown: '',
+  // Payment mockup (QRIS)
+  paymentEnabled: true,
+  paymentMerchantName: 'iBooth Studio',
+  paymentAmountIdr: 25000,
+  paymentSubtitle: 'Scan the QRIS code with your e-wallet or mobile banking app',
+  // Main UI branding overrides (kiosk mode only)
+  mainUiAccentColor: '#6d28d9',
+  mainUiBrandName: '',
+  mainUiLogoUrl: '',
+  mainUiTheme: 'inherit'
 };
 export const EXPORT_SETTINGS_KEY = "photobooth-export-settings";
 export const DEFAULT_EXPORT_SETTINGS = {
