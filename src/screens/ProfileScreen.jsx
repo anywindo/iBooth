@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -204,7 +204,122 @@ export default function ProfileScreen({ navigate }) {
   const [availablePrinters, setAvailablePrinters] = useState([]);
   const [availableCameras, setAvailableCameras] = useState([]);
   const [isLoadingCameras, setIsLoadingCameras] = useState(false);
+  const [isTestingPrint, setIsTestingPrint] = useState(false);
+  const [isTestingCamera, setIsTestingCamera] = useState(false);
+  const [cameraTestError, setCameraTestError] = useState('');
+  const cameraTestVideoRef = useRef(null);
+  const cameraTestStreamRef = useRef(null);
   const [kioskEnabled, setKioskEnabled] = useState(false);
+
+  const stopCameraTest = () => {
+    if (cameraTestStreamRef.current) {
+      cameraTestStreamRef.current.getTracks().forEach((track) => track.stop());
+      cameraTestStreamRef.current = null;
+    }
+    if (cameraTestVideoRef.current) {
+      cameraTestVideoRef.current.srcObject = null;
+    }
+    setIsTestingCamera(false);
+  };
+
+  const handleToggleCameraTest = async () => {
+    if (isTestingCamera) {
+      stopCameraTest();
+      return;
+    }
+    setCameraTestError('');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraTestError(t('settingsTabs.cameraTestError'));
+      return;
+    }
+    try {
+      const constraints = { video: { width: 1280, height: 720 }, audio: false };
+      if (cameraSettings?.deviceId) {
+        constraints.video.deviceId = { exact: cameraSettings.deviceId };
+      }
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      cameraTestStreamRef.current = stream;
+      setIsTestingCamera(true);
+      requestAnimationFrame(() => {
+        if (cameraTestVideoRef.current) {
+          cameraTestVideoRef.current.srcObject = stream;
+        }
+      });
+    } catch {
+      setCameraTestError(t('settingsTabs.cameraTestError'));
+      stopCameraTest();
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (cameraTestStreamRef.current) {
+        cameraTestStreamRef.current.getTracks().forEach((track) => track.stop());
+        cameraTestStreamRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== 'printer' || settingsSubTab !== 'hardware') {
+      stopCameraTest();
+    }
+  }, [activeTab, settingsSubTab]);
+
+  const handleTestPrint = async () => {
+    if (!isElectron() || !window.electronAPI?.print?.printImage || isTestingPrint) return;
+    setIsTestingPrint(true);
+    const showToast = useStore.getState().showToast;
+    showToast(t('toasts.sendingToPrinter'), 'info');
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 1800;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 16;
+      ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+
+      const colors = ['#6000ff', '#2563eb', '#059669', '#d97706', '#dc2626', '#0f172a'];
+      const barW = (canvas.width - 160) / colors.length;
+      colors.forEach((c, idx) => {
+        ctx.fillStyle = c;
+        ctx.fillRect(80 + idx * barW, 180, barW - 8, 220);
+      });
+
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 76px sans-serif';
+      ctx.fillText('iBooth Test Print', canvas.width / 2, 620);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '40px sans-serif';
+      ctx.fillText(`Printer: ${printerSettings?.deviceName || 'System Default'}`, canvas.width / 2, 720);
+      ctx.fillText(new Date().toLocaleString(), canvas.width / 2, 790);
+
+      ctx.font = '32px sans-serif';
+      ctx.fillText('If borders and colors look crisp, printing is ready.', canvas.width / 2, 920);
+
+      await window.electronAPI.print.printImage({
+        imagePath: canvas.toDataURL('image/png'),
+        silent: Boolean(printerSettings?.enabled && printerSettings?.deviceName),
+        deviceName: printerSettings?.enabled ? (printerSettings?.deviceName || '') : '',
+        copies: 1,
+        printerOptions:
+          printerSettings?.enabled && printerSettings?.deviceName
+            ? (printerSettings?.optionsByPrinter?.[printerSettings.deviceName] || {})
+            : {}
+      });
+      showToast(t('toasts.printedSuccess'), 'success');
+    } catch (err) {
+      showToast(t('toasts.printFailed', { error: err?.message || err }), 'danger');
+    } finally {
+      setIsTestingPrint(false);
+    }
+  };
   const [isTogglingKiosk, setIsTogglingKiosk] = useState(false);
   const [isPreviewingWelcome, setIsPreviewingWelcome] = useState(false);
   const [isPreviewingTerms, setIsPreviewingTerms] = useState(false);
@@ -1137,6 +1252,18 @@ export default function ProfileScreen({ navigate }) {
                     )}
                   </>
                 )}
+
+                <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end' }}>
+                  <Button
+                    variant="secondary"
+                    onClick={handleTestPrint}
+                    disabled={isTestingPrint}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                  >
+                    <Printer size={16} />
+                    {isTestingPrint ? t('settingsTabs.testingPrint') : t('settingsTabs.testPrint')}
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -1157,16 +1284,27 @@ export default function ProfileScreen({ navigate }) {
                 <div className="profile-field" style={{ marginBottom: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
                     <Label htmlFor="default-camera-select" style={{ margin: 0 }}>{t('settingsTabs.selectCamera')}</Label>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => loadAvailableCameras(true)}
-                      disabled={isLoadingCameras}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                    >
-                      <RefreshCw size={14} />
-                      {isLoadingCameras ? t('settingsTabs.refreshing') : t('settingsTabs.refreshCameras')}
-                    </Button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => loadAvailableCameras(true)}
+                        disabled={isLoadingCameras}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      >
+                        <RefreshCw size={14} />
+                        {isLoadingCameras ? t('settingsTabs.refreshing') : t('settingsTabs.refreshCameras')}
+                      </Button>
+                      <Button
+                        variant={isTestingCamera ? 'danger' : 'secondary'}
+                        size="sm"
+                        onClick={handleToggleCameraTest}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      >
+                        <Camera size={14} />
+                        {isTestingCamera ? t('settingsTabs.stopCameraTest') : t('settingsTabs.testCamera')}
+                      </Button>
+                    </div>
                   </div>
                   <Select
                     id="default-camera-select"
@@ -1174,6 +1312,8 @@ export default function ProfileScreen({ navigate }) {
                     onChange={(e) => {
                       const deviceId = e.target.value;
                       const matched = availableCameras.find((cam) => cam.deviceId === deviceId);
+                      if (isTestingCamera) stopCameraTest();
+                      setCameraTestError('');
                       setCameraSettings({
                         deviceId,
                         deviceLabel: matched?.label || ''
@@ -1197,6 +1337,32 @@ export default function ProfileScreen({ navigate }) {
                   {availableCameras.length > 0 && availableCameras.every((cam) => !cam.label) && (
                     <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '6px' }}>
                       {t('settingsTabs.cameraPermissionHint')}
+                    </div>
+                  )}
+                  {cameraTestError && (
+                    <div style={{ fontSize: '12px', color: '#dc2626', marginTop: '8px' }}>
+                      {cameraTestError}
+                    </div>
+                  )}
+                  {isTestingCamera && (
+                    <div
+                      style={{
+                        marginTop: '12px',
+                        borderRadius: '12px',
+                        overflow: 'hidden',
+                        border: '1px solid var(--border)',
+                        background: '#0f172a',
+                        maxWidth: '480px',
+                        aspectRatio: '16 / 9'
+                      }}
+                    >
+                      <video
+                        ref={cameraTestVideoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
+                      />
                     </div>
                   )}
                 </div>
