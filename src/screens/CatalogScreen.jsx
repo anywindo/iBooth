@@ -554,8 +554,8 @@ export default function CatalogScreen({ navigate }) {
                     onClick={() => setActiveTab(tab.id)}
                     style={{
                       minHeight: '44px',
-                      background: active ? '#6000FF' : 'var(--panel)',
-                      border: active ? '1px solid #6000FF' : '1px solid var(--line)',
+                      background: active ? 'var(--accent)' : 'var(--panel)',
+                      border: active ? '1px solid var(--accent)' : '1px solid var(--line)',
                       borderRadius: '10px',
                       padding: '0 18px',
                       fontSize: '14px',

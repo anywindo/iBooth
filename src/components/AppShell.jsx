@@ -61,6 +61,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
   const isTimerWarning = remainingSeconds !== null && remainingSeconds > 60 && remainingSeconds <= 120;
   const customLogo = isKioskActive && kioskSettings?.mainUiLogoUrl;
   const customBrandName = isKioskActive && kioskSettings?.mainUiBrandName?.trim();
+  const isThemeForced = isKioskActive && (kioskSettings?.mainUiTheme === 'light' || kioskSettings?.mainUiTheme === 'dark');
   const currentHistoryIndex = window.history.state?.idx ?? 0;
   const menuRef = useRef(null);
 
@@ -321,7 +322,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
               <span>{i18n.language === 'id' ? 'ID' : 'EN'}</span>
             </button>
           )}
-          {!hideAppearance && (
+          {!hideAppearance && !isThemeForced && (
             <button
               className="menu-dropdown-button icon"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
