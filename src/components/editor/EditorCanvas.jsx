@@ -1399,7 +1399,11 @@ export function EditorCanvas({
               <Transformer
                 ref={transformerRef}
                 rotateEnabled={true}
-                anchorSize={9}
+                rotateAnchorOffset={32}
+                rotateAnchorCursor="grab"
+                rotationSnaps={[0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, -15, -30, -45, -60, -75, -90, -105, -120, -135, -150, -165, -180]}
+                rotationSnapTolerance={4}
+                anchorSize={10}
                 anchorCornerRadius={2}
                 borderStroke="#6366f1"
                 anchorStroke="#6366f1"

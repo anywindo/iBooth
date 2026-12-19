@@ -9,6 +9,8 @@ import {
   FlipHorizontal2,
   FlipVertical2,
   FolderPlus,
+  RotateCcw,
+  RotateCw,
   Ungroup,
   Upload
 } from 'lucide-react';
@@ -233,7 +235,7 @@ export function SlotsAndInspectorPanel({
             <div className="form-grid">
               {['x', 'y', 'width', 'height', 'rotation'].map((field) => (
                 <label key={field}>
-                  {field[0].toUpperCase() + field.slice(1)}
+                  {field === 'rotation' ? 'Rotation (°)' : field[0].toUpperCase() + field.slice(1)}
                   <input
                     type="number"
                     value={Math.round(selectedLayer[field] || 0)}
@@ -258,6 +260,54 @@ export function SlotsAndInspectorPanel({
                   }
                 />
               </label>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
+                  {t('editor.rotate', 'Rotate')}
+                </span>
+                <div className="button-grid" style={{ gridTemplateColumns: 'repeat(3, auto)' }}>
+                  <Button
+                    onClick={() => {
+                      const raw = Math.round(selectedLayer.rotation || 0) - 90;
+                      const next = ((((raw + 180) % 360) + 360) % 360) - 180;
+                      onUpdateLayer(selectedLayer.id, { rotation: next });
+                    }}
+                    title={t('editor.rotateLeft90', 'Rotate 90° left')}
+                  >
+                    <RotateCcw size={14} />
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      const raw = Math.round(selectedLayer.rotation || 0) + 90;
+                      const next = ((((raw + 180) % 360) + 360) % 360) - 180;
+                      onUpdateLayer(selectedLayer.id, { rotation: next });
+                    }}
+                    title={t('editor.rotateRight90', 'Rotate 90° right')}
+                  >
+                    <RotateCw size={14} />
+                  </Button>
+                  <Button
+                    onClick={() => onUpdateLayer(selectedLayer.id, { rotation: 0 })}
+                    disabled={Math.round(selectedLayer.rotation || 0) === 0}
+                    title={t('editor.resetRotation', 'Reset rotation to 0°')}
+                  >
+                    0°
+                  </Button>
+                </div>
+              </div>
+              <input
+                type="range"
+                min="-180"
+                max="180"
+                step="1"
+                value={Math.max(-180, Math.min(180, Math.round(selectedLayer.rotation || 0)))}
+                onChange={(event) =>
+                  onUpdateLayer(selectedLayer.id, { rotation: Number(event.target.value) })
+                }
+                aria-label={t('editor.rotationSlider', 'Rotation angle')}
+              />
             </div>
 
             <div className="form-grid">
