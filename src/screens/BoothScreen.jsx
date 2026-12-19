@@ -16,6 +16,7 @@ import disposableLutUrl from '../assets/luts/Disposable.cube?url';
 import g200LutUrl from '../assets/luts/G200.cube?url';
 import goldenLutUrl from '../assets/luts/Golden.cube?url';
 import p400LutUrl from '../assets/luts/P400.cube?url';
+import viceLutUrl from '../assets/luts/Vice.cube?url';
 import { loadLut, applyLutToCanvas, applyLutToImageData, createWebGlLutRenderer } from '../core/lut.js';
 import { createLiveRingBuffer } from '../core/liveCapture.js';
 import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
@@ -59,6 +60,7 @@ const EFFECTS = [
   { name: 'Gold 200', filter: 'none', lut: g200LutUrl },
   { name: 'Golden', filter: 'none', lut: goldenLutUrl },
   { name: 'Portra 400', filter: 'none', lut: p400LutUrl },
+  { name: 'Vice', filter: 'none', lut: viceLutUrl },
   { name: 'Jakarta', filter: 'contrast(110%) brightness(110%) saturate(130%) sepia(20%)' },
   { name: 'Rio de Janeiro', filter: 'contrast(130%) saturate(150%) brightness(110%)', overlay: rioImage, blendMode: 'screen', overlaySize: '100% 100%' },
   { name: 'Paris', filter: 'contrast(90%) brightness(110%) sepia(30%) grayscale(20%)' },
