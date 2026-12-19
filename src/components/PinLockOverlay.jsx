@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Lock, Delete, ArrowLeft, Check } from 'lucide-react';
@@ -21,6 +21,8 @@ export function PinLockOverlay({
   const [error, setError] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [shakeKey, setShakeKey] = useState(0);
+  const lastAutoSubmittedRef = useRef('');
+  const isCompletedRef = useRef(false);
 
   const effectiveMaxLength =
     mode === 'unlock' && pinLength
@@ -56,7 +58,7 @@ export function PinLockOverlay({
   }, [isBusy]);
 
   const handleSubmit = useCallback(async () => {
-    if (isBusy) return;
+    if (isBusy || isCompletedRef.current) return;
 
     if (mode === 'setup') {
       if (setupStep === 1) {
@@ -80,8 +82,10 @@ export function PinLockOverlay({
       setIsBusy(true);
       try {
         await onSetup(pin);
+        isCompletedRef.current = true;
       } catch (err) {
         triggerError(err?.message || t('pinLock.errorSave'));
+        setPin('');
       } finally {
         setIsBusy(false);
       }
@@ -97,10 +101,15 @@ export function PinLockOverlay({
     setIsBusy(true);
     try {
       const ok = await onVerify(pin);
-      if (!ok) {
+      if (ok) {
+        isCompletedRef.current = true;
+      } else {
         triggerError(t('pinLock.errorIncorrect'));
         setPin('');
       }
+    } catch {
+      triggerError(t('pinLock.errorIncorrect'));
+      setPin('');
     } finally {
       setIsBusy(false);
     }
@@ -134,13 +143,19 @@ export function PinLockOverlay({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleDigit, handleBackspace, handleSubmit, mode, setupStep, onCancel]);
 
-  // Auto-submit when PIN reaches the exact expected length
+  // Auto-submit once when PIN reaches the exact expected length
   useEffect(() => {
-    if (isBusy) return;
+    if (isBusy || isCompletedRef.current) return;
     const hasExactLength =
       (mode === 'unlock' && Boolean(pinLength)) ||
       (mode === 'setup' && setupStep === 2 && Boolean(firstPin));
-    if (hasExactLength && pin.length === effectiveMaxLength) {
+    if (!hasExactLength || pin.length < effectiveMaxLength) {
+      lastAutoSubmittedRef.current = '';
+      return;
+    }
+    const submitKey = `${mode}:${setupStep}:${pin}`;
+    if (pin.length === effectiveMaxLength && lastAutoSubmittedRef.current !== submitKey) {
+      lastAutoSubmittedRef.current = submitKey;
       handleSubmit();
     }
   }, [pin, effectiveMaxLength, mode, setupStep, pinLength, firstPin, isBusy, handleSubmit]);
