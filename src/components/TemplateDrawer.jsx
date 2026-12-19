@@ -364,7 +364,7 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
                 </Button>
                 <div style={{ display: 'flex', gap: '12px' }}>
                   <Button variant="primary" style={{ flex: 2 }} onClick={onStart}>{t('drawer.startSession')}</Button>
-                  {(isAuthenticated && (user?.role === 'super_admin' || user?.id === template.owner_id || template.owner_id === 'local')) && (
+                  {(onEdit && isAuthenticated && (user?.role === 'super_admin' || user?.id === template.owner_id || template.owner_id === 'local')) && (
                     <Button style={{ flex: 1 }} onClick={onEdit}>Edit</Button>
                   )}
                   {onUpload && (

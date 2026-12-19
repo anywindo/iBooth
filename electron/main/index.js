@@ -15,6 +15,38 @@ import logoLight from '../../src/assets/ibootlogo-cb.png?asset';
 
 let localServerPort = 0;
 let activeMainWindow = null;
+let isKioskMode = false;
+
+function applyKioskMode(win, enabled) {
+  if (!win || win.isDestroyed()) return false;
+  isKioskMode = Boolean(enabled);
+
+  if (isKioskMode) {
+    if (win.isMinimized()) win.restore();
+    win.setMinimizable(false);
+    win.setClosable(false);
+    win.setAlwaysOnTop(true, 'screen-saver');
+    if (process.platform === 'darwin') {
+      win.setWindowButtonVisibility(false);
+      win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    }
+    win.setFullScreen(true);
+    win.setKiosk(true);
+    win.focus();
+  } else {
+    win.setKiosk(false);
+    win.setFullScreen(false);
+    win.setAlwaysOnTop(false);
+    if (process.platform === 'darwin') {
+      win.setVisibleOnAllWorkspaces(false);
+      win.setWindowButtonVisibility(true);
+    }
+    win.setMinimizable(true);
+    win.setClosable(true);
+  }
+
+  return isKioskMode;
+}
 
 function renderAuthCallbackHtml() {
   return `<!doctype html>
@@ -212,6 +244,27 @@ function createWindow() {
     mainWindow.show();
   });
 
+  mainWindow.on('minimize', (event) => {
+    if (isKioskMode) {
+      event.preventDefault();
+      mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+
+  mainWindow.on('leave-full-screen', () => {
+    if (isKioskMode) {
+      mainWindow.setFullScreen(true);
+      mainWindow.setKiosk(true);
+    }
+  });
+
+  mainWindow.on('close', (event) => {
+    if (isKioskMode) {
+      event.preventDefault();
+    }
+  });
+
   mainWindow.webContents.on('console-message', (event, level, message, line, sourceId) => {
     console.log(`[Renderer Console] ${message} (at ${sourceId}:${line})`);
   });
@@ -326,6 +379,11 @@ app.whenReady().then(async () => {
     }
     return false;
   });
+
+  ipcMain.handle('kiosk:set', (_, enabled) => {
+    return applyKioskMode(activeMainWindow, Boolean(enabled));
+  });
+  ipcMain.handle('kiosk:get', () => isKioskMode);
 
   ipcMain.handle('editor:setMenu', (_, isEditor) => {
     if (process.platform !== 'darwin') return;

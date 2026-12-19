@@ -7,7 +7,7 @@ import { AppShell } from '../components/AppShell';
 import { useAuthStore } from '../store/authStore';
 import { useStore, normalizeTemplate } from '../core/useStore';
 import { DEFAULT_EXPORT_SETTINGS } from '../core/constants.js';
-import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon, RefreshCw } from 'lucide-react';
+import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon, RefreshCw, Maximize2, Minimize2 } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
 import { getSettingsPinLength, hasSettingsPin, isValidPinFormat, recordSettingsPinLength, saveSettingsPin, verifySettingsPin } from '../core/settingsPin.js';
 import { PinLockOverlay } from '../components/PinLockOverlay.jsx';
@@ -193,11 +193,15 @@ export default function ProfileScreen({ navigate }) {
   const setPrinterSettings = useStore((s) => s.setPrinterSettings);
   const cameraSettings = useStore((s) => s.cameraSettings);
   const setCameraSettings = useStore((s) => s.setCameraSettings);
+  const kioskSettings = useStore((s) => s.kioskSettings);
+  const setKioskSettings = useStore((s) => s.setKioskSettings);
   const exportSettings = useStore((s) => s.exportSettings);
   const setExportSettings = useStore((s) => s.setExportSettings);
   const [availablePrinters, setAvailablePrinters] = useState([]);
   const [availableCameras, setAvailableCameras] = useState([]);
   const [isLoadingCameras, setIsLoadingCameras] = useState(false);
+  const [kioskEnabled, setKioskEnabled] = useState(false);
+  const [isTogglingKiosk, setIsTogglingKiosk] = useState(false);
   const [printerOptionsList, setPrinterOptionsList] = useState([]);
   const [isLoadingPrinterOptions, setIsLoadingPrinterOptions] = useState(false);
 
@@ -227,7 +231,24 @@ export default function ProfileScreen({ navigate }) {
     if (isElectron() && window.electronAPI?.print?.getPrinters) {
       window.electronAPI.print.getPrinters().then(setAvailablePrinters).catch(() => { });
     }
+    if (isElectron() && window.electronAPI?.kiosk?.get) {
+      window.electronAPI.kiosk.get().then((active) => setKioskEnabled(Boolean(active))).catch(() => { });
+    }
   }, []);
+
+  const handleToggleKioskMode = async () => {
+    if (!isElectron() || !window.electronAPI?.kiosk?.set) return;
+    setIsTogglingKiosk(true);
+    try {
+      const nextState = !kioskEnabled;
+      const actualState = await window.electronAPI.kiosk.set(nextState);
+      setKioskEnabled(Boolean(actualState));
+    } catch {
+      // Ignore IPC errors
+    } finally {
+      setIsTogglingKiosk(false);
+    }
+  };
 
   useEffect(() => {
     const deviceName = printerSettings?.deviceName;
@@ -566,9 +587,11 @@ export default function ProfileScreen({ navigate }) {
             title={t('profile.myStrips')}
             subtitle={t('profile.stripsCreated', { count: userStrips.length })}
             actions={
-              <Button variant="primary" onClick={() => setIsWizardOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Plus size={16} /> Create New Strip
-              </Button>
+              !kioskSettings?.disableEditing ? (
+                <Button variant="primary" onClick={() => setIsWizardOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Plus size={16} /> Create New Strip
+                </Button>
+              ) : null
             }
           />
           {/* Your Strips Area */}
@@ -676,24 +699,26 @@ export default function ProfileScreen({ navigate }) {
                                 {new Date(strip.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                               </TableCell>
                               <TableCell style={{ textAlign: 'right' }}>
-                                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                                  <Button
-                                    variant="ghost"
-                                    onClick={(e) => { e.stopPropagation(); loadTemplateToEditor(strip); }}
-                                    style={{ padding: '6px' }}
-                                    title={t('profile.editStrip')}
-                                  >
-                                    <Edit2 size={16} />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    onClick={(e) => handleDeleteTemplate(strip.id, e)}
-                                    style={{ padding: '6px', color: '#ef4444' }}
-                                    title={t('profile.deleteStrip')}
-                                  >
-                                    <Trash2 size={16} />
-                                  </Button>
-                                </div>
+                                {!kioskSettings?.disableEditing && (
+                                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                                    <Button
+                                      variant="ghost"
+                                      onClick={(e) => { e.stopPropagation(); loadTemplateToEditor(strip); }}
+                                      style={{ padding: '6px' }}
+                                      title={t('profile.editStrip')}
+                                    >
+                                      <Edit2 size={16} />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      onClick={(e) => handleDeleteTemplate(strip.id, e)}
+                                      style={{ padding: '6px', color: '#ef4444' }}
+                                      title={t('profile.deleteStrip')}
+                                    >
+                                      <Trash2 size={16} />
+                                    </Button>
+                                  </div>
+                                )}
                               </TableCell>
                             </TableRow>
                           );
@@ -749,9 +774,11 @@ export default function ProfileScreen({ navigate }) {
                   <div className="profile-empty-copy">
                     Your saved photo strips will appear here. Start creating beautiful memories in the editor!
                   </div>
-                  <Button variant="primary" style={{ marginTop: '24px' }} onClick={() => setIsWizardOpen(true)}>
-                    Go to Editor
-                  </Button>
+                  {!kioskSettings?.disableEditing && (
+                    <Button variant="primary" style={{ marginTop: '24px' }} onClick={() => setIsWizardOpen(true)}>
+                      Go to Editor
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
@@ -1069,6 +1096,66 @@ export default function ProfileScreen({ navigate }) {
             <CardHeader>
               <div>
                 <CardTitle>
+                  {kioskEnabled ? (
+                    <Minimize2 size={20} style={{ color: 'var(--accent)' }} />
+                  ) : (
+                    <Maximize2 size={20} style={{ color: 'var(--accent)' }} />
+                  )}{' '}
+                  Kiosk Mode
+                </CardTitle>
+                <CardDescription>
+                  Lock iBooth in full-screen mode so it cannot be minimized or closed. To exit Kiosk Mode, come back to Settings and turn it off here.
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                    Status:{' '}
+                    <strong style={{ color: kioskEnabled ? 'var(--accent)' : 'var(--text-primary)' }}>
+                      {kioskEnabled ? 'Active (Locked Full Screen)' : 'Off'}
+                    </strong>
+                  </span>
+                  <Button
+                    variant={kioskEnabled ? 'danger' : 'primary'}
+                    onClick={handleToggleKioskMode}
+                    disabled={isTogglingKiosk}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                  >
+                    {kioskEnabled ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                    {isTogglingKiosk
+                      ? 'Updating...'
+                      : kioskEnabled
+                        ? 'Exit Kiosk Mode'
+                        : 'Enter Kiosk Mode'}
+                  </Button>
+                </div>
+                <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--border)' }}>
+                  <label htmlFor="kiosk-disable-editing" style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      id="kiosk-disable-editing"
+                      checked={Boolean(kioskSettings?.disableEditing)}
+                      onChange={(e) => setKioskSettings({ ...kioskSettings, disableEditing: e.target.checked })}
+                      style={{ width: 'auto', margin: '2px 0 0 0' }}
+                    />
+                    <span style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                        Disable Editing &amp; Editor
+                      </span>
+                      <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                        Hide &quot;New Template&quot;, Edit, and Delete buttons across the app and block access to the template editor.
+                      </span>
+                    </span>
+                  </label>
+                </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>
                   <SlidersHorizontal size={20} style={{ color: 'var(--accent)' }} /> Default Export Settings
                 </CardTitle>
                 <CardDescription>
@@ -1345,10 +1432,10 @@ export default function ProfileScreen({ navigate }) {
           startBoothSession(selectedStrip);
           setSelectedStrip(null);
         }}
-        onEdit={() => {
+        onEdit={!kioskSettings?.disableEditing ? () => {
           loadTemplateToEditor(selectedStrip);
           setSelectedStrip(null);
-        }}
+        } : undefined}
       />
 
       {showAboutModal && <AboutModal onClose={() => setShowAboutModal(false)} />}

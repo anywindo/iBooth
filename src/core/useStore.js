@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { DEFAULT_PRESET_ID, OUTPUT, SESSION_KEY, STORAGE_KEY, THEME_KEY, PRINTER_SETTINGS_KEY, CAMERA_SETTINGS_KEY, DEFAULT_CAMERA_SETTINGS, EXPORT_SETTINGS_KEY, DEFAULT_EXPORT_SETTINGS, applyTheme, getCanvasPreset, getInitialTheme } from "./constants.js";
+import { DEFAULT_PRESET_ID, OUTPUT, SESSION_KEY, STORAGE_KEY, THEME_KEY, PRINTER_SETTINGS_KEY, CAMERA_SETTINGS_KEY, DEFAULT_CAMERA_SETTINGS, KIOSK_SETTINGS_KEY, DEFAULT_KIOSK_SETTINGS, EXPORT_SETTINGS_KEY, DEFAULT_EXPORT_SETTINGS, applyTheme, getCanvasPreset, getInitialTheme } from "./constants.js";
 import { supabase } from '../utils/supabase.js';
 import { useAuthStore } from '../store/authStore.js';
 import { isElectron } from './platform.js';
@@ -149,6 +149,12 @@ export const useStore = create((set, get) => {
         const saved = JSON.parse(localStorage.getItem(CAMERA_SETTINGS_KEY));
         return saved && typeof saved === 'object' ? { ...DEFAULT_CAMERA_SETTINGS, ...saved } : { ...DEFAULT_CAMERA_SETTINGS };
       } catch { return { ...DEFAULT_CAMERA_SETTINGS }; }
+    })(),
+    kioskSettings: (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(KIOSK_SETTINGS_KEY));
+        return saved && typeof saved === 'object' ? { ...DEFAULT_KIOSK_SETTINGS, ...saved } : { ...DEFAULT_KIOSK_SETTINGS };
+      } catch { return { ...DEFAULT_KIOSK_SETTINGS }; }
     })(),
     exportSettings: (() => {
       try {
@@ -472,6 +478,14 @@ export const useStore = create((set, get) => {
       set({ cameraSettings: merged });
       try {
         localStorage.setItem(CAMERA_SETTINGS_KEY, JSON.stringify(merged));
+      } catch {}
+    },
+
+    setKioskSettings: (settings) => {
+      const merged = { ...DEFAULT_KIOSK_SETTINGS, ...settings };
+      set({ kioskSettings: merged });
+      try {
+        localStorage.setItem(KIOSK_SETTINGS_KEY, JSON.stringify(merged));
       } catch {}
     },
 

@@ -45,6 +45,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     onUpdateError: (callback) => ipcRenderer.on('update-error', (_, err) => callback(err)),
     installUpdate: () => ipcRenderer.invoke('updater:install')
   },
+  kiosk: {
+    set: (enabled) => ipcRenderer.invoke('kiosk:set', enabled),
+    get: () => ipcRenderer.invoke('kiosk:get')
+  },
   editor: {
     setMenu: (isEditor) => ipcRenderer.invoke('editor:setMenu', isEditor),
     onAction: (callback) => {

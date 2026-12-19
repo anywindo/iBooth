@@ -39,6 +39,10 @@ export const DEFAULT_CAMERA_SETTINGS = {
   deviceId: '',
   deviceLabel: ''
 };
+export const KIOSK_SETTINGS_KEY = "photobooth-kiosk-settings";
+export const DEFAULT_KIOSK_SETTINGS = {
+  disableEditing: false
+};
 export const EXPORT_SETTINGS_KEY = "photobooth-export-settings";
 export const DEFAULT_EXPORT_SETTINGS = {
   format: 'png',

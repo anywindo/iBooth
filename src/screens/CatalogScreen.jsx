@@ -53,6 +53,7 @@ export default function CatalogScreen({ navigate }) {
   const { user, isAuthenticated } = useAuthStore();
 
   const setTemplate = useStore((store) => store.setTemplate);
+  const kioskSettings = useStore((store) => store.kioskSettings);
   const resetTemplate = useStore((store) => store.resetTemplate);
   const setBooth = useStore((store) => store.setBooth);
   const clearSessionMedia = useStore((store) => store.clearSessionMedia);
@@ -397,7 +398,7 @@ export default function CatalogScreen({ navigate }) {
       onBack={() => navigate('/')}
       statusLabel={loading ? 'Loading' : 'Clear'}
       menu={menu}
-      actions={<Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>{t('catalog.newTemplate')}</Button>}
+      actions={!kioskSettings?.disableEditing ? <Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>{t('catalog.newTemplate')}</Button> : null}
       statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
@@ -735,6 +736,7 @@ export default function CatalogScreen({ navigate }) {
                         setSelectedTemplate={setSelectedTemplate}
                         showToast={showToast}
                         setTemplateToDelete={setTemplateToDelete}
+                        disableEditing={Boolean(kioskSettings?.disableEditing)}
                         dataTour={index === 0 ? 'catalog-first-card' : undefined}
                       />
                     );
@@ -758,10 +760,10 @@ export default function CatalogScreen({ navigate }) {
           startBoothSession(selectedTemplate);
           setSelectedTemplate(null);
         }}
-        onEdit={() => {
+        onEdit={!kioskSettings?.disableEditing ? () => {
           loadTemplateToEditor(selectedTemplate);
           setSelectedTemplate(null);
-        }}
+        } : undefined}
         onUpload={isElectron() && !selectedTemplate?.cloud_id && activeTab === 'local' ? () => handleUpload(selectedTemplate) : undefined}
       />
 

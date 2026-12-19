@@ -17,6 +17,7 @@ import Toast from './components/Toast.jsx';
 import { CookieConsent } from './components/CookieConsent.jsx';
 import { TutorialOverlay } from './components/TutorialOverlay.jsx';
 import { useAuthStore } from './store/authStore';
+import { useStore } from './core/useStore.js';
 import { isElectron } from './core/platform.js';
 import { UpdateManager } from './components/UpdateManager.jsx';
 import { ViewportGuard } from './components/ViewportGuard.jsx';
@@ -42,6 +43,7 @@ function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
   const checkAuth = useAuthStore(state => state.checkAuth);
+  const kioskSettings = useStore(state => state.kioskSettings);
 
   const seoConfig = useMemo(() => {
     const cfg = getRouteSeoConfig(location.pathname);
@@ -88,9 +90,13 @@ function AppContent() {
         <Route 
           path="/editor" 
           element={
-            <ProtectedRoute>
-              <EditorScreen navigate={navigate} />
-            </ProtectedRoute>
+            kioskSettings?.disableEditing ? (
+              <Navigate to="/" replace />
+            ) : (
+              <ProtectedRoute>
+                <EditorScreen navigate={navigate} />
+              </ProtectedRoute>
+            )
           } 
         />
         <Route path="/catalog" element={<Navigate to={`/${location.search}`} replace />} />
