@@ -3,27 +3,72 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-// Custom cookie storage adapter to bypass localStorage issues entirely
-const cookieStorage = {
+const memoryStorage = new Map();
+
+const readCookie = (key) => {
+  if (typeof document === 'undefined') return null;
+  const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = document.cookie.match(new RegExp('(?:^|; )' + escapedKey + '=([^;]*)'));
+  return match ? decodeURIComponent(match[1]) : null;
+};
+
+const clearCookie = (key) => {
+  if (typeof document === 'undefined') return;
+  document.cookie = `${key}=; max-age=0; path=/; SameSite=Lax`;
+};
+
+// Use localStorage (no 4 KB cookie limit that silently drops Google OAuth sessions),
+// migrating any existing cookie session and falling back to memory if unavailable.
+const authStorage = {
   getItem: (key) => {
-    if (typeof document === 'undefined') return null;
-    const match = document.cookie.match(new RegExp('(^| )' + key + '=([^;]+)'));
-    return match ? decodeURIComponent(match[2]) : null;
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const stored = window.localStorage.getItem(key);
+        if (stored !== null) return stored;
+
+        const legacyCookie = readCookie(key);
+        if (legacyCookie !== null) {
+          window.localStorage.setItem(key, legacyCookie);
+          clearCookie(key);
+          return legacyCookie;
+        }
+        return null;
+      }
+    } catch {
+      // Fall through to memory/cookie fallback
+    }
+    if (memoryStorage.has(key)) return memoryStorage.get(key);
+    return readCookie(key);
   },
   setItem: (key, value) => {
-    if (typeof document === 'undefined') return;
-    document.cookie = `${key}=${encodeURIComponent(value)}; max-age=31536000; path=/; SameSite=Lax`;
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(key, value);
+        clearCookie(key);
+        return;
+      }
+    } catch {
+      // Fall through to memory fallback
+    }
+    memoryStorage.set(key, value);
   },
   removeItem: (key) => {
-    if (typeof document === 'undefined') return;
-    document.cookie = `${key}=; max-age=0; path=/`;
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.removeItem(key);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    memoryStorage.delete(key);
+    clearCookie(key);
   }
 };
 
 export const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: {
     storageKey: 'ibooth-auth-cookie',
-    storage: cookieStorage,
+    storage: authStorage,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: true
