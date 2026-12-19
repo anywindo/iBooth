@@ -135,6 +135,7 @@ export const useStore = create((set, get) => {
     zoom: 0.42,
     pan: { x: 0, y: 0 },
     cameraStream: null,
+    isKioskActive: false,
     booth: null,
     previewZoom: 0.44,
     theme: initialTheme,
@@ -488,6 +489,8 @@ export const useStore = create((set, get) => {
         localStorage.setItem(KIOSK_SETTINGS_KEY, JSON.stringify(merged));
       } catch {}
     },
+
+    setIsKioskActive: (active) => set({ isKioskActive: Boolean(active) }),
 
     setExportSettings: (settings) => {
       const merged = { ...DEFAULT_EXPORT_SETTINGS, ...settings };

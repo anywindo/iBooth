@@ -24,6 +24,14 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
   const navigationType = useNavigationType();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showSyncDialog, setShowSyncDialog] = useState(false);
+  const isKioskActive = useStore((state) => state.isKioskActive);
+  const setIsKioskActive = useStore((state) => state.setIsKioskActive);
+
+  useEffect(() => {
+    if (isElectron() && window.electronAPI?.kiosk?.get) {
+      window.electronAPI.kiosk.get().then((active) => setIsKioskActive(Boolean(active))).catch(() => {});
+    }
+  }, [setIsKioskActive]);
   const currentHistoryIndex = window.history.state?.idx ?? 0;
   const menuRef = useRef(null);
 
@@ -120,11 +128,14 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
                 <div className="menu-dropdown-content" style={{ position: 'absolute', top: '100%', left: 0, right: 'auto', marginTop: '8px' }}>
                   {user.id !== 'local' ? (
                     <>
-                      <button
-                        className="menu-dropdown-item"
-                        onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate('/profile')); }}
-                      >
-                        {t('common.profile')}                      </button>
+                      {!isKioskActive && (
+                        <button
+                          className="menu-dropdown-item"
+                          onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate('/profile')); }}
+                        >
+                          {t('common.profile')}
+                        </button>
+                      )}
                       {isElectron() && (
                         <button
                           className="menu-dropdown-item"
@@ -133,13 +144,15 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
                           {t('common.settings')}
                         </button>
                       )}
-                      <button
-                        className="menu-dropdown-item"
-                        style={{ color: '#ff4d4f' }}
-                        onClick={() => { setShowProfileMenu(false); attemptNavigation(() => handleLogout()); }}
-                      >
-                        {t('common.logout')}
-                      </button>
+                      {!isKioskActive && (
+                        <button
+                          className="menu-dropdown-item"
+                          style={{ color: '#ff4d4f' }}
+                          onClick={() => { setShowProfileMenu(false); attemptNavigation(() => handleLogout()); }}
+                        >
+                          {t('common.logout')}
+                        </button>
+                      )}
                     </>
                   ) : (
                     <>

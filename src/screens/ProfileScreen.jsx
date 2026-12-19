@@ -202,6 +202,7 @@ export default function ProfileScreen({ navigate }) {
   const [isLoadingCameras, setIsLoadingCameras] = useState(false);
   const [kioskEnabled, setKioskEnabled] = useState(false);
   const [isTogglingKiosk, setIsTogglingKiosk] = useState(false);
+  const setIsKioskActive = useStore((s) => s.setIsKioskActive);
   const [printerOptionsList, setPrinterOptionsList] = useState([]);
   const [isLoadingPrinterOptions, setIsLoadingPrinterOptions] = useState(false);
 
@@ -232,9 +233,13 @@ export default function ProfileScreen({ navigate }) {
       window.electronAPI.print.getPrinters().then(setAvailablePrinters).catch(() => { });
     }
     if (isElectron() && window.electronAPI?.kiosk?.get) {
-      window.electronAPI.kiosk.get().then((active) => setKioskEnabled(Boolean(active))).catch(() => { });
+      window.electronAPI.kiosk.get().then((active) => {
+        const enabled = Boolean(active);
+        setKioskEnabled(enabled);
+        setIsKioskActive(enabled);
+      }).catch(() => { });
     }
-  }, []);
+  }, [setIsKioskActive]);
 
   const handleToggleKioskMode = async () => {
     if (!isElectron() || !window.electronAPI?.kiosk?.set) return;
@@ -242,7 +247,9 @@ export default function ProfileScreen({ navigate }) {
     try {
       const nextState = !kioskEnabled;
       const actualState = await window.electronAPI.kiosk.set(nextState);
-      setKioskEnabled(Boolean(actualState));
+      const enabled = Boolean(actualState);
+      setKioskEnabled(enabled);
+      setIsKioskActive(enabled);
     } catch {
       // Ignore IPC errors
     } finally {
