@@ -26,16 +26,16 @@ export function createFallbackSlots(template) {
     const column = index < 3 ? 0 : 1;
     const row = index % 3;
     return {
-    id: uid(),
-    name: `Slot ${index + 1}`,
-    x: marginX + column * (slotWidth + columnGap),
-    y: top + row * (slotHeight + rowGap),
-    width: slotWidth,
-    height: slotHeight,
-    rotation: 0,
-    radius: 0,
-    fit: "cover",
-    mirror: true
+      id: uid(),
+      name: `Slot ${index + 1}`,
+      x: marginX + column * (slotWidth + columnGap),
+      y: top + row * (slotHeight + rowGap),
+      width: slotWidth,
+      height: slotHeight,
+      rotation: 0,
+      radius: 0,
+      fit: "cover",
+      mirror: true
     };
   });
 }
@@ -212,20 +212,28 @@ function sortBoxesForSlotPattern(boxes, template) {
   });
 }
 
+const SLOT_BLEED_PX = 4;
+
 function boxesToSlots(boxes, template) {
   return sortBoxesForSlotPattern(boxes, template)
-    .map((box, index) => ({
-      id: uid(),
-      name: `Slot ${index + 1}`,
-      x: clamp(Math.round(box.x + 5), 0, template.width - 60),
-      y: clamp(Math.round(box.y + 5), 0, template.height - 60),
-      width: clamp(Math.round(box.width - 10), 60, template.width),
-      height: clamp(Math.round(box.height - 10), 60, template.height),
-      rotation: 0,
-      radius: 0,
-      fit: "cover",
-      mirror: true
-    }));
+    .map((box, index) => {
+      const x = clamp(Math.round(box.x - SLOT_BLEED_PX), 0, template.width - 60);
+      const y = clamp(Math.round(box.y - SLOT_BLEED_PX), 0, template.height - 60);
+      const width = clamp(Math.round(box.width + SLOT_BLEED_PX * 2), 60, template.width - x);
+      const height = clamp(Math.round(box.height + SLOT_BLEED_PX * 2), 60, template.height - y);
+      return {
+        id: uid(),
+        name: `Slot ${index + 1}`,
+        x,
+        y,
+        width,
+        height,
+        rotation: 0,
+        radius: 0,
+        fit: "cover",
+        mirror: true
+      };
+    });
 }
 
 export async function analyzeFrameSlots(frameImage, template) {

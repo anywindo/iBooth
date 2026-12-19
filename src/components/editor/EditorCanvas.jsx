@@ -23,7 +23,7 @@ import { ensureGoogleFontLoaded, getGradientPoints } from './layerModel.js';
 import { CanvasRulers } from './CanvasRulers.jsx';
 import { EditorToolDock } from './EditorToolDock.jsx';
 
-function useLoadedImage(src) {
+function useLoadedImage(src, { useLocalMedia = true } = {}) {
   const [image, setImage] = useState(null);
 
   useEffect(() => {
@@ -33,18 +33,20 @@ function useLoadedImage(src) {
     }
     let cancelled = false;
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    if (useLocalMedia) {
+      img.crossOrigin = 'anonymous';
+    }
     img.onload = () => {
       if (!cancelled) setImage(img);
     };
     img.onerror = () => {
       if (!cancelled) setImage(null);
     };
-    img.src = getLocalMediaUrl(src);
+    img.src = useLocalMedia ? getLocalMediaUrl(src) : src;
     return () => {
       cancelled = true;
     };
-  }, [src]);
+  }, [src, useLocalMedia]);
 
   return image;
 }
@@ -213,16 +215,29 @@ function SlotLayerNode({
   let dy = 0;
   let dw = w;
   let dh = h;
+  let crop = undefined;
   if (placeholderImg && placeholderImg.naturalWidth && placeholderImg.naturalHeight) {
-    const imgRatio = placeholderImg.naturalWidth / placeholderImg.naturalHeight;
+    const natW = placeholderImg.naturalWidth;
+    const natH = placeholderImg.naturalHeight;
+    const imgRatio = natW / natH;
     const boxRatio = w / h;
-    if ((layer.fit === 'cover' && imgRatio > boxRatio) || (layer.fit !== 'cover' && imgRatio < boxRatio)) {
-      dw = h * imgRatio;
+    if (layer.fit === 'cover') {
+      if (imgRatio > boxRatio) {
+        const sw = natH * boxRatio;
+        crop = { x: (natW - sw) / 2, y: 0, width: sw, height: natH };
+      } else {
+        const sh = natW / boxRatio;
+        crop = { x: 0, y: (natH - sh) / 2, width: natW, height: sh };
+      }
     } else {
-      dh = w / imgRatio;
+      if (imgRatio > boxRatio) {
+        dh = w / imgRatio;
+      } else {
+        dw = h * imgRatio;
+      }
+      dx = (w - dw) / 2;
+      dy = (h - dh) / 2;
     }
-    dx = (w - dw) / 2;
-    dy = (h - dh) / 2;
   }
 
   return (
@@ -261,7 +276,7 @@ function SlotLayerNode({
       >
         <Rect width={w} height={h} fill="#e5ecea" />
         {showSamplePhotos && placeholderImg && (
-          <KonvaImage image={placeholderImg} x={dx} y={dy} width={dw} height={dh} />
+          <KonvaImage image={placeholderImg} x={dx} y={dy} width={dw} height={dh} crop={crop} />
         )}
       </Group>
 
@@ -718,7 +733,7 @@ export function EditorCanvas({
   const spacePressedRef = useRef(false);
   const multiDragRef = useRef(null);
 
-  const placeholderImg = useLoadedImage('/photo-placeholder.webp');
+  const placeholderImg = useLoadedImage('/photo-placeholder.webp', { useLocalMedia: false });
   const frameImg = useLoadedImage(template.frameImage);
 
   const dpi = template.dpi || 300;
