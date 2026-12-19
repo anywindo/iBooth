@@ -1,3 +1,16 @@
+## [0.0.4] - 2026-12-19 - Tabbed Settings, Hardware Tests, Frameless Windows UI & Fixes
+
+### Changelogs
+- Added tabbed Settings layout (`Hardware & Export` and `Security`) with full Indonesian (`id`) and English (`en`) localization.
+- Added **Test Print** and **Test Camera** controls directly inside Settings.
+- Added Indonesian (`id`) translations for Terms of Service and Privacy Policy (`terms.id.md`, `privacy.id.md`), and set Indonesian as the default fallback language.
+- Standardized CSS accent variables across buttons and filter pills.
+- Enlarged the QR download modal (`340×340`, `480px` QR resolution) for easier scanning.
+- Updated Windows desktop window to use a frameless `titleBarOverlay` with hidden menu bar (`File Edit View Window`) and shortened window title to `iBooth – Photobooth`.
+- Added `**/@img/**` to `asarUnpack` in `electron-builder.yml` for reliable cross-platform `sharp` packaging.
+- Fixed auto-detected slot bleed clipping in the editor, Konva Transformer sizing when previewing sample photos, and PIN auto-submit freeze loop.
+- Localized print status toast messages and improved non-silent print dialog focus.
+
 ## [0.0.3] - 2026-12-19 - Editor Overhaul, Default Camera & Electron OAuth
 
 ### Changelogs
