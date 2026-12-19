@@ -359,5 +359,10 @@
       "exportTitle": "Export & Print Settings",
       "exportDesc": "Expand this panel to customize filename, PNG/JPEG format, print DPI, RGB/CMYK color mode, and bleed margins."
     }
+  },
+  "toasts": {
+    "sendingToPrinter": "Sending to printer...",
+    "printedSuccess": "Printed successfully!",
+    "printFailed": "Print failed: {{error}}"
   }
 }

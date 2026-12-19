@@ -190,8 +190,8 @@ button:active {
 }
 
 button.primary {
-  border-color: #6000ff;
-  background: #6000ff;
+  border-color: var(--accent);
+  background: var(--accent);
   color: #ffffff;
   font-weight: 600;
   box-shadow: none;
@@ -199,14 +199,14 @@ button.primary {
 }
 
 button.primary:hover {
-  background: #4d00cc;
-  border-color: #4d00cc;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
   box-shadow: none;
 }
 
 button.primary:active {
-  background: #3f00a8;
-  border-color: #3f00a8;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
   box-shadow: none;
 }
 
@@ -1315,8 +1315,8 @@ label {
 }
 
 .touch-filter-pill.active {
-  background: #6000ff;
-  border-color: #6000ff;
+  background: var(--accent);
+  border-color: var(--accent);
   color: #ffffff;
 }
 
@@ -1339,8 +1339,8 @@ label {
 }
 
 .touch-keyword-pill.active {
-  background: #6000ff;
-  border-color: #6000ff;
+  background: var(--accent);
+  border-color: var(--accent);
   color: #ffffff;
 }
 
@@ -5762,8 +5762,9 @@ video {
 }
 
 .qr-code-img {
-  width: 220px;
-  height: 220px;
+  width: 340px;
+  height: 340px;
+  max-width: 100%;
   display: block;
 }
 

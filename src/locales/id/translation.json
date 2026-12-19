@@ -359,5 +359,10 @@
       "exportTitle": "Setelan Ekspor & Cetak",
       "exportDesc": "Buka panel ini untuk mengatur nama file, format PNG/JPEG, DPI cetak, mode warna RGB/CMYK, dan margin bleed."
     }
+  },
+  "toasts": {
+    "sendingToPrinter": "Mengirim ke printer...",
+    "printedSuccess": "Berhasil dicetak!",
+    "printFailed": "Gagal mencetak: {{error}}"
   }
 }

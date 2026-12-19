@@ -627,7 +627,7 @@ export default function PreviewScreen({ navigate }) {
     setShowQrDialog(true);
     if (sessionMedia.shareInfo?.shareUrl) {
       if (!qrDataUrl) {
-        const dataUrl = await QRCode.toDataURL(sessionMedia.shareInfo.shareUrl, { width: 320, margin: 2 });
+        const dataUrl = await QRCode.toDataURL(sessionMedia.shareInfo.shareUrl, { width: 480, margin: 2 });
         setQrDataUrl(dataUrl);
       }
       setQrStatus('ready');
@@ -663,7 +663,7 @@ export default function PreviewScreen({ navigate }) {
         onProgress: (msg) => setQrStatusText(msg),
       });
 
-      const dataUrl = await QRCode.toDataURL(shareInfo.shareUrl, { width: 320, margin: 2 });
+      const dataUrl = await QRCode.toDataURL(shareInfo.shareUrl, { width: 480, margin: 2 });
       setSessionMedia({ shareInfo });
       setQrDataUrl(dataUrl);
       setQrStatus('ready');
@@ -824,7 +824,7 @@ export default function PreviewScreen({ navigate }) {
     if (isElectron()) {
       const ps = useStore.getState().printerSettings;
       const showToast = useStore.getState().showToast;
-      showToast('Sending to printer...', 'info');
+      showToast(t('toasts.sendingToPrinter'), 'info');
 
       window.electronAPI.print.printImage({
         imagePath: finalCanvas.toDataURL('image/png'),
@@ -834,11 +834,11 @@ export default function PreviewScreen({ navigate }) {
         printerOptions: ps.enabled && ps.deviceName ? (ps.optionsByPrinter?.[ps.deviceName] || {}) : {}
       })
         .then(() => {
-          showToast('Printed successfully!', 'success');
+          showToast(t('toasts.printedSuccess'), 'success');
         })
         .catch(err => {
           console.error('Print failed:', err);
-          showToast(`Print failed: ${err.message || err}`, 'danger');
+          showToast(t('toasts.printFailed', { error: err.message || err }), 'danger');
         });
       return;
     }
@@ -1486,7 +1486,7 @@ export default function PreviewScreen({ navigate }) {
           isOpen={showQrDialog}
           onClose={() => setShowQrDialog(false)}
           title={t('preview.scanQrTitle')}
-          size="sm"
+          size="md"
           footer={
             <Button onClick={() => setShowQrDialog(false)}>{t('preview.close')}</Button>
           }

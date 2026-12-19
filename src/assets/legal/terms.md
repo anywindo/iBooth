@@ -1,6 +1,6 @@
 # Terms of Service
 
-**Last Updated:** July 25, 2026
+**Last Updated:** December 19, 2026
 
 Please read these Terms of Service ("Terms") carefully before using the **iBooth** application (the "Service") operated by us.
 
@@ -38,7 +38,14 @@ In no event shall iBooth, nor its directors, employees, partners, agents, suppli
 
 We reserve the right, at our sole discretion, to modify or replace these Terms at any time.
 
-## 8. Contact Us
+## 8. Kiosk & Self-Service Photobooth Sessions
+
+When using **iBooth** in Kiosk Mode (such as at events, studios, or retail booths), the following additional terms apply:
+*   **Timed Sessions:** Access to the photobooth may be limited by a session timer configured by the operator. When the timer expires (including any applicable grace period on the Preview screen), your session will automatically end and reset for the next guest.
+*   **Payments:** Where payment (including QRIS) is required before starting a session, payment authorizes use for the stated session duration or number of captures. Once a session begins, completed sessions are non-refundable unless otherwise handled directly by the booth operator.
+*   **Equipment Conduct:** Please treat the kiosk screen, camera, printer, and surrounding hardware with care. Any issues with printing or equipment should be reported to the booth operator.
+
+## 9. Contact Us
 
 If you have any questions about these Terms, please contact us at:
 [support@arwndoprtma.space](mailto:support@arwndoprtma.space)
