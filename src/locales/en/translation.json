@@ -364,5 +364,25 @@
     "sendingToPrinter": "Sending to printer...",
     "printedSuccess": "Printed successfully!",
     "printFailed": "Print failed: {{error}}"
+  },
+  "settingsTabs": {
+    "hardware": "Hardware & Export",
+    "security": "Security",
+    "printerTitle": "Printer",
+    "printerDesc": "Configure auto-printing settings. If enabled, clicking \"Print\" will print immediately to the selected printer without showing a print dialog.",
+    "enableAutoPrint": "Enable Automatic Printing (Skip Dialog)",
+    "selectPrinter": "Select Printer",
+    "driverOptions": "Printer Driver Options",
+    "loadingOptions": "Loading printer options...",
+    "noDriverOptions": "No configurable driver options available for this printer.",
+    "cameraTitle": "Default Camera",
+    "cameraDesc": "Choose the default camera used automatically when starting a photobooth session.",
+    "selectCamera": "Select Camera",
+    "refreshCameras": "Refresh Cameras",
+    "refreshing": "Refreshing...",
+    "systemDefaultCam": "System Default (First Available)",
+    "cameraPermissionHint": "Click \"Refresh Cameras\" to grant camera permission and show device names.",
+    "exportTitle": "Default Export Settings",
+    "exportDesc": "Pre-configure default format, quality, color mode, and print bleed applied automatically to every photo session."
   }
 }

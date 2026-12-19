@@ -96,6 +96,7 @@ export default function ProfileScreen({ navigate }) {
     ? 'printer'
     : (new URLSearchParams(location.search).get('tab') || 'profile');
   const [activeTab, setActiveTab] = useState(defaultTab);
+  const [settingsSubTab, setSettingsSubTab] = useState('hardware');
 
   useEffect(() => {
     if (isElectronLocal) {
@@ -897,14 +898,68 @@ export default function ProfileScreen({ navigate }) {
           className="profile-page profile-settings-page"
           style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
         >
+          {/* Settings Sub-Tab Bar */}
+          <div
+            role="tablist"
+            aria-label="Settings sections"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+              borderBottom: '1px solid var(--border)',
+              overflowX: 'auto'
+            }}
+          >
+            {[
+              { id: 'hardware', label: t('settingsTabs.hardware'), icon: Printer },
+              { id: 'security', label: t('settingsTabs.security'), icon: Lock }
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive = settingsSubTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setSettingsSubTab(tab.id)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '12px 18px',
+                    minHeight: 'auto',
+                    minWidth: 'auto',
+                    border: 'none',
+                    borderBottom: isActive ? '2px solid var(--accent)' : '2px solid transparent',
+                    borderRadius: 0,
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
+                    fontSize: '14px',
+                    fontWeight: isActive ? 700 : 600,
+                    whiteSpace: 'nowrap',
+                    cursor: 'pointer',
+                    marginBottom: '-1px'
+                  }}
+                >
+                  <Icon size={16} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {settingsSubTab === 'hardware' && (
+          <>
           <Card>
             <CardHeader>
               <div>
                 <CardTitle>
-                  <Printer size={20} style={{ color: 'var(--accent)' }} /> Printer
+                  <Printer size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.printerTitle')}
                 </CardTitle>
                 <CardDescription>
-                  Configure auto-printing settings. If enabled, clicking "Print" will print immediately to the selected printer without showing a print dialog.
+                  {t('settingsTabs.printerDesc')}
                 </CardDescription>
               </div>
             </CardHeader>
@@ -918,13 +973,13 @@ export default function ProfileScreen({ navigate }) {
                     onChange={(e) => setPrinterSettings({ ...printerSettings, enabled: e.target.checked })}
                     style={{ width: 'auto', margin: 0 }}
                   />
-                  <Label htmlFor="printer-enabled" style={{ margin: 0, fontWeight: 'normal', cursor: 'pointer' }}>Enable Automatic Printing (Skip Dialog)</Label>
+                  <Label htmlFor="printer-enabled" style={{ margin: 0, fontWeight: 'normal', cursor: 'pointer' }}>{t('settingsTabs.enableAutoPrint')}</Label>
                 </div>
 
                 {printerSettings?.enabled && (
                   <>
                     <div className="profile-field">
-                      <Label>Select Printer</Label>
+                      <Label>{t('settingsTabs.selectPrinter')}</Label>
                       <Select
                         value={printerSettings?.deviceName || ''}
                         onChange={(e) => setPrinterSettings({ ...printerSettings, deviceName: e.target.value })}
@@ -943,7 +998,7 @@ export default function ProfileScreen({ navigate }) {
                       <div style={{ marginTop: '12px', paddingTop: '16px', borderTop: '1px solid var(--border)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
                           <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                            Printer Driver Options
+                            {t('settingsTabs.driverOptions')}
                           </span>
                           {Object.keys(printerSettings?.optionsByPrinter?.[printerSettings.deviceName] || {}).length > 0 && (
                             <Button
@@ -958,7 +1013,7 @@ export default function ProfileScreen({ navigate }) {
 
                         {isLoadingPrinterOptions ? (
                           <div style={{ fontSize: '13px', color: 'var(--text-secondary)', padding: '8px 0' }}>
-                            Loading printer options...
+                            {t('settingsTabs.loadingOptions')}
                           </div>
                         ) : printerOptionsList.length > 0 ? (
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
@@ -991,7 +1046,7 @@ export default function ProfileScreen({ navigate }) {
                           </div>
                         ) : (
                           <div style={{ fontSize: '13px', color: 'var(--text-secondary)', padding: '4px 0' }}>
-                            No configurable driver options available for this printer.
+                            {t('settingsTabs.noDriverOptions')}
                           </div>
                         )}
                       </div>
@@ -1006,10 +1061,10 @@ export default function ProfileScreen({ navigate }) {
             <CardHeader>
               <div>
                 <CardTitle>
-                  <Camera size={20} style={{ color: 'var(--accent)' }} /> Default Camera
+                  <Camera size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.cameraTitle')}
                 </CardTitle>
                 <CardDescription>
-                  Choose the default camera used automatically when starting a photobooth session.
+                  {t('settingsTabs.cameraDesc')}
                 </CardDescription>
               </div>
             </CardHeader>
@@ -1017,7 +1072,7 @@ export default function ProfileScreen({ navigate }) {
               <div className="profile-settings-form">
                 <div className="profile-field" style={{ marginBottom: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <Label htmlFor="default-camera-select" style={{ margin: 0 }}>Select Camera</Label>
+                    <Label htmlFor="default-camera-select" style={{ margin: 0 }}>{t('settingsTabs.selectCamera')}</Label>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -1026,7 +1081,7 @@ export default function ProfileScreen({ navigate }) {
                       style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                     >
                       <RefreshCw size={14} />
-                      {isLoadingCameras ? 'Refreshing...' : 'Refresh Cameras'}
+                      {isLoadingCameras ? t('settingsTabs.refreshing') : t('settingsTabs.refreshCameras')}
                     </Button>
                   </div>
                   <Select
@@ -1042,7 +1097,7 @@ export default function ProfileScreen({ navigate }) {
                     }}
                     style={{ width: '100%' }}
                   >
-                    <option value="">System Default (First Available)</option>
+                    <option value="">{t('settingsTabs.systemDefaultCam')}</option>
                     {cameraSettings?.deviceId &&
                       !availableCameras.some((cam) => cam.deviceId === cameraSettings.deviceId) && (
                         <option value={cameraSettings.deviceId}>
@@ -1057,7 +1112,7 @@ export default function ProfileScreen({ navigate }) {
                   </Select>
                   {availableCameras.length > 0 && availableCameras.every((cam) => !cam.label) && (
                     <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '6px' }}>
-                      Click &quot;Refresh Cameras&quot; to grant camera permission and show device names.
+                      {t('settingsTabs.cameraPermissionHint')}
                     </div>
                   )}
                 </div>
@@ -1069,10 +1124,10 @@ export default function ProfileScreen({ navigate }) {
             <CardHeader>
               <div>
                 <CardTitle>
-                  <SlidersHorizontal size={20} style={{ color: 'var(--accent)' }} /> Default Export Settings
+                  <SlidersHorizontal size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.exportTitle')}
                 </CardTitle>
                 <CardDescription>
-                  Pre-configure default format, quality, color mode, and print bleed applied automatically to every photo session.
+                  {t('settingsTabs.exportDesc')}
                 </CardDescription>
               </div>
             </CardHeader>
@@ -1178,7 +1233,10 @@ export default function ProfileScreen({ navigate }) {
               </div>
             </CardContent>
           </Card>
+          </>
+          )}
 
+          {settingsSubTab === 'security' && (
           <Card>
             <CardHeader>
               <div>
@@ -1258,6 +1316,7 @@ export default function ProfileScreen({ navigate }) {
               </form>
             </CardContent>
           </Card>
+          )}
         </motion.div>
       );
     }
