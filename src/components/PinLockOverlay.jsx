@@ -22,6 +22,13 @@ export function PinLockOverlay({
   const [isBusy, setIsBusy] = useState(false);
   const [shakeKey, setShakeKey] = useState(0);
 
+  const effectiveMaxLength =
+    mode === 'unlock' && pinLength
+      ? Math.min(MAX_PIN_LENGTH, Math.max(MIN_PIN_LENGTH, pinLength))
+      : mode === 'setup' && setupStep === 2 && firstPin
+        ? firstPin.length
+        : MAX_PIN_LENGTH;
+
   const triggerError = useCallback((msg) => {
     setError(msg);
     setShakeKey((k) => k + 1);
@@ -31,9 +38,9 @@ export function PinLockOverlay({
     (digit) => {
       if (isBusy) return;
       setError('');
-      setPin((prev) => (prev.length < MAX_PIN_LENGTH ? prev + digit : prev));
+      setPin((prev) => (prev.length < effectiveMaxLength ? prev + digit : prev));
     },
-    [isBusy]
+    [isBusy, effectiveMaxLength]
   );
 
   const handleBackspace = useCallback(() => {
@@ -126,6 +133,17 @@ export function PinLockOverlay({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleDigit, handleBackspace, handleSubmit, mode, setupStep, onCancel]);
+
+  // Auto-submit when PIN reaches the exact expected length
+  useEffect(() => {
+    if (isBusy) return;
+    const hasExactLength =
+      (mode === 'unlock' && Boolean(pinLength)) ||
+      (mode === 'setup' && setupStep === 2 && Boolean(firstPin));
+    if (hasExactLength && pin.length === effectiveMaxLength) {
+      handleSubmit();
+    }
+  }, [pin, effectiveMaxLength, mode, setupStep, pinLength, firstPin, isBusy, handleSubmit]);
 
   const title =
     mode === 'setup'
