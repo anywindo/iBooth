@@ -1024,7 +1024,8 @@ export default function ProfileScreen({ navigate }) {
               alignItems: 'center',
               gap: '4px',
               borderBottom: '1px solid var(--border)',
-              overflowX: 'auto'
+              flexWrap: 'wrap',
+              overflow: 'visible'
             }}
           >
             {[

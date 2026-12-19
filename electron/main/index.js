@@ -193,9 +193,18 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     show: false,
-    title: 'iBooth',
-    titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 12, y: 12 },
+    title: 'iBooth – Photobooth',
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
+    ...(process.platform === 'darwin'
+      ? { trafficLightPosition: { x: 12, y: 12 } }
+      : {
+          autoHideMenuBar: true,
+          titleBarOverlay: {
+            color: '#00000000',
+            symbolColor: '#0f172a',
+            height: 52
+          }
+        }),
     backgroundColor: '#0a0a0a',
     icon: iconPath,
     webPreferences: {
@@ -211,6 +220,11 @@ function createWindow() {
   mainWindow.on('ready-to-show', () => {
     mainWindow.show();
   });
+
+  if (process.platform === 'win32') {
+    mainWindow.setMenuBarVisibility(false);
+    Menu.setApplicationMenu(null);
+  }
 
   mainWindow.webContents.on('console-message', (event, level, message, line, sourceId) => {
     console.log(`[Renderer Console] ${message} (at ${sourceId}:${line})`);
