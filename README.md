@@ -122,5 +122,6 @@ iBooth's architecture isolates the frontend UI from the desktop operating system
 
 ## 📄 License & Credits
 
-* iBooth is Open Source. 
+* iBooth is licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
+* Copyright (c) 2026 Arwindo Sendy Pratama.
 * See the [Contributors](https://github.com/anywindo/iBooth/graphs/contributors) page for the wonderful people helping build this project.
