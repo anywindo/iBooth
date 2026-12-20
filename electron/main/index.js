@@ -586,6 +586,70 @@ app.whenReady().then(async () => {
     }
   });
 
+  let paymentWindow = null;
+
+  const isAllowedCheckoutUrl = (rawUrl) => {
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol !== 'https:') return false;
+      const host = parsed.hostname.toLowerCase();
+      return host === 'doku.com' || host.endsWith('.doku.com');
+    } catch {
+      return false;
+    }
+  };
+
+  ipcMain.handle('payment:openCheckout', async (_event, url) => {
+    if (!url || !isAllowedCheckoutUrl(url)) {
+      return { ok: false, error: 'Invalid checkout URL' };
+    }
+    if (paymentWindow && !paymentWindow.isDestroyed()) {
+      paymentWindow.loadURL(url);
+      paymentWindow.show();
+      paymentWindow.focus();
+      return { ok: true };
+    }
+    const parent = BrowserWindow.getFocusedWindow() || activeMainWindow || mainWindow;
+    const parentBounds = parent?.getBounds?.();
+    const width = parentBounds ? Math.min(1100, Math.round(parentBounds.width * 0.9)) : 1024;
+    const height = parentBounds ? Math.min(840, Math.round(parentBounds.height * 0.9)) : 780;
+    paymentWindow = new BrowserWindow({
+      width,
+      height,
+      parent: parent || undefined,
+      modal: Boolean(parent),
+      center: true,
+      title: 'DOKU Checkout',
+      autoHideMenuBar: true,
+      backgroundColor: '#ffffff',
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: true,
+      },
+    });
+    paymentWindow.on('closed', () => {
+      paymentWindow = null;
+    });
+    paymentWindow.webContents.setWindowOpenHandler(({ url: nextUrl }) => {
+      if (isAllowedCheckoutUrl(nextUrl)) {
+        return { action: 'allow' };
+      }
+      shell.openExternal(nextUrl).catch(() => {});
+      return { action: 'deny' };
+    });
+    await paymentWindow.loadURL(url);
+    return { ok: true };
+  });
+
+  ipcMain.handle('payment:closeCheckout', () => {
+    if (paymentWindow && !paymentWindow.isDestroyed()) {
+      paymentWindow.close();
+      paymentWindow = null;
+    }
+    return { ok: true };
+  });
+
   app.on('activate', () => {
     // macOS: re-create window when dock icon is clicked and no windows are open
     if (BrowserWindow.getAllWindows().length === 0) {

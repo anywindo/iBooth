@@ -50,6 +50,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     get: () => ipcRenderer.invoke('kiosk:get'),
     setAlwaysOnTop: (alwaysOnTop) => ipcRenderer.invoke('kiosk:setAlwaysOnTop', alwaysOnTop)
   },
+  payment: {
+    openCheckout: (url) => ipcRenderer.invoke('payment:openCheckout', url),
+    closeCheckout: () => ipcRenderer.invoke('payment:closeCheckout')
+  },
   editor: {
     setMenu: (isEditor) => ipcRenderer.invoke('editor:setMenu', isEditor),
     onAction: (callback) => {

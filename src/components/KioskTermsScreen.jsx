@@ -200,6 +200,8 @@ export function KioskTermsScreen({
               justifyContent: 'space-between',
               gap: 16,
               flexWrap: 'wrap',
+              minHeight: 88,
+              boxSizing: 'border-box',
               padding: '20px 32px',
               borderTop: '1px solid #e2e8f0',
               backgroundColor: '#f8fafc',

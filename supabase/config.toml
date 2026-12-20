@@ -415,3 +415,21 @@ entrypoint = "./functions/share/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/share/*.html" ]
+
+[functions.doku-qris]
+enabled = true
+verify_jwt = false
+import_map = "./functions/doku-qris/deno.json"
+entrypoint = "./functions/doku-qris/index.ts"
+
+[functions.doku-qris-notify]
+enabled = true
+verify_jwt = false
+import_map = "./functions/doku-qris-notify/deno.json"
+entrypoint = "./functions/doku-qris-notify/index.ts"
+
+[functions.doku-checkout]
+enabled = true
+verify_jwt = false
+import_map = "./functions/doku-checkout/deno.json"
+entrypoint = "./functions/doku-checkout/index.ts"
