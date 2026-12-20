@@ -2,6 +2,7 @@
   "name": "iBooth",
   "version": "0.0.4",
   "private": true,
+  "license": "AGPL-3.0-only",
   "main": "./out/main/index.js",
   "scripts": {
     "start": "vite",
