@@ -74,9 +74,20 @@ export default function CatalogScreen({ navigate }) {
   const startStageIfFirstVisit = useTutorialStore((s) => s.startStageIfFirstVisit);
   const isKioskActive = useStore((s) => s.isKioskActive);
   const kioskStep = useStore((s) => s.kioskStep);
+  const isEditingDisabled = Boolean(isKioskActive && kioskSettings?.disableEditing);
+  const hideCloudTemplates = Boolean(isKioskActive && kioskSettings?.disableCloudTemplates);
+  const hideCatalogFilters = Boolean(isKioskActive && kioskSettings?.disableCatalogFilters);
+  const hideTemplateSocial = Boolean(isKioskActive && kioskSettings?.disableTemplateSocial);
+  const isTutorialDisabled = Boolean(isKioskActive && kioskSettings?.disableTutorial);
 
   useEffect(() => {
-    if (loading || (isKioskActive && kioskStep !== 'active')) return;
+    if (hideCloudTemplates && activeTab === 'cloud') {
+      setActiveTab('local');
+    }
+  }, [hideCloudTemplates, activeTab]);
+
+  useEffect(() => {
+    if (loading || isTutorialDisabled || (isKioskActive && kioskStep !== 'active')) return;
     let timerId = null;
 
     const scheduleStart = () => {
@@ -100,7 +111,7 @@ export default function CatalogScreen({ navigate }) {
       if (timerId) clearTimeout(timerId);
       window.removeEventListener('ibooth:cookie-consent-resolved', handleConsentResolved);
     };
-  }, [loading, isKioskActive, kioskStep, startStageIfFirstVisit]);
+  }, [loading, isTutorialDisabled, isKioskActive, kioskStep, startStageIfFirstVisit]);
 
   const handleEditorClick = () => {
     if (!isAuthenticated && !isElectron()) {
@@ -400,11 +411,12 @@ export default function CatalogScreen({ navigate }) {
       onBack={() => navigate('/')}
       statusLabel={loading ? 'Loading' : 'Clear'}
       menu={menu}
-      actions={!kioskSettings?.disableEditing ? <Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>{t('catalog.newTemplate')}</Button> : null}
+      actions={!isEditingDisabled ? <Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>{t('catalog.newTemplate')}</Button> : null}
       statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
-      <main className="editor-layout" style={{ gridTemplateColumns: '300px minmax(640px, 1fr)' }}>
+      <main className="editor-layout" style={{ gridTemplateColumns: hideCatalogFilters ? '1fr' : '300px minmax(640px, 1fr)' }}>
+        {!hideCatalogFilters && (
         <Sidebar data-tour="catalog-filters">
           <SidebarHeader 
             title={t('catalog.title')} 
@@ -533,6 +545,7 @@ export default function CatalogScreen({ navigate }) {
             </div>
           </CollapsibleSection>
         </Sidebar>
+        )}
 
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
           {/* Tabbed Navigation */}
@@ -540,7 +553,7 @@ export default function CatalogScreen({ navigate }) {
             <div style={{ display: 'flex', gap: '8px' }}>
               {(isElectron() ? [
                 { id: 'local', label: t('catalog.localTemplates'), count: activeTab === 'local' ? templates.length : tabCounts.local },
-                { id: 'cloud', label: t('catalog.cloudTemplates'), count: activeTab === 'cloud' ? templates.length : tabCounts.cloud }
+                ...(!hideCloudTemplates ? [{ id: 'cloud', label: t('catalog.cloudTemplates'), count: activeTab === 'cloud' ? templates.length : tabCounts.cloud }] : [])
               ] : [
                 { id: 'all', label: t('catalog.allTemplates'), count: templates.length },
                 { id: 'mine', label: t('catalog.myTemplates'), authenticatedOnly: true, count: templates.filter(t => t.owner_id === user?.id).length }
@@ -704,7 +717,7 @@ export default function CatalogScreen({ navigate }) {
                 <div className="catalog-state catalog-empty-state">
                   <ImageIcon size={30} />
                   <span>{t('catalog.empty')}</span>
-                  {!kioskSettings?.disableEditing && (
+                  {!isEditingDisabled && (
                     <Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>{t('catalog.openEditor')}</Button>
                   )}
                 </div>
@@ -748,7 +761,8 @@ export default function CatalogScreen({ navigate }) {
                         setSelectedTemplate={setSelectedTemplate}
                         showToast={showToast}
                         setTemplateToDelete={setTemplateToDelete}
-                        disableEditing={Boolean(kioskSettings?.disableEditing)}
+                        disableEditing={isEditingDisabled}
+                        hideSocial={hideTemplateSocial}
                         dataTour={index === 0 ? 'catalog-first-card' : undefined}
                       />
                     );
@@ -767,12 +781,13 @@ export default function CatalogScreen({ navigate }) {
         template={selectedTemplate}
         user={user}
         isAuthenticated={isAuthenticated}
+        hideSocial={hideTemplateSocial}
         onClose={() => setSelectedTemplate(null)}
         onStart={() => {
           startBoothSession(selectedTemplate);
           setSelectedTemplate(null);
         }}
-        onEdit={!kioskSettings?.disableEditing ? () => {
+        onEdit={!isEditingDisabled ? () => {
           loadTemplateToEditor(selectedTemplate);
           setSelectedTemplate(null);
         } : undefined}

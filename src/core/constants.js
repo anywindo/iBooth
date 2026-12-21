@@ -42,7 +42,30 @@ export const DEFAULT_CAMERA_SETTINGS = {
 export const KIOSK_SETTINGS_KEY = "photobooth-kiosk-settings";
 export const DEFAULT_KIOSK_SETTINGS = {
   enabled: false,
+  // Access & Header controls (kiosk mode only)
   disableEditing: true,
+  disableLogin: true,
+  disableLanguageSwitch: false,
+  disableThemeSwitch: false,
+  disableTutorial: false,
+  // Catalog & Navigation (kiosk mode only)
+  disableCloudTemplates: false,
+  disableCatalogFilters: false,
+  disableTemplateSocial: false,
+  allowBackToCatalog: false,
+  // Camera Booth controls (kiosk mode only)
+  disableCameraSelect: true,
+  disableEffects: false,
+  disableRetake: false,
+  disableMirrorToggle: false,
+  disableTimerControl: false,
+  disableAutoMode: false,
+  // Preview, Print & Share (kiosk mode only)
+  disablePrinting: false,
+  disableQrShare: false,
+  allowDirectDownload: false,
+  disableLiveOutputs: false,
+  disableBackToBooth: false,
   // Welcome screen
   welcomeEnabled: true,
   welcomeTitle: 'Welcome to iBooth',

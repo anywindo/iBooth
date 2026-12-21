@@ -218,7 +218,13 @@ export default function PreviewScreen({ navigate }) {
   const isKioskActive = useStore((s) => s.isKioskActive);
   const kioskSettings = useStore((s) => s.kioskSettings);
   const resetKioskSessionToStart = useStore((s) => s.resetKioskSessionToStart);
-  const hideBackToCatalog = Boolean(isKioskActive);
+  const hideBackToCatalog = Boolean(isKioskActive && !kioskSettings?.allowBackToCatalog);
+  const disablePrinting = Boolean(isKioskActive && kioskSettings?.disablePrinting);
+  const disableQrShare = Boolean(isKioskActive && kioskSettings?.disableQrShare);
+  const showDirectDownload = !isKioskActive || Boolean(kioskSettings?.allowDirectDownload);
+  const disableLiveOutputs = Boolean(isKioskActive && kioskSettings?.disableLiveOutputs);
+  const disableBackToBooth = Boolean(isKioskActive && kioskSettings?.disableBackToBooth);
+  const isTutorialDisabled = Boolean(isKioskActive && kioskSettings?.disableTutorial);
   const [showNewSessionDialog, setShowNewSessionDialog] = useState(false);
   const [printCopies, setPrintCopies] = useState(1);
   const [printState, setPrintState] = useState('idle'); // 'idle' | 'printing' | 'printed'
@@ -410,6 +416,7 @@ export default function PreviewScreen({ navigate }) {
   const startStageIfFirstVisit = useTutorialStore((s) => s.startStageIfFirstVisit);
 
   useEffect(() => {
+    if (isTutorialDisabled) return;
     let timerId = null;
 
     const scheduleStart = () => {
@@ -433,10 +440,14 @@ export default function PreviewScreen({ navigate }) {
       if (timerId) clearTimeout(timerId);
       window.removeEventListener('ibooth:cookie-consent-resolved', handleConsentResolved);
     };
-  }, [startStageIfFirstVisit]);
+  }, [isTutorialDisabled, startStageIfFirstVisit]);
 
   // Background encode Live Strip MP4 & N-Photo Loop GIF when entering PreviewScreen
   useEffect(() => {
+    if (disableLiveOutputs) {
+      setActiveTab('photo');
+      return;
+    }
     let cancelled = false;
     const hasClips = Array.isArray(sessionMedia.liveClips) && sessionMedia.liveClips.some((c) => c?.frames?.length > 0);
     const hasStills = Array.isArray(sessionMedia.stillCaptures) && sessionMedia.stillCaptures.some(Boolean);
@@ -531,7 +542,7 @@ export default function PreviewScreen({ navigate }) {
     return () => {
       cancelled = true;
     };
-  }, [sessionMedia.sessionId]);
+  }, [sessionMedia.sessionId, disableLiveOutputs]);
 
   // Manage object URLs for Live Video & Loop GIF previews
   useEffect(() => {
@@ -918,7 +929,7 @@ export default function PreviewScreen({ navigate }) {
               <ImageIcon size={16} />
               <span>{t('preview.tabPhoto')}</span>
             </button>
-            {(liveStatus !== 'idle' || liveVideoUrl) && (
+            {!disableLiveOutputs && (liveStatus !== 'idle' || liveVideoUrl) && (
               <button
                 type="button"
                 role="tab"
@@ -930,7 +941,7 @@ export default function PreviewScreen({ navigate }) {
                 <span>{t('preview.tabLiveStrip')}</span>
               </button>
             )}
-            {(reelStatus !== 'idle' || liveReelUrl) && (
+            {!disableLiveOutputs && (reelStatus !== 'idle' || liveReelUrl) && (
               <button
                 type="button"
                 role="tab"
@@ -942,7 +953,7 @@ export default function PreviewScreen({ navigate }) {
                 <span>{t('preview.tabLivePhoto')}</span>
               </button>
             )}
-            {(gifStatus !== 'idle' || loopGifUrl) && (
+            {!disableLiveOutputs && (gifStatus !== 'idle' || loopGifUrl) && (
               <button
                 type="button"
                 role="tab"
@@ -1192,55 +1203,59 @@ export default function PreviewScreen({ navigate }) {
 
           {/* Primary Touch Actions */}
           <div className="preview-touch-primary-actions" data-tour="preview-actions">
-            <div className="touch-copies-control">
-              <span className="touch-copies-label">{t('preview.printCopies')}</span>
-              <div className="touch-copies-stepper">
+            {!disablePrinting && (
+              <>
+                <div className="touch-copies-control">
+                  <span className="touch-copies-label">{t('preview.printCopies')}</span>
+                  <div className="touch-copies-stepper">
+                    <button
+                      type="button"
+                      className="touch-copies-btn"
+                      aria-label={t('preview.decreaseCopies')}
+                      disabled={printState !== 'idle' || printCopies <= 1}
+                      onClick={() => setPrintCopies((c) => Math.max(1, c - 1))}
+                    >
+                      <Minus size={18} />
+                    </button>
+                    <span className="touch-copies-value" aria-live="polite">{printCopies}</span>
+                    <button
+                      type="button"
+                      className="touch-copies-btn"
+                      aria-label={t('preview.increaseCopies')}
+                      disabled={printState !== 'idle' || printCopies >= maxAllowedCopies}
+                      onClick={() => setPrintCopies((c) => Math.min(maxAllowedCopies, c + 1))}
+                    >
+                      <Plus size={18} />
+                    </button>
+                  </div>
+                </div>
                 <button
                   type="button"
-                  className="touch-copies-btn"
-                  aria-label={t('preview.decreaseCopies')}
-                  disabled={printState !== 'idle' || printCopies <= 1}
-                  onClick={() => setPrintCopies((c) => Math.max(1, c - 1))}
+                  className="primary touch-action-btn touch-action-hero"
+                  onClick={printFinal}
+                  disabled={printState !== 'idle'}
+                  style={printState !== 'idle' ? { opacity: 0.65, cursor: 'not-allowed' } : undefined}
                 >
-                  <Minus size={18} />
+                  <Printer size={22} />
+                  <span>
+                    {printState === 'printing'
+                      ? t('kiosk.print.printing')
+                      : printState === 'printed'
+                        ? t('kiosk.print.printed')
+                        : printCopies > 1
+                          ? t('preview.printCopiesCount', { count: printCopies })
+                          : t('preview.printPhoto')}
+                  </span>
                 </button>
-                <span className="touch-copies-value" aria-live="polite">{printCopies}</span>
-                <button
-                  type="button"
-                  className="touch-copies-btn"
-                  aria-label={t('preview.increaseCopies')}
-                  disabled={printState !== 'idle' || printCopies >= maxAllowedCopies}
-                  onClick={() => setPrintCopies((c) => Math.min(maxAllowedCopies, c + 1))}
-                >
-                  <Plus size={18} />
-                </button>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="primary touch-action-btn touch-action-hero"
-              onClick={printFinal}
-              disabled={printState !== 'idle'}
-              style={printState !== 'idle' ? { opacity: 0.65, cursor: 'not-allowed' } : undefined}
-            >
-              <Printer size={22} />
-              <span>
-                {printState === 'printing'
-                  ? t('kiosk.print.printing')
-                  : printState === 'printed'
-                    ? t('kiosk.print.printed')
-                    : printCopies > 1
-                      ? t('preview.printCopiesCount', { count: printCopies })
-                      : t('preview.printPhoto')}
-              </span>
-            </button>
-            {isElectron() && (
+              </>
+            )}
+            {isElectron() && !disableQrShare && (
               <button type="button" className="touch-action-btn touch-action-qr" onClick={handleGetQrCode}>
                 <QrCode size={20} />
                 <span>{t('preview.getQrCode')}</span>
               </button>
             )}
-            {!isKioskActive && (
+            {showDirectDownload && (
               <div className="preview-download-row">
                 <button
                   type="button"
@@ -1277,7 +1292,7 @@ export default function PreviewScreen({ navigate }) {
             )}
           </div>
 
-          {!isKioskActive && sessionMedia.stillCaptures?.some(Boolean) && (
+          {showDirectDownload && sessionMedia.stillCaptures?.some(Boolean) && (
             <div className="preview-singles-card">
               <div className="preview-singles-head">
                 <span>{t('preview.individualPhotos', { count: sessionMedia.stillCaptures.filter(Boolean).length })}</span>
@@ -1308,7 +1323,7 @@ export default function PreviewScreen({ navigate }) {
           )}
 
           {/* Collapsible Export Settings */}
-          {!isKioskActive && (
+          {showDirectDownload && (
             <div className="touch-settings-card" data-tour="preview-export-settings">
             <button
               type="button"
@@ -1449,19 +1464,21 @@ export default function PreviewScreen({ navigate }) {
 
           {/* Secondary Navigation Touch Actions */}
           <div className="preview-touch-footer-actions">
-            <button
-              type="button"
-              className="touch-action-btn touch-action-subtle"
-              disabled={isBackToBoothLocked}
-              style={isBackToBoothLocked ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
-              onClick={() => {
-                if (isBackToBoothLocked) return;
-                navigate(`/booth/${template.id}`, { state: { returnTo } });
-              }}
-            >
-              <ArrowLeft size={18} />
-              <span>{t('preview.backToBooth')}</span>
-            </button>
+            {!disableBackToBooth && (
+              <button
+                type="button"
+                className="touch-action-btn touch-action-subtle"
+                disabled={isBackToBoothLocked}
+                style={isBackToBoothLocked ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                onClick={() => {
+                  if (isBackToBoothLocked) return;
+                  navigate(`/booth/${template.id}`, { state: { returnTo } });
+                }}
+              >
+                <ArrowLeft size={18} />
+                <span>{t('preview.backToBooth')}</span>
+              </button>
+            )}
             {isKioskActive ? (
               <button
                 type="button"
