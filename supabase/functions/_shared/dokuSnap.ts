@@ -238,7 +238,8 @@ export async function getB2bAccessToken(config: DokuSnapConfig): Promise<string>
 export async function callDokuSnapPost<T = Record<string, unknown>>(
   config: DokuSnapConfig,
   endpointPath: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  options?: { authorizationCustomer?: string }
 ): Promise<{ ok: boolean; status: number; data: T }> {
   const accessToken = await getB2bAccessToken(config);
   const timestamp = formatSnapTimestamp();
@@ -253,17 +254,25 @@ export async function callDokuSnapPost<T = Record<string, unknown>>(
     config.clientSecret
   );
 
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "Authorization": `Bearer ${accessToken}`,
+    "X-PARTNER-ID": config.clientId,
+    "X-EXTERNAL-ID": externalId,
+    "X-TIMESTAMP": timestamp,
+    "X-SIGNATURE": signature,
+    "CHANNEL-ID": "H2H",
+  };
+
+  if (options?.authorizationCustomer) {
+    headers["Authorization-Customer"] = options.authorizationCustomer.startsWith("Bearer ")
+      ? options.authorizationCustomer
+      : `Bearer ${options.authorizationCustomer}`;
+  }
+
   const res = await fetch(`${config.baseUrl}${endpointPath}`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${accessToken}`,
-      "X-PARTNER-ID": config.clientId,
-      "X-EXTERNAL-ID": externalId,
-      "X-TIMESTAMP": timestamp,
-      "X-SIGNATURE": signature,
-      "CHANNEL-ID": "H2H",
-    },
+    headers,
     body: minifiedBody,
   });
 

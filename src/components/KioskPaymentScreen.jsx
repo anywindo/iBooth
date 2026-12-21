@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
-  ExternalLink,
   Languages,
   RefreshCw,
 } from 'lucide-react';
@@ -13,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { toggleLanguage } from '../i18n.js';
 import { DEFAULT_KIOSK_SETTINGS } from '../core/constants.js';
 import {
+  cancelDokuQris,
   checkKioskPaymentStatus,
   createKioskPayment,
 } from '../core/dokuQrisService.js';
@@ -62,7 +62,6 @@ export function KioskPaymentScreen({
   const paidTriggeredRef = useRef(false);
   const onPaidRef = useRef(onPaid);
   const paymentRef = useRef(payment);
-  const isElectronApp = typeof window !== 'undefined' && Boolean(window.electronAPI?.payment?.openCheckout);
 
   useEffect(() => { onPaidRef.current = onPaid; }, [onPaid]);
   useEffect(() => { paymentRef.current = payment; }, [payment]);
@@ -139,25 +138,18 @@ export function KioskPaymentScreen({
     };
   }, [isOpen, isPreview, merchantName, amountIdr, attemptKey, renderQr]);
 
-  // Auto-close native Electron checkout modal once payment finishes/fails
-  useEffect(() => {
-    if (!isOpen || !isElectronApp) return;
-    if (status === 'paid' || status === 'expired' || status === 'failed') {
-      window.electronAPI.payment.closeCheckout().catch(() => {});
+  // Cancel pending QRIS when user backs out or screen closes
+  const handleCancel = useCallback(() => {
+    const activePayment = paymentRef.current;
+    if (activePayment?.referenceNo && status === 'pending') {
+      cancelDokuQris({
+        partnerReferenceNo: activePayment.referenceNo,
+        referenceNo: activePayment.providerReferenceNo,
+        reason: 'Canceled by customer',
+      }).catch(() => {});
     }
-  }, [isOpen, isElectronApp, status]);
-
-  // Ensure checkout modal closes when payment screen closes/unmounts
-  useEffect(() => {
-    if (!isOpen && isElectronApp) {
-      window.electronAPI.payment.closeCheckout().catch(() => {});
-    }
-    return () => {
-      if (isElectronApp) {
-        window.electronAPI.payment.closeCheckout().catch(() => {});
-      }
-    };
-  }, [isOpen, isElectronApp]);
+    onCancel?.();
+  }, [status, onCancel]);
 
   // Advance cleanly to next kiosk step once payment is confirmed
   useEffect(() => {
@@ -300,7 +292,7 @@ export function KioskPaymentScreen({
               {onCancel && (
                 <button
                   type="button"
-                  onClick={onCancel}
+                  onClick={handleCancel}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -363,46 +355,8 @@ export function KioskPaymentScreen({
                   <div style={{ fontSize: 12, color: '#64748b', fontFamily: 'monospace' }}>
                     {payment.referenceNo}
                     {payment.env === 'sandbox' ? ' · SANDBOX' : ''}
-                    {payment.provider === 'doku_checkout' ? ' · CHECKOUT' : ' · QRIS'}
+                    {' · QRIS'}
                   </div>
-                )}
-
-                {payment?.paymentUrl && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (isElectronApp) {
-                        window.electronAPI.payment.openCheckout(payment.paymentUrl).catch(() => {});
-                      } else {
-                        const width = Math.min(1100, Math.round(window.outerWidth * 0.9));
-                        const height = Math.min(840, Math.round(window.outerHeight * 0.9));
-                        const left = Math.round(window.screenX + (window.outerWidth - width) / 2);
-                        const top = Math.round(window.screenY + (window.outerHeight - height) / 2);
-                        window.open(
-                          payment.paymentUrl,
-                          'doku-checkout',
-                          `popup=yes,width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
-                        );
-                      }
-                    }}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      width: 'fit-content',
-                      padding: '12px 22px',
-                      borderRadius: 999,
-                      border: 'none',
-                      backgroundColor: accent,
-                      color: buttonTextColor,
-                      fontSize: 14,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      marginTop: 4
-                    }}
-                  >
-                    <ExternalLink size={16} /> Open DOKU Checkout
-                  </button>
                 )}
 
                 {isMockMode && (
@@ -460,7 +414,7 @@ export function KioskPaymentScreen({
                 ) : qrDataUrl ? (
                   <img
                     src={qrDataUrl}
-                    alt={payment?.provider === 'doku_qris' ? 'QRIS Payment Code' : 'DOKU Payment QR Code'}
+                    alt="QRIS Payment Code"
                     style={{ width: 300, height: 300, display: 'block', borderRadius: 12 }}
                   />
                 ) : (

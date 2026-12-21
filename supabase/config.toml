@@ -427,9 +427,3 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/doku-qris-notify/deno.json"
 entrypoint = "./functions/doku-qris-notify/index.ts"
-
-[functions.doku-checkout]
-enabled = true
-verify_jwt = false
-import_map = "./functions/doku-checkout/deno.json"
-entrypoint = "./functions/doku-checkout/index.ts"

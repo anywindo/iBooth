@@ -12,7 +12,7 @@ function getRestConfig() {
 export async function recordPaymentTransaction(row: {
   reference_no: string;
   provider_reference_no?: string | null;
-  provider: "doku_qris" | "doku_checkout";
+  provider: "doku_qris";
   env: "sandbox" | "production";
   amount_idr: number;
   status?: string;

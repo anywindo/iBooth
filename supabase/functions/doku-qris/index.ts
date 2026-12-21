@@ -185,6 +185,189 @@ Deno.serve(async (req) => {
       }, result.ok ? 200 : (result.status >= 400 ? result.status : 502));
     }
 
+    if (action === "refund") {
+      const originalPartnerReferenceNo = String(body.originalPartnerReferenceNo || "").trim();
+      const originalReferenceNo = body.originalReferenceNo ? String(body.originalReferenceNo).trim() : undefined;
+      const partnerRefundNo = String(body.partnerRefundNo || generatePartnerReferenceNo("REF")).slice(0, 64);
+      const refundAmountIdr = Math.round(Number(body.refundAmountIdr ?? body.amountIdr));
+      const reason = String(body.reason || "Customer refund").slice(0, 256);
+      const approvalCode = String(body.approvalCode || "").trim();
+
+      if (!originalPartnerReferenceNo) {
+        return jsonResponse({ ok: false, error: "originalPartnerReferenceNo is required" }, 400);
+      }
+      if (!Number.isFinite(refundAmountIdr) || refundAmountIdr < 1) {
+        return jsonResponse({ ok: false, error: "Invalid refundAmountIdr (must be >= 1)" }, 400);
+      }
+      if (!approvalCode) {
+        return jsonResponse({ ok: false, error: "approvalCode is required for QRIS refund" }, 400);
+      }
+
+      const payload: Record<string, unknown> = {
+        originalPartnerReferenceNo,
+        ...(originalReferenceNo ? { originalReferenceNo } : {}),
+        partnerRefundNo,
+        merchantId: config.merchantId,
+        refundAmount: {
+          value: formatIdrAmountValue(refundAmountIdr),
+          currency: "IDR",
+        },
+        reason,
+        additionalInfo: {
+          approvalCode: approvalCode.slice(0, 32),
+        },
+      };
+
+      const result = await callDokuSnapPost<Record<string, unknown>>(
+        config,
+        "/snap-adapter/b2b/v1.0/qr/qr-mpm-refund",
+        payload
+      );
+
+      if (result.ok) {
+        await updatePaymentTransaction(originalPartnerReferenceNo, {
+          status: "REFUNDED",
+          channel: "QRIS",
+          provider_reference_no: String(result.data?.originalReferenceNo || originalReferenceNo || "") || undefined,
+          raw_status: result.data,
+        });
+      }
+
+      return jsonResponse({
+        ok: result.ok,
+        env: config.env,
+        responseCode: result.data?.responseCode,
+        responseMessage: result.data?.responseMessage,
+        originalReferenceNo: result.data?.originalReferenceNo || originalReferenceNo || null,
+        originalPartnerReferenceNo: result.data?.originalPartnerReferenceNo || originalPartnerReferenceNo,
+        refundNo: result.data?.refundNo || null,
+        partnerRefundNo: result.data?.partnerRefundNo || partnerRefundNo,
+        refundAmount: result.data?.refundAmount || payload.refundAmount,
+        refundTime: result.data?.refundTime || null,
+        raw: result.data,
+      }, result.ok ? 200 : (result.status >= 400 ? result.status : 502));
+    }
+
+    if (action === "decode") {
+      const qrContent = String(body.qrContent || "").trim();
+      if (!qrContent) {
+        return jsonResponse({ ok: false, error: "qrContent is required" }, 400);
+      }
+      const partnerReferenceNo = String(body.partnerReferenceNo || generatePartnerReferenceNo("DEC")).slice(0, 64);
+      const scanTime = String(body.scanTime || formatSnapTimestamp());
+
+      const payload = {
+        partnerReferenceNo,
+        qrContent: qrContent.slice(0, 512),
+        scanTime,
+      };
+
+      const result = await callDokuSnapPost<Record<string, unknown>>(
+        config,
+        "/snap-adapter/b2b/v1.0/qr/qr-mpm-decode",
+        payload
+      );
+
+      return jsonResponse({
+        ok: result.ok,
+        env: config.env,
+        ...result.data,
+      }, result.ok ? 200 : (result.status >= 400 ? result.status : 502));
+    }
+
+    if (action === "payment") {
+      const qrContent = String(body.qrContent || "").trim();
+      const amountIdr = Math.round(Number(body.amountIdr));
+      const authorizationCustomer = String(body.authorizationCustomer || "").trim();
+      if (!qrContent) {
+        return jsonResponse({ ok: false, error: "qrContent is required" }, 400);
+      }
+      if (!Number.isFinite(amountIdr) || amountIdr < 1) {
+        return jsonResponse({ ok: false, error: "Invalid amountIdr (must be >= 1)" }, 400);
+      }
+      if (!authorizationCustomer) {
+        return jsonResponse({ ok: false, error: "authorizationCustomer (B2B2C token) is required" }, 400);
+      }
+
+      const partnerReferenceNo = String(body.partnerReferenceNo || generatePartnerReferenceNo("PAY")).slice(0, 64);
+      const feeAmountIdr = body.feeAmountIdr != null ? Math.round(Number(body.feeAmountIdr)) : null;
+
+      const payload: Record<string, unknown> = {
+        partnerReferenceNo,
+        amount: {
+          value: formatIdrAmountValue(amountIdr),
+          currency: "IDR",
+        },
+        ...(feeAmountIdr != null && Number.isFinite(feeAmountIdr) && feeAmountIdr >= 0
+          ? {
+              feeAmount: {
+                value: formatIdrAmountValue(feeAmountIdr),
+                currency: "IDR",
+              },
+            }
+          : {}),
+        additionalInfo: {
+          qrContent,
+        },
+      };
+
+      const result = await callDokuSnapPost<Record<string, unknown>>(
+        config,
+        "/snap-adapter/b2b2c/v1.0/qr/qr-mpm-payment",
+        payload,
+        { authorizationCustomer }
+      );
+
+      return jsonResponse({
+        ok: result.ok,
+        env: config.env,
+        ...result.data,
+      }, result.ok ? 200 : (result.status >= 400 ? result.status : 502));
+    }
+
+    if (action === "cancel" || action === "expire") {
+      const partnerReferenceNo = String(body.partnerReferenceNo || body.originalPartnerReferenceNo || "").trim();
+      const referenceNo = String(body.referenceNo || body.originalReferenceNo || partnerReferenceNo).trim();
+      const reason = body.reason ? String(body.reason).slice(0, 128) : undefined;
+
+      if (!partnerReferenceNo) {
+        return jsonResponse({ ok: false, error: "partnerReferenceNo is required" }, 400);
+      }
+
+      const payload: Record<string, unknown> = {
+        partnerReferenceNo,
+        referenceNo,
+        merchantId: config.merchantId,
+        ...(reason ? { reason } : {}),
+      };
+
+      const result = await callDokuSnapPost<Record<string, unknown>>(
+        config,
+        "/snap-adapter/b2b/v1.0/qr/qr-expire",
+        payload
+      );
+
+      if (result.ok) {
+        await updatePaymentTransaction(partnerReferenceNo, {
+          status: "CANCELED",
+          channel: "QRIS",
+          provider_reference_no: referenceNo || undefined,
+          raw_status: result.data,
+        });
+      }
+
+      return jsonResponse({
+        ok: result.ok,
+        env: config.env,
+        responseCode: result.data?.responseCode,
+        responseMessage: result.data?.responseMessage,
+        partnerReferenceNo: result.data?.partnerReferenceNo || partnerReferenceNo,
+        referenceNo: result.data?.referenceNo || referenceNo,
+        expiredDate: result.data?.expiredDate || null,
+        raw: result.data,
+      }, result.ok ? 200 : (result.status >= 400 ? result.status : 502));
+    }
+
     return jsonResponse({ ok: false, error: `Unsupported action: ${action}` }, 400);
   } catch (err) {
     console.error("[doku-qris] error:", err);
