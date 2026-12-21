@@ -60,8 +60,11 @@ function AppContent() {
   useEffect(() => {
     // In Electron, auth is immediate and local
     if (isElectron()) {
+      document.documentElement.classList.add('is-electron');
       checkAuth();
-      return;
+      return () => {
+        document.documentElement.classList.remove('is-electron');
+      };
     }
 
     // Supabase's onAuthStateChange will automatically fire INITIAL_SESSION

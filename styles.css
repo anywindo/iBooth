@@ -75,6 +75,20 @@ body.viewport-blocked {
   overflow: hidden !important;
 }
 
+.is-electron,
+.is-electron body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.is-electron input,
+.is-electron textarea,
+.is-electron [contenteditable="true"],
+.is-electron [contenteditable=""] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 @media (max-width: 1023px), (orientation: portrait) {
   body {
     min-width: 0;
