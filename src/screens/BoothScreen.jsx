@@ -870,7 +870,7 @@ export default function BoothScreen({ navigate }) {
     >
       <main className="booth-layout">
         <section className={`booth-main ${isPreviewMaximized ? 'is-maximized' : ''}`}>
-          <div className="camera-pane" ref={cameraPaneRef}>
+          <div className={`camera-pane ${hideEffects ? 'no-effects' : ''}`} ref={cameraPaneRef}>
             {!hideEffects && (
             <aside className="effects-sidebar" data-tour="booth-effects">
               <div className="effects-sidebar-title">{t('booth.effects')}</div>

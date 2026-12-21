@@ -2795,6 +2795,10 @@ label {
   padding: 12px;
 }
 
+.camera-pane.no-effects {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .effects-sidebar {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
