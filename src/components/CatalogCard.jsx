@@ -129,7 +129,7 @@ export function CatalogCard({
                   setTemplates(current => current.map(t => {
                     if (t.id === template.id) {
                       const isCurrentlyLiked = likedTemplateIds.includes(template.id);
-                      return { ...t, like_count: (t.like_count || 0) + (isCurrentlyLiked ? -1 : 1) };
+                      return { ...t, like_count: Math.max(0, (t.like_count || 0) + (isCurrentlyLiked ? -1 : 1)) };
                     }
                     return t;
                   }));
