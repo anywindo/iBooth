@@ -62,7 +62,7 @@ export default function Dialog({
                 {title ? <h3 className="dialog-title">{title}</h3> : <div />}
                 {showCloseButton && (
                   <button type="button" className="dialog-close-btn" onClick={onClose} aria-label="Close dialog">
-                    <X size={16} />
+                    <X size={22} />
                   </button>
                 )}
               </div>
