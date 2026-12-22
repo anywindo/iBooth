@@ -253,6 +253,11 @@ export default function CatalogScreen({ navigate }) {
     });
   }, [templates]);
 
+  const activeSelectedTemplate = useMemo(() => {
+    if (!selectedTemplate) return null;
+    return processedTemplates.find(t => t.id === selectedTemplate.id) || selectedTemplate;
+  }, [selectedTemplate, processedTemplates]);
+
   useEffect(() => {
     if (!loading && processedTemplates.length > 0) {
       const urlParams = new URLSearchParams(window.location.search);
@@ -411,7 +416,7 @@ export default function CatalogScreen({ navigate }) {
       onBack={() => navigate('/')}
       statusLabel={loading ? 'Loading' : 'Clear'}
       menu={menu}
-      actions={!isEditingDisabled ? <Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>{t('catalog.newTemplate')}</Button> : null}
+      actions={!isEditingDisabled && (isAuthenticated || isElectron()) ? <Button variant="primary" onClick={handleEditorClick}>{t('catalog.newTemplate')}</Button> : null}
       statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
@@ -767,9 +772,6 @@ export default function CatalogScreen({ navigate }) {
                       />
                     );
                   })}
-                  {Array.from({ length: Math.max(0, itemsPerPage - paginatedTemplates.length) }).map((_, index) => (
-                    <EmptySlotCard key={`placeholder-${index}`} />
-                  ))}
                 </motion.div>
               )}
             </div>
@@ -778,20 +780,21 @@ export default function CatalogScreen({ navigate }) {
       </main>
 
       <TemplateDrawer
-        template={selectedTemplate}
+        template={activeSelectedTemplate}
         user={user}
         isAuthenticated={isAuthenticated}
         hideSocial={hideTemplateSocial}
         onClose={() => setSelectedTemplate(null)}
         onStart={() => {
-          startBoothSession(selectedTemplate);
+          startBoothSession(activeSelectedTemplate);
           setSelectedTemplate(null);
         }}
         onEdit={!isEditingDisabled ? () => {
-          loadTemplateToEditor(selectedTemplate);
+          loadTemplateToEditor(activeSelectedTemplate);
           setSelectedTemplate(null);
         } : undefined}
-        onUpload={isElectron() && !selectedTemplate?.cloud_id && activeTab === 'local' ? () => handleUpload(selectedTemplate) : undefined}
+        onUpload={isElectron() && !activeSelectedTemplate?.cloud_id && activeTab === 'local' ? () => handleUpload(activeSelectedTemplate) : undefined}
+        onTemplateUpdate={(id, patch) => setTemplates(current => current.map(t => (t.id === id ? { ...t, ...patch } : t)))}
       />
 
       {showAboutModal && <AboutModal onClose={() => setShowAboutModal(false)} />}

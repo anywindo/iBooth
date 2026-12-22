@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ZoomIn, ZoomOut, RotateCcw, CloudUpload, Play, Star, Heart, Share2 } from 'lucide-react';
@@ -175,24 +175,70 @@ export const InteractivePreview = ({ template, style }) => {
   );
 };
 
-export const TemplateDrawer = ({ template, user, isAuthenticated, hideSocial = false, onClose, onStart, onEdit, onUpload }) => {
+export const TemplateDrawer = ({ template, user, isAuthenticated, hideSocial = false, onClose, onStart, onEdit, onUpload, onTemplateUpdate }) => {
   const { t } = useTranslation();
   const [hoveredStar, setHoveredStar] = useState(0);
+  const [localStats, setLocalStats] = useState(null);
   const userRatings = useStore(state => state.userRatings);
   const rateTemplate = useStore(state => state.rateTemplate);
   const likedTemplateIds = useStore(state => state.likedTemplateIds);
   const toggleLike = useStore(state => state.toggleLike);
 
+  useEffect(() => {
+    setLocalStats(null);
+  }, [template?.id]);
+
   const currentRating = template ? (userRatings[template.id] || 0) : 0;
+  const displayedLikeCount = localStats?.like_count ?? (template?.like_count || 0);
+  const displayedAverageRating = localStats?.average_rating ?? (template?.average_rating || 0);
+  const displayedRatingCount = localStats?.rating_count ?? (template?.rating_count || 0);
 
   const showToast = useStore(state => state.showToast);
+
+  const applyTemplatePatch = (patch) => {
+    if (!template) return;
+    if (onTemplateUpdate) {
+      onTemplateUpdate(template.id, patch);
+    } else {
+      setLocalStats(prev => ({ ...(prev || {}), ...patch }));
+    }
+  };
 
   const handleRate = async (rating) => {
     if (!isAuthenticated || user?.id === 'local') {
       showToast('Please log in to rate templates.', 'warning');
       return;
     }
-    await rateTemplate(template.id, rating);
+    const prevUserRating = userRatings[template.id] || 0;
+    const oldCount = Number(displayedRatingCount) || 0;
+    const oldAvg = Number(displayedAverageRating) || 0;
+    const newCount = prevUserRating > 0 ? Math.max(1, oldCount) : oldCount + 1;
+    const newAvg = prevUserRating > 0
+      ? ((oldAvg * newCount) - prevUserRating + rating) / newCount
+      : ((oldAvg * oldCount) + rating) / newCount;
+
+    applyTemplatePatch({ average_rating: newAvg, rating_count: newCount });
+    const ok = await rateTemplate(template.id, rating);
+    if (!ok) {
+      applyTemplatePatch({ average_rating: oldAvg, rating_count: oldCount });
+    }
+  };
+
+  const handleToggleLike = async (e) => {
+    e.stopPropagation();
+    if (!isAuthenticated || user?.id === 'local') {
+      showToast('Please log in to like templates.', 'warning');
+      return;
+    }
+    const isCurrentlyLiked = likedTemplateIds.includes(template.id);
+    const prevLikeCount = Number(displayedLikeCount) || 0;
+    const nextLikeCount = Math.max(0, prevLikeCount + (isCurrentlyLiked ? -1 : 1));
+
+    applyTemplatePatch({ like_count: nextLikeCount });
+    const ok = await toggleLike(template.id);
+    if (!ok) {
+      applyTemplatePatch({ like_count: prevLikeCount });
+    }
   };
 
   const handleShare = (e) => {
@@ -251,18 +297,11 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, hideSocial = f
                     {!hideSocial && (
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <button
-                          onClick={(e) => { 
-                            e.stopPropagation(); 
-                            if (!isAuthenticated || user?.id === 'local') {
-                              showToast('Please log in to like templates.', 'warning');
-                              return;
-                            }
-                            toggleLike(template.id); 
-                          }}
+                          onClick={handleToggleLike}
                           style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--panel)', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '100px', color: likedTemplateIds.includes(template.id) ? '#ef4444' : 'var(--text)', cursor: 'pointer', transition: 'all 0.2s' }}
                         >
                           <Heart size={16} fill={likedTemplateIds.includes(template.id) ? '#ef4444' : 'none'} />
-                          <span style={{ fontSize: '13px', fontWeight: 600 }}>{template.like_count || 0}</span>
+                          <span style={{ fontSize: '13px', fontWeight: 600 }}>{displayedLikeCount}</span>
                         </button>
                       </div>
                     )}
@@ -299,9 +338,9 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, hideSocial = f
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-h)' }}>
                         {t('drawer.rating')} 
-                        {template.average_rating > 0 && (
+                        {displayedAverageRating > 0 && (
                           <span style={{ fontWeight: 400, color: 'var(--text)', fontSize: '12px', marginLeft: '6px' }}>
-                            {Number(template.average_rating).toFixed(1)} ({template.rating_count})
+                            {Number(displayedAverageRating).toFixed(1)} ({displayedRatingCount})
                           </span>
                         )}
                       </span>

@@ -19,6 +19,10 @@
   --accent-2-strong: #4d00cc;
   --focus: #6000ff;
   --danger: #e11d48;
+  --button-bg: var(--panel);
+  --button-hover-bg: var(--panel-2);
+  --button-hover-border: var(--line-strong);
+  --button-active-bg: var(--panel-2);
   --shadow: none;
   --shadow-soft: none;
   color-scheme: light;
@@ -46,6 +50,10 @@
   --accent-2-strong: #7d33ff;
   --focus: #7d33ff;
   --danger: #fb7185;
+  --button-bg: var(--panel-2);
+  --button-hover-bg: #242433;
+  --button-hover-border: #46465f;
+  --button-active-bg: #181822;
   --shadow: none;
   --shadow-soft: none;
   color-scheme: dark;
@@ -165,7 +173,7 @@ select {
 button {
   min-height: 42px;
   border: 1px solid var(--line-strong);
-  background: var(--panel);
+  background: var(--button-bg);
   color: var(--ink);
   border-radius: 10px;
   padding: 0 16px;
@@ -180,11 +188,12 @@ button {
 }
 
 button:hover {
-  background: var(--panel-2);
-  border-color: var(--line-strong);
+  background: var(--button-hover-bg);
+  border-color: var(--button-hover-border);
 }
 
 button:active {
+  background: var(--button-active-bg);
   transform: translateY(1px);
   box-shadow: none;
 }
@@ -1249,7 +1258,7 @@ label {
   position: relative;
 }
 
-.catalog-search svg {
+.catalog-search > svg {
   position: absolute;
   top: 50%;
   left: 12px;
@@ -1284,6 +1293,11 @@ label {
 .catalog-search-clear:hover {
   background: var(--panel-2);
   color: var(--ink);
+}
+
+.catalog-search-clear:active {
+  transform: translateY(-50%);
+  background: var(--panel-2);
 }
 
 .touch-pill-grid {
@@ -4749,22 +4763,6 @@ video {
   color: #aab5c0;
 }
 
-:root[data-theme="dark"] button {
-  background: var(--panel-2);
-  border-color: var(--line-strong);
-  color: var(--ink);
-  box-shadow: none;
-}
-
-:root[data-theme="dark"] button:hover {
-  background: #242433;
-  border-color: #46465f;
-}
-
-:root[data-theme="dark"] button:active {
-  background: #181822;
-}
-
 :root[data-theme="dark"] button.primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -4808,16 +4806,16 @@ video {
 :root[data-theme="dark"] .ai-status,
 :root[data-theme="dark"] .empty-state,
 :root[data-theme="dark"] .inspector-summary,
-:root[data-theme="dark"] .slot-item,
+:root[data-theme="dark"] .slot-item:not(.active),
 :root[data-theme="dark"] .preview-pane-actions,
 :root[data-theme="dark"] .selected-slot-pane,
 :root[data-theme="dark"] .selected-shot-thumb,
 :root[data-theme="dark"] .zoom-hud,
 :root[data-theme="dark"] .booth-controls,
 :root[data-theme="dark"] .status-pill,
-:root[data-theme="dark"] .frame-actions button,
-:root[data-theme="dark"] .button-grid button,
-:root[data-theme="dark"] .selected-slot-pane button,
+:root[data-theme="dark"] .frame-actions button:not(.active):not(.is-active),
+:root[data-theme="dark"] .button-grid button:not(.active):not(.is-active),
+:root[data-theme="dark"] .selected-slot-pane button:not(.active):not(.is-active),
 :root[data-theme="dark"] .menu-dropdown-item {
   background: #171c22;
 }
@@ -4939,12 +4937,12 @@ video {
   background: rgba(4, 10, 18, 0.84);
 }
 
-:root[data-theme="dark"] .effect-cell {
+:root[data-theme="dark"] .effect-cell:not(.active) {
   background: #131922;
   border-color: rgba(255,255,255,0.10);
 }
 
-:root[data-theme="dark"] .effect-cell:hover {
+:root[data-theme="dark"] .effect-cell:not(.active):hover {
   border-color: rgba(255,255,255,0.24);
 }
 
@@ -5161,11 +5159,16 @@ video {
   font-size: 16px;
 }
 
-:root[data-theme="dark"] .toolbar-group button:not(.primary):not(.warning):not(.danger):not(.ghost):not(.icon):not(.ai-button),
-:root[data-theme="dark"] .button-row button:not(.primary):not(.warning):not(.danger):not(.ghost):not(.icon):not(.ai-button),
-:root[data-theme="dark"] .button-grid button:not(.primary):not(.warning):not(.danger):not(.ghost):not(.icon):not(.ai-button) {
+:root[data-theme="dark"] .toolbar-group button:not(.primary):not(.warning):not(.danger):not(.ghost):not(.icon):not(.ai-button):not(.active):not(.is-active),
+:root[data-theme="dark"] .button-row button:not(.primary):not(.warning):not(.danger):not(.ghost):not(.icon):not(.ai-button):not(.active):not(.is-active),
+:root[data-theme="dark"] .button-grid button:not(.primary):not(.warning):not(.danger):not(.ghost):not(.icon):not(.ai-button):not(.active):not(.is-active) {
   background: linear-gradient(180deg, #232a33 0%, #151b22 100%);
   color: var(--ink);
+}
+
+:root[data-theme="dark"] .booth-controlbar .booth-toggle.active,
+:root[data-theme="dark"] .booth-checkbox.active {
+  color: #d4b8ff;
 }
 
 :root[data-theme="dark"] .frame-actions button,
