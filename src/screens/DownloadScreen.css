@@ -1,0 +1,732 @@
+/* ==========================================================================
+   DownloadScreen - Clean Business & Kiosk Promo Layout (Scoped under .dl-*)
+   ========================================================================== */
+
+.dl-page {
+  --dl-surface-light: #ffffff;
+  --dl-surface-dark: #131320;
+  --dl-surface-elevated-light: #ffffff;
+  --dl-surface-elevated-dark: #1a1a2b;
+  --dl-surface-subtle-light: #f3f2f9;
+  --dl-surface-subtle-dark: #1d1d30;
+  --dl-shadow-light: 0 12px 36px rgb(17 17 34 / 0.06);
+  --dl-shadow-dark: 0 18px 48px rgb(0 0 0 / 0.42);
+  --dl-accent-soft-light: rgb(96 0 255 / 0.1);
+  --dl-accent-soft-dark: rgb(157 107 255 / 0.16);
+
+  --dl-surface: var(--dl-surface-light);
+  --dl-surface-elevated: var(--dl-surface-elevated-light);
+  --dl-surface-subtle: var(--dl-surface-subtle-light);
+  --dl-shadow: var(--dl-shadow-light);
+  --dl-accent-soft: var(--dl-accent-soft-light);
+
+  position: relative;
+  block-size: 100%;
+  min-block-size: 0;
+  background-color: var(--bg);
+  overflow: hidden;
+}
+
+.dl-scroll {
+  position: relative;
+  z-index: 1;
+  block-size: 100%;
+  overflow-y: auto;
+  overflow-x: clip;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-color-scheme: dark) {
+  .dl-page {
+    --dl-surface: var(--dl-surface-dark);
+    --dl-surface-elevated: var(--dl-surface-elevated-dark);
+    --dl-surface-subtle: var(--dl-surface-subtle-dark);
+    --dl-shadow: var(--dl-shadow-dark);
+    --dl-accent-soft: var(--dl-accent-soft-dark);
+  }
+}
+
+:root[data-theme="dark"] .dl-page {
+  color-scheme: dark;
+  --dl-surface: var(--dl-surface-dark);
+  --dl-surface-elevated: var(--dl-surface-elevated-dark);
+  --dl-surface-subtle: var(--dl-surface-subtle-dark);
+  --dl-shadow: var(--dl-shadow-dark);
+  --dl-accent-soft: var(--dl-accent-soft-dark);
+}
+
+:root[data-theme="light"] .dl-page {
+  color-scheme: light;
+  --dl-surface: var(--dl-surface-light);
+  --dl-surface-elevated: var(--dl-surface-elevated-light);
+  --dl-surface-subtle: var(--dl-surface-subtle-light);
+  --dl-shadow: var(--dl-shadow-light);
+  --dl-accent-soft: var(--dl-accent-soft-light);
+}
+
+@supports (color: light-dark(white, black)) {
+  .dl-page {
+    --dl-surface: light-dark(var(--dl-surface-light), var(--dl-surface-dark));
+    --dl-surface-elevated: light-dark(var(--dl-surface-elevated-light), var(--dl-surface-elevated-dark));
+    --dl-surface-subtle: light-dark(var(--dl-surface-subtle-light), var(--dl-surface-subtle-dark));
+    --dl-shadow: light-dark(var(--dl-shadow-light), var(--dl-shadow-dark));
+    --dl-accent-soft: light-dark(var(--dl-accent-soft-light), var(--dl-accent-soft-dark));
+  }
+}
+
+.dl-container {
+  position: relative;
+  z-index: 1;
+  max-inline-size: 1080px;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3.5vw, 2rem);
+  padding-block: clamp(3rem, 7vw, 5.25rem) 4rem;
+  display: grid;
+  gap: clamp(3.25rem, 6vw, 5rem);
+  text-align: start;
+}
+
+.dl-page :where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid CanvasText;
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   Hero + Direct Download
+   ========================================================================== */
+.dl-hero {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 1.1rem;
+  padding-block: 0.25rem 0.5rem;
+}
+
+.dl-hero h1 {
+  margin: 0;
+  max-inline-size: 18ch;
+  font-size: clamp(2.4rem, 5.5vw, 3.9rem);
+  line-height: 1.06;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--text-h);
+}
+
+.dl-subtitle {
+  margin: 0;
+  max-inline-size: 54ch;
+  font-size: clamp(1.02rem, 2vw, 1.2rem);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.dl-hero-cta {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  margin-block-start: 0.65rem;
+}
+
+.dl-hero-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.dl-hero-note {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.dl-hero-note a {
+  color: var(--text-h);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 4px;
+}
+
+.dl-hero-note a:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+/* ==========================================================================
+   Buttons & Links
+   ========================================================================== */
+.dl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.4rem;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, scale 150ms ease, color 150ms ease;
+}
+
+.dl-btn:active {
+  scale: 0.97;
+}
+
+.dl-btn-lg {
+  padding: 0.98rem 2rem;
+  font-size: 1.04rem;
+  border-radius: 14px;
+}
+
+.dl-btn-sm {
+  padding: 0.58rem 1.05rem;
+  font-size: 0.88rem;
+  border-radius: 10px;
+}
+
+.dl-btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.dl-btn-primary:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 10px 26px var(--dl-accent-soft);
+}
+
+.dl-btn-secondary {
+  background: var(--dl-surface);
+  color: var(--text-h);
+  border-color: var(--border);
+}
+
+.dl-btn-secondary:hover {
+  background: var(--dl-surface-subtle);
+  border-color: var(--text);
+}
+
+.dl-btn-light {
+  background: #ffffff;
+  color: #11101d;
+}
+
+.dl-btn-light:hover {
+  background: #f0ecff;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.28);
+}
+
+.dl-btn-outline-light {
+  background: rgb(255 255 255 / 0.06);
+  color: #ffffff;
+  border-color: rgb(255 255 255 / 0.24);
+}
+
+.dl-btn-outline-light:hover {
+  background: rgb(255 255 255 / 0.14);
+  border-color: rgb(255 255 255 / 0.42);
+}
+
+.dl-text-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+.dl-text-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* ==========================================================================
+   Centerpiece Promotional Showcase: Upcoming Kiosk for Business
+   ========================================================================== */
+.dl-kiosk-promo {
+  color-scheme: dark;
+  position: relative;
+  overflow: clip;
+  border-radius: 24px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: #111116;
+  color: #b8b8c8;
+  padding: clamp(2rem, 5vw, 3.5rem);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.22);
+  container-type: inline-size;
+  display: grid;
+  gap: clamp(2rem, 4vw, 2.75rem);
+}
+
+.dl-kiosk-top {
+  display: grid;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+@container (inline-size > 760px) {
+  .dl-kiosk-top {
+    grid-template-columns: 1.18fr 0.82fr;
+    gap: 3.25rem;
+  }
+}
+
+.dl-kiosk-copy {
+  display: grid;
+  gap: 1.2rem;
+  justify-items: start;
+}
+
+.dl-kiosk-copy h2 {
+  margin: 0;
+  font-size: clamp(2rem, 4.1vw, 3.1rem);
+  line-height: 1.06;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.03em;
+}
+
+.dl-kiosk-title-lead {
+  font-weight: 400;
+}
+
+.dl-kiosk-desc {
+  margin: 0;
+  color: #cdcee4;
+  font-size: clamp(1rem, 1.8vw, 1.12rem);
+  line-height: 1.65;
+  max-inline-size: 48ch;
+}
+
+.dl-kiosk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-start: 0.45rem;
+}
+
+/* Real App Preview Media */
+.dl-promo-media {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: #0a0a0e;
+  box-shadow: 0 18px 42px rgb(0 0 0 / 0.38);
+}
+
+.dl-promo-img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  object-fit: cover;
+}
+
+/* ==========================================================================
+   Section Headers & HIG Inset-Grouped Container
+   ========================================================================== */
+.dl-section {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.dl-versions-section {
+  scroll-margin-block-start: 2rem;
+}
+
+.dl-section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-inline: 0.25rem;
+}
+
+.dl-section-header h2 {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.2vw, 1.4rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-h);
+}
+
+.dl-group {
+  background: var(--dl-surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: clip;
+}
+
+/* ==========================================================================
+   Benefits (2x2 Inset-Grouped Grid)
+   ========================================================================== */
+.dl-benefits-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 700px) {
+  .dl-benefits-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dl-benefit-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: clamp(1.25rem, 2.6vw, 1.65rem);
+  border-block-end: 1px solid var(--border);
+}
+
+.dl-benefit-cell:last-child {
+  border-block-end: none;
+}
+
+@media (min-width: 700px) {
+  .dl-benefit-cell:nth-child(odd) {
+    border-inline-end: 1px solid var(--border);
+  }
+  .dl-benefit-cell:nth-last-child(-n + 2) {
+    border-block-end: none;
+  }
+}
+
+.dl-feature-icon {
+  inline-size: 28px;
+  block-size: 28px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: transparent;
+  color: var(--accent);
+}
+
+.dl-benefit-text {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.dl-benefit-text h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.dl-benefit-text p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+/* ==========================================================================
+   All Versions (HIG Inset-Grouped List)
+   ========================================================================== */
+.dl-list {
+  display: grid;
+}
+
+.dl-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.95rem 1.25rem;
+  border-block-end: 1px solid var(--border);
+  transition: background-color 150ms ease;
+}
+
+.dl-list-row:last-child {
+  border-block-end: none;
+}
+
+.dl-list-row:hover {
+  background: var(--dl-surface-subtle);
+}
+
+.dl-list-row.is-detected {
+  background: var(--dl-accent-soft);
+}
+
+.dl-list-row.is-unavailable:hover {
+  background: transparent;
+}
+
+.dl-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.dl-version-info {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-inline-size: 0;
+}
+
+.dl-platform-icon {
+  inline-size: 28px;
+  block-size: 28px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--text-h);
+  flex-shrink: 0;
+}
+
+.dl-list-row.is-detected .dl-platform-icon {
+  background: transparent;
+  color: var(--accent);
+}
+
+.dl-version-info h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.dl-version-info p {
+  margin: 0.1rem 0 0;
+  font-size: 0.84rem;
+  color: var(--text);
+}
+
+/* ==========================================================================
+   Simple FAQ (HIG Inset-Grouped Disclosure List)
+   ========================================================================== */
+.dl-accordion {
+  display: grid;
+}
+
+.dl-accordion details {
+  border-block-end: 1px solid var(--border);
+  overflow: clip;
+}
+
+.dl-accordion details:last-child {
+  border-block-end: none;
+}
+
+.dl-accordion summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1.05rem 1.25rem;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+.dl-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.dl-accordion summary:hover {
+  background: var(--dl-surface-subtle);
+}
+
+.dl-accordion summary::after {
+  content: "";
+  inline-size: 1em;
+  block-size: 1em;
+  flex-shrink: 0;
+  opacity: 0.65;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / contain;
+  rotate: -90deg;
+}
+
+.dl-accordion details[open]>summary::after {
+  rotate: 0deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dl-accordion summary::after {
+    transition: rotate 0.2s ease;
+  }
+}
+
+.dl-accordion details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.dl-accordion details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dl-accordion details::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.26s;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+.dl-details-body {
+  padding: 0 1.25rem 1.25rem;
+  display: grid;
+  gap: 0.65rem;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.dl-details-body p,
+.dl-details-body ul {
+  margin: 0;
+}
+
+.dl-details-body ul {
+  padding-inline-start: 1.25rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+/* ==========================================================================
+   Native Modal Dialog
+   ========================================================================== */
+.dl-dialog {
+  inline-size: min(92dvw, 540px);
+  max-block-size: 85dvh;
+  margin: auto;
+  padding: 1.6rem;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--dl-surface-elevated);
+  color: var(--text);
+  box-shadow: var(--dl-shadow);
+  overscroll-behavior: contain;
+  text-align: start;
+}
+
+.dl-dialog::backdrop {
+  background: rgb(8 8 16 / 0.62);
+  backdrop-filter: blur(4px);
+}
+
+.dl-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 0.75rem;
+}
+
+.dl-dialog-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.dl-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--dl-surface);
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+.dl-icon-btn:hover {
+  background: var(--dl-surface-subtle);
+}
+
+.dl-dialog-desc {
+  margin: 0 0 1rem;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.dl-kiosk-flow-list {
+  margin: 0 0 1.4rem;
+  padding-inline-start: 1.15rem;
+  display: grid;
+  gap: 0.7rem;
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.dl-kiosk-flow-list strong {
+  color: var(--text-h);
+}
+
+.dl-dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+.dl-footer {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.dl-footer p {
+  margin: 0;
+}
+
+.dl-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.dl-footer-links a {
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.dl-footer-links a:hover {
+  color: var(--text-h);
+  text-decoration: underline;
+}
+
+@media (forced-colors: active) {
+
+  .dl-card,
+  .dl-btn,
+  .dl-icon-btn,
+  .dl-version-row,
+  .dl-kiosk-promo,
+  .dl-accordion details,
+  .dl-dialog {
+    border: 1px solid CanvasText;
+  }
+}
