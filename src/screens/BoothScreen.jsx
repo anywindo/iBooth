@@ -181,7 +181,7 @@ function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, duot
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', background: '#111', transform: isMirrored ? 'scaleX(-1)' : 'none' }}
           />
         ) : (
-          <video ref={videoRef} autoPlay playsInline muted style={{ filter: effect.filter, transform: isMirrored ? 'scaleX(-1)' : 'none' }} />
+          <video ref={videoRef} autoPlay playsInline muted disablePictureInPicture disableRemotePlayback style={{ filter: effect.filter, transform: isMirrored ? 'scaleX(-1)' : 'none', pointerEvents: 'none' }} />
         )}
         {effect.overlay && (
           <div style={{
@@ -273,7 +273,6 @@ export default function BoothScreen({ navigate }) {
   const [activeEffect, setActiveEffect] = useState(EFFECTS[0]);
   const [duotoneColors, setDuotoneColors] = useState({ shadow: '#1a1b4b', highlight: '#ff6b6b' });
   const [isDuotoneOpen, setIsDuotoneOpen] = useState(false);
-  const [duotoneBubbleTop, setDuotoneBubbleTop] = useState(84);
   const [availableCameras, setAvailableCameras] = useState([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [isAutoCapturing, setIsAutoCapturing] = useState(false);
@@ -287,7 +286,6 @@ export default function BoothScreen({ navigate }) {
   const isMirroredRef = useRef(isMirrored);
   const duotoneColorsRef = useRef(duotoneColors);
   const duotoneRendererRef = useRef(null);
-  const cameraPaneRef = useRef(null);
   const effectsListRef = useRef(null);
   const duotoneCellRef = useRef(null);
   const ringBufferRef = useRef(null);
@@ -356,32 +354,6 @@ export default function BoothScreen({ navigate }) {
       duotoneRendererRef.current.setColors(duotoneColors.shadow, duotoneColors.highlight);
     }
   }, [duotoneColors]);
-
-  useEffect(() => {
-    if (!activeEffect.duotone || !isDuotoneOpen) return;
-
-    const updateBubbleTop = () => {
-      const pane = cameraPaneRef.current;
-      const cell = duotoneCellRef.current;
-      if (!pane || !cell) return;
-      const paneRect = pane.getBoundingClientRect();
-      const cellRect = cell.getBoundingClientRect();
-      const cellCenter = cellRect.top - paneRect.top + cellRect.height / 2;
-      const bubbleHeight = 380;
-      const minTop = 76;
-      const maxTop = Math.max(minTop, paneRect.height - bubbleHeight - 16);
-      setDuotoneBubbleTop(clamp(cellCenter - 40, minTop, maxTop));
-    };
-
-    updateBubbleTop();
-    const listEl = effectsListRef.current;
-    listEl?.addEventListener('scroll', updateBubbleTop, { passive: true });
-    window.addEventListener('resize', updateBubbleTop);
-    return () => {
-      listEl?.removeEventListener('scroll', updateBubbleTop);
-      window.removeEventListener('resize', updateBubbleTop);
-    };
-  }, [activeEffect.duotone, isDuotoneOpen]);
 
   useEffect(() => {
     if (!cameraStream) {
@@ -870,7 +842,7 @@ export default function BoothScreen({ navigate }) {
     >
       <main className="booth-layout">
         <section className={`booth-main ${isPreviewMaximized ? 'is-maximized' : ''}`}>
-          <div className={`camera-pane ${hideEffects ? 'no-effects' : ''}`} ref={cameraPaneRef}>
+          <div className={`camera-pane ${hideEffects ? 'no-effects' : ''}`}>
             {!hideEffects && (
             <aside className="effects-sidebar" data-tour="booth-effects">
               <div className="effects-sidebar-title">{t('booth.effects')}</div>
@@ -917,10 +889,11 @@ export default function BoothScreen({ navigate }) {
             <AnimatePresence>
               {!hideEffects && activeEffect.duotone && isDuotoneOpen && (
                 <DuotoneBubble
-                  top={duotoneBubbleTop}
                   duotoneColors={duotoneColors}
                   onChangeColors={setDuotoneColors}
                   onClose={() => setIsDuotoneOpen(false)}
+                  triggerRef={duotoneCellRef}
+                  scrollContainerRef={effectsListRef}
                 />
               )}
             </AnimatePresence>
@@ -932,7 +905,7 @@ export default function BoothScreen({ navigate }) {
               transition={{ duration: 0.2 }}
             >
               <div style={{ position: 'relative', display: 'flex', width: '100%', height: '100%' }}>
-                <video ref={videoRef} autoPlay playsInline muted style={{ 
+                <video ref={videoRef} autoPlay playsInline muted disablePictureInPicture disableRemotePlayback style={{ 
                   filter: activeEffect.filter !== 'none' ? activeEffect.filter : 'none', 
                   width: '100%', 
                   height: '100%', 
@@ -940,7 +913,7 @@ export default function BoothScreen({ navigate }) {
                   transform: isMirrored ? 'scaleX(-1)' : 'none',
                   opacity: activeEffect.lut || activeEffect.duotone ? 0 : 1,
                   position: activeEffect.lut || activeEffect.duotone ? 'absolute' : 'relative',
-                  pointerEvents: activeEffect.lut || activeEffect.duotone ? 'none' : 'auto'
+                  pointerEvents: 'none'
                 }} />
                 {(activeEffect.lut || activeEffect.duotone) && (
                   <canvas
