@@ -70,6 +70,7 @@ export function CatalogCard({
   showToast,
   setTemplateToDelete,
   disableEditing = false,
+  hideSocial = false,
   dataTour
 }) {
   const { t } = useTranslation();
@@ -109,43 +110,45 @@ export function CatalogCard({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
             <h3 style={{ margin: 0 }}>{template.name}</h3>
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center' }}>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!isAuthenticated || user?.id === 'local') {
-                    toggleLike(template.id);
-                    return;
-                  }
-                  toggleLike(template.id);
-                  setTemplates(current => current.map(t => {
-                    if (t.id === template.id) {
-                      const isCurrentlyLiked = likedTemplateIds.includes(template.id);
-                      return { ...t, like_count: (t.like_count || 0) + (isCurrentlyLiked ? -1 : 1) };
+              {!hideSocial && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!isAuthenticated || user?.id === 'local') {
+                      toggleLike(template.id);
+                      return;
                     }
-                    return t;
-                  }));
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  background: 'transparent',
-                  border: 'none',
-                  cursor: 'pointer',
-                  padding: '2px 4px',
-                  color: likedTemplateIds.includes(template.id) ? '#ef4444' : 'var(--text)',
-                  transition: 'color 0.2s ease, transform 0.1s ease',
-                  transform: 'scale(1)',
-                }}
-                onMouseDown={(e) => e.currentTarget.style.transform = 'scale(0.9)'}
-                onMouseUp={(e) => e.currentTarget.style.transform = 'scale(1)'}
-                onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
-              >
-                <Heart size={14} fill={likedTemplateIds.includes(template.id) ? '#ef4444' : 'none'} />
-                <span style={{ fontSize: '11px', fontWeight: 600 }}>{template.like_count || 0}</span>
-              </button>
+                    toggleLike(template.id);
+                    setTemplates(current => current.map(t => {
+                      if (t.id === template.id) {
+                        const isCurrentlyLiked = likedTemplateIds.includes(template.id);
+                        return { ...t, like_count: (t.like_count || 0) + (isCurrentlyLiked ? -1 : 1) };
+                      }
+                      return t;
+                    }));
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    background: 'transparent',
+                    border: 'none',
+                    cursor: 'pointer',
+                    padding: '2px 4px',
+                    color: likedTemplateIds.includes(template.id) ? '#ef4444' : 'var(--text)',
+                    transition: 'color 0.2s ease, transform 0.1s ease',
+                    transform: 'scale(1)',
+                  }}
+                  onMouseDown={(e) => e.currentTarget.style.transform = 'scale(0.9)'}
+                  onMouseUp={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                  onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                >
+                  <Heart size={14} fill={likedTemplateIds.includes(template.id) ? '#ef4444' : 'none'} />
+                  <span style={{ fontSize: '11px', fontWeight: 600 }}>{template.like_count || 0}</span>
+                </button>
+              )}
               
-              {template.average_rating > 0 && (
+              {!hideSocial && template.average_rating > 0 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '2px 4px', color: '#eab308' }}>
                   <Star size={14} fill="#eab308" />
                   <span style={{ fontSize: '11px', fontWeight: 600 }}>{Number(template.average_rating).toFixed(1)}</span>
@@ -167,22 +170,24 @@ export function CatalogCard({
             <Button onClick={(e) => { e.stopPropagation(); loadTemplateToEditor(template); }}>{t('catalog.edit')}</Button>
           )}
           <Button variant="primary" style={{ flex: 1 }} onClick={(e) => { e.stopPropagation(); startBoothSession(template); }}>{t('catalog.start')}</Button>
-          <Button
-            title={t('catalog.shareTemplate')}
-            aria-label={t('catalog.shareNamed', { name: template.name })}
-            onClick={(e) => {
-              e.stopPropagation();
-              const isElectronEnv = window && window.process && window.process.type;
-              const baseUrl = isElectronEnv ? 'https://ibooth.arwndoprtma.space' : window.location.origin;
-              const shareUrl = `${baseUrl}/share?t=${template.id}`;
-              navigator.clipboard.writeText(shareUrl)
-                .then(() => showToast(t('catalog.shareCopied'), 'success'))
-                .catch(() => showToast(t('catalog.copyFailed'), 'error'));
-            }}
-            style={{ flex: 'none', padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Share2 size={15} />
-          </Button>
+          {!hideSocial && (
+            <Button
+              title={t('catalog.shareTemplate')}
+              aria-label={t('catalog.shareNamed', { name: template.name })}
+              onClick={(e) => {
+                e.stopPropagation();
+                const isElectronEnv = window && window.process && window.process.type;
+                const baseUrl = isElectronEnv ? 'https://ibooth.arwndoprtma.space' : window.location.origin;
+                const shareUrl = `${baseUrl}/share?t=${template.id}`;
+                navigator.clipboard.writeText(shareUrl)
+                  .then(() => showToast(t('catalog.shareCopied'), 'success'))
+                  .catch(() => showToast(t('catalog.copyFailed'), 'error'));
+              }}
+              style={{ flex: 'none', padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Share2 size={15} />
+            </Button>
+          )}
           {(!disableEditing && isAuthenticated && (user?.role === 'super_admin' || user?.id === template.owner_id || template.owner_id === 'local')) && (
             <Button
               className="catalog-delete-button"

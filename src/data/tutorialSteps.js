@@ -19,6 +19,8 @@ export const TUTORIAL_STEPS = {
       radius: 12,
       titleKey: 'tutorial.catalog.filtersTitle',
       descriptionKey: 'tutorial.catalog.filtersDesc',
+      isAvailable: ({ isKioskActive, kioskSettings }) =>
+        !(isKioskActive && kioskSettings?.disableCatalogFilters),
     },
     {
       id: 'catalog-pick',
@@ -41,6 +43,8 @@ export const TUTORIAL_STEPS = {
       radius: 14,
       titleKey: 'tutorial.booth.effectsTitle',
       descriptionKey: 'tutorial.booth.effectsDesc',
+      isAvailable: ({ isKioskActive, kioskSettings }) =>
+        !(isKioskActive && kioskSettings?.disableEffects),
     },
     {
       id: 'booth-controls',
@@ -51,6 +55,13 @@ export const TUTORIAL_STEPS = {
       radius: 14,
       titleKey: 'tutorial.booth.controlsTitle',
       descriptionKey: 'tutorial.booth.controlsDesc',
+      isAvailable: ({ isKioskActive, kioskSettings }) =>
+        !(
+          isKioskActive &&
+          kioskSettings?.disableMirrorToggle &&
+          kioskSettings?.disableTimerControl &&
+          kioskSettings?.disableAutoMode
+        ),
     },
     {
       id: 'booth-capture',
@@ -93,6 +104,8 @@ export const TUTORIAL_STEPS = {
       radius: 12,
       titleKey: 'tutorial.preview.tabsTitle',
       descriptionKey: 'tutorial.preview.tabsDesc',
+      isAvailable: ({ isKioskActive, kioskSettings }) =>
+        !(isKioskActive && kioskSettings?.disableLiveOutputs),
     },
     {
       id: 'preview-actions',
@@ -113,6 +126,8 @@ export const TUTORIAL_STEPS = {
       radius: 14,
       titleKey: 'tutorial.preview.exportTitle',
       descriptionKey: 'tutorial.preview.exportDesc',
+      isAvailable: ({ isKioskActive, kioskSettings }) =>
+        !isKioskActive || Boolean(kioskSettings?.allowDirectDownload),
     },
   ],
 };

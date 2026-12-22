@@ -199,6 +199,8 @@ export default function ProfileScreen({ navigate }) {
   const setCameraSettings = useStore((s) => s.setCameraSettings);
   const kioskSettings = useStore((s) => s.kioskSettings);
   const setKioskSettings = useStore((s) => s.setKioskSettings);
+  const isKioskActive = useStore((s) => s.isKioskActive);
+  const isEditingDisabled = Boolean(isKioskActive && kioskSettings?.disableEditing);
   const exportSettings = useStore((s) => s.exportSettings);
   const setExportSettings = useStore((s) => s.setExportSettings);
   const [availablePrinters, setAvailablePrinters] = useState([]);
@@ -757,7 +759,7 @@ export default function ProfileScreen({ navigate }) {
             title={t('profile.myStrips')}
             subtitle={t('profile.stripsCreated', { count: userStrips.length })}
             actions={
-              !kioskSettings?.disableEditing ? (
+              !isEditingDisabled ? (
                 <Button variant="primary" onClick={() => setIsWizardOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Plus size={16} /> Create New Strip
                 </Button>
@@ -869,7 +871,7 @@ export default function ProfileScreen({ navigate }) {
                                 {new Date(strip.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                               </TableCell>
                               <TableCell style={{ textAlign: 'right' }}>
-                                {!kioskSettings?.disableEditing && (
+                                {!isEditingDisabled && (
                                   <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
                                     <Button
                                       variant="ghost"
@@ -944,7 +946,7 @@ export default function ProfileScreen({ navigate }) {
                   <div className="profile-empty-copy">
                     Your saved photo strips will appear here. Start creating beautiful memories in the editor!
                   </div>
-                  {!kioskSettings?.disableEditing && (
+                  {!isEditingDisabled && (
                     <Button variant="primary" style={{ marginTop: '24px' }} onClick={() => setIsWizardOpen(true)}>
                       Go to Editor
                     </Button>
@@ -1412,26 +1414,8 @@ export default function ProfileScreen({ navigate }) {
                   </Button>
                 </div>
                 <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <label htmlFor="kiosk-disable-editing" style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', lineHeight: 1.4 }}>
-                    <input
-                      type="checkbox"
-                      id="kiosk-disable-editing"
-                      checked={Boolean(kioskSettings?.disableEditing)}
-                      onChange={(e) => setKioskSettings({ ...kioskSettings, disableEditing: e.target.checked })}
-                      style={{ width: '16px', height: '16px', margin: 0, flexShrink: 0 }}
-                    />
-                    <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
-                      <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {t('settingsTabs.disableEditing')}
-                      </span>
-                      <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                        {t('settingsTabs.disableEditingDesc')}
-                      </span>
-                    </span>
-                  </label>
-
                   {kioskEnabled && kioskStep === 'active' && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', paddingTop: '8px', borderTop: '1px solid var(--border)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginRight: '4px' }}>
                         {t('settingsTabs.activeSessionControls')}
                       </span>
@@ -1464,6 +1448,151 @@ export default function ProfileScreen({ navigate }) {
                     {t('settingsTabs.shortcutHint')}
                   </div>
                 </div>
+            </CardContent>
+          </Card>
+          )}
+
+          {settingsSubTab === 'kiosk' && (
+          <Card>
+            <CardHeader>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', width: '100%' }}>
+                <div>
+                  <CardTitle>
+                    <Shield size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.kioskControlsTitle')}
+                  </CardTitle>
+                  <CardDescription>
+                    {t('settingsTabs.kioskControlsDesc')}
+                  </CardDescription>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setKioskSettings({
+                    ...kioskSettings,
+                    disableEditing: DEFAULT_KIOSK_SETTINGS.disableEditing,
+                    disableLogin: DEFAULT_KIOSK_SETTINGS.disableLogin,
+                    disableLanguageSwitch: DEFAULT_KIOSK_SETTINGS.disableLanguageSwitch,
+                    disableThemeSwitch: DEFAULT_KIOSK_SETTINGS.disableThemeSwitch,
+                    disableTutorial: DEFAULT_KIOSK_SETTINGS.disableTutorial,
+                    disableCloudTemplates: DEFAULT_KIOSK_SETTINGS.disableCloudTemplates,
+                    disableCatalogFilters: DEFAULT_KIOSK_SETTINGS.disableCatalogFilters,
+                    disableTemplateSocial: DEFAULT_KIOSK_SETTINGS.disableTemplateSocial,
+                    allowBackToCatalog: DEFAULT_KIOSK_SETTINGS.allowBackToCatalog,
+                    disableCameraSelect: DEFAULT_KIOSK_SETTINGS.disableCameraSelect,
+                    disableEffects: DEFAULT_KIOSK_SETTINGS.disableEffects,
+                    disableRetake: DEFAULT_KIOSK_SETTINGS.disableRetake,
+                    disableMirrorToggle: DEFAULT_KIOSK_SETTINGS.disableMirrorToggle,
+                    disableTimerControl: DEFAULT_KIOSK_SETTINGS.disableTimerControl,
+                    disableAutoMode: DEFAULT_KIOSK_SETTINGS.disableAutoMode,
+                    disablePrinting: DEFAULT_KIOSK_SETTINGS.disablePrinting,
+                    disableQrShare: DEFAULT_KIOSK_SETTINGS.disableQrShare,
+                    allowDirectDownload: DEFAULT_KIOSK_SETTINGS.allowDirectDownload,
+                    disableLiveOutputs: DEFAULT_KIOSK_SETTINGS.disableLiveOutputs,
+                    disableBackToBooth: DEFAULT_KIOSK_SETTINGS.disableBackToBooth
+                  })}
+                >
+                  {t('settingsTabs.resetDefaults')}
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                {[
+                  {
+                    groupTitle: t('settingsTabs.kioskGroupAccess'),
+                    items: [
+                      { key: 'disableLogin', label: t('settingsTabs.disableLogin'), desc: t('settingsTabs.disableLoginDesc') },
+                      { key: 'disableEditing', label: t('settingsTabs.disableEditing'), desc: t('settingsTabs.disableEditingDesc') },
+                      { key: 'disableLanguageSwitch', label: t('settingsTabs.disableLanguageSwitch'), desc: t('settingsTabs.disableLanguageSwitchDesc') },
+                      { key: 'disableThemeSwitch', label: t('settingsTabs.disableThemeSwitch'), desc: t('settingsTabs.disableThemeSwitchDesc') },
+                      { key: 'disableTutorial', label: t('settingsTabs.disableTutorial'), desc: t('settingsTabs.disableTutorialDesc') }
+                    ]
+                  },
+                  {
+                    groupTitle: t('settingsTabs.kioskGroupCatalog'),
+                    items: [
+                      { key: 'disableCloudTemplates', label: t('settingsTabs.disableCloudTemplates'), desc: t('settingsTabs.disableCloudTemplatesDesc') },
+                      { key: 'disableCatalogFilters', label: t('settingsTabs.disableCatalogFilters'), desc: t('settingsTabs.disableCatalogFiltersDesc') },
+                      { key: 'disableTemplateSocial', label: t('settingsTabs.disableTemplateSocial'), desc: t('settingsTabs.disableTemplateSocialDesc') },
+                      { key: 'allowBackToCatalog', label: t('settingsTabs.allowBackToCatalog'), desc: t('settingsTabs.allowBackToCatalogDesc') }
+                    ]
+                  },
+                  {
+                    groupTitle: t('settingsTabs.kioskGroupBooth'),
+                    items: [
+                      { key: 'disableCameraSelect', label: t('settingsTabs.disableCameraSelect'), desc: t('settingsTabs.disableCameraSelectDesc') },
+                      { key: 'disableEffects', label: t('settingsTabs.disableEffects'), desc: t('settingsTabs.disableEffectsDesc') },
+                      { key: 'disableRetake', label: t('settingsTabs.disableRetake'), desc: t('settingsTabs.disableRetakeDesc') },
+                      { key: 'disableMirrorToggle', label: t('settingsTabs.disableMirrorToggle'), desc: t('settingsTabs.disableMirrorToggleDesc') },
+                      { key: 'disableTimerControl', label: t('settingsTabs.disableTimerControl'), desc: t('settingsTabs.disableTimerControlDesc') },
+                      { key: 'disableAutoMode', label: t('settingsTabs.disableAutoMode'), desc: t('settingsTabs.disableAutoModeDesc') }
+                    ]
+                  },
+                  {
+                    groupTitle: t('settingsTabs.kioskGroupPreview'),
+                    items: [
+                      { key: 'disablePrinting', label: t('settingsTabs.disablePrinting'), desc: t('settingsTabs.disablePrintingDesc') },
+                      { key: 'disableQrShare', label: t('settingsTabs.disableQrShare'), desc: t('settingsTabs.disableQrShareDesc') },
+                      { key: 'allowDirectDownload', label: t('settingsTabs.allowDirectDownload'), desc: t('settingsTabs.allowDirectDownloadDesc') },
+                      { key: 'disableLiveOutputs', label: t('settingsTabs.disableLiveOutputs'), desc: t('settingsTabs.disableLiveOutputsDesc') },
+                      { key: 'disableBackToBooth', label: t('settingsTabs.disableBackToBooth'), desc: t('settingsTabs.disableBackToBoothDesc') }
+                    ]
+                  }
+                ].map((group, groupIndex) => (
+                  <div
+                    key={group.groupTitle}
+                    style={{
+                      paddingTop: groupIndex > 0 ? '16px' : 0,
+                      borderTop: groupIndex > 0 ? '1px solid var(--border)' : 'none',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px'
+                    }}
+                  >
+                    <div style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
+                      {group.groupTitle}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {group.items.map((item) => {
+                        const inputId = `kiosk-toggle-${item.key}`;
+                        return (
+                          <label
+                            key={item.key}
+                            htmlFor={inputId}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'flex-start',
+                              gap: '12px',
+                              cursor: 'pointer',
+                              lineHeight: 1.4,
+                              padding: '8px 10px',
+                              borderRadius: '8px',
+                              border: '1px solid var(--border)',
+                              background: 'var(--bg)'
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              id={inputId}
+                              checked={Boolean(kioskSettings?.[item.key])}
+                              onChange={(e) => setKioskSettings({ ...kioskSettings, [item.key]: e.target.checked })}
+                              style={{ width: '16px', height: '16px', margin: '2px 0 0 0', flexShrink: 0 }}
+                            />
+                            <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
+                              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                                {item.label}
+                              </span>
+                              <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                                {item.desc}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
           )}
@@ -2366,7 +2495,7 @@ export default function ProfileScreen({ navigate }) {
           startBoothSession(selectedStrip);
           setSelectedStrip(null);
         }}
-        onEdit={!kioskSettings?.disableEditing ? () => {
+        onEdit={!isEditingDisabled ? () => {
           loadTemplateToEditor(selectedStrip);
           setSelectedStrip(null);
         } : undefined}

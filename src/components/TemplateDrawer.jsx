@@ -175,7 +175,7 @@ export const InteractivePreview = ({ template, style }) => {
   );
 };
 
-export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onStart, onEdit, onUpload }) => {
+export const TemplateDrawer = ({ template, user, isAuthenticated, hideSocial = false, onClose, onStart, onEdit, onUpload }) => {
   const { t } = useTranslation();
   const [hoveredStar, setHoveredStar] = useState(0);
   const userRatings = useStore(state => state.userRatings);
@@ -248,22 +248,24 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <h3 style={{ margin: '0 0 8px 0', fontSize: '24px', color: 'var(--text-h)' }}>{template.name}</h3>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <button
-                        onClick={(e) => { 
-                          e.stopPropagation(); 
-                          if (!isAuthenticated || user?.id === 'local') {
-                            showToast('Please log in to like templates.', 'warning');
-                            return;
-                          }
-                          toggleLike(template.id); 
-                        }}
-                        style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--panel)', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '100px', color: likedTemplateIds.includes(template.id) ? '#ef4444' : 'var(--text)', cursor: 'pointer', transition: 'all 0.2s' }}
-                      >
-                        <Heart size={16} fill={likedTemplateIds.includes(template.id) ? '#ef4444' : 'none'} />
-                        <span style={{ fontSize: '13px', fontWeight: 600 }}>{template.like_count || 0}</span>
-                      </button>
-                    </div>
+                    {!hideSocial && (
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button
+                          onClick={(e) => { 
+                            e.stopPropagation(); 
+                            if (!isAuthenticated || user?.id === 'local') {
+                              showToast('Please log in to like templates.', 'warning');
+                              return;
+                            }
+                            toggleLike(template.id); 
+                          }}
+                          style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--panel)', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '100px', color: likedTemplateIds.includes(template.id) ? '#ef4444' : 'var(--text)', cursor: 'pointer', transition: 'all 0.2s' }}
+                        >
+                          <Heart size={16} fill={likedTemplateIds.includes(template.id) ? '#ef4444' : 'none'} />
+                          <span style={{ fontSize: '13px', fontWeight: 600 }}>{template.like_count || 0}</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {template.description && (
@@ -292,6 +294,7 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
                   </div>
 
                   {/* Rating Component */}
+                  {!hideSocial && (
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', padding: '16px', background: 'var(--panel)', borderRadius: '8px', border: '1px solid var(--border)' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-h)' }}>
@@ -326,6 +329,7 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
                       ))}
                     </div>
                   </div>
+                  )}
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '14px', color: 'var(--text)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -359,9 +363,11 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, onClose, onSta
               </div>
 
               <div style={{ padding: '24px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '12px', background: 'linear-gradient(180deg, var(--bg) 0%, var(--panel) 100%)' }}>
-                <Button onClick={handleShare} style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center', background: 'var(--panel)', border: '1px solid var(--border)', color: 'var(--text-h)' }}>
-                  <Share2 size={16} /> {t('drawer.shareTemplate')}
-                </Button>
+                {!hideSocial && (
+                  <Button onClick={handleShare} style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center', background: 'var(--panel)', border: '1px solid var(--border)', color: 'var(--text-h)' }}>
+                    <Share2 size={16} /> {t('drawer.shareTemplate')}
+                  </Button>
+                )}
                 <div style={{ display: 'flex', gap: '12px' }}>
                   <Button variant="primary" style={{ flex: 2 }} onClick={onStart}>{t('drawer.startSession')}</Button>
                   {(onEdit && isAuthenticated && (user?.role === 'super_admin' || user?.id === template.owner_id || template.owner_id === 'local')) && (

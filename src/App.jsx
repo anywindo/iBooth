@@ -345,7 +345,7 @@ function AppContent() {
         <Route 
           path="/editor" 
           element={
-            kioskSettings?.disableEditing ? (
+            isKioskActive && kioskSettings?.disableEditing ? (
               <Navigate to="/" replace />
             ) : (
               <ProtectedRoute>
@@ -371,7 +371,16 @@ function AppContent() {
             </ProtectedRoute>
           } 
         />
-        <Route path="/auth" element={<AuthScreen navigate={navigate} />} />
+        <Route
+          path="/auth"
+          element={
+            isKioskActive && kioskSettings?.disableLogin ? (
+              <Navigate to="/" replace />
+            ) : (
+              <AuthScreen navigate={navigate} />
+            )
+          }
+        />
         <Route path="/reset-password" element={<ResetPasswordScreen navigate={navigate} />} />
         <Route path="/privacy" element={<PrivacyScreen />} />
         <Route path="/terms" element={<TermsScreen />} />

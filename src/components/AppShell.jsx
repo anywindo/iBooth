@@ -62,6 +62,10 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
   const customLogo = isKioskActive && kioskSettings?.mainUiLogoUrl;
   const customBrandName = isKioskActive && kioskSettings?.mainUiBrandName?.trim();
   const isThemeForced = isKioskActive && (kioskSettings?.mainUiTheme === 'light' || kioskSettings?.mainUiTheme === 'dark');
+  const hideKioskLogin = Boolean(isKioskActive && kioskSettings?.disableLogin);
+  const hideKioskLanguage = Boolean(isKioskActive && kioskSettings?.disableLanguageSwitch);
+  const hideKioskTheme = isThemeForced || Boolean(isKioskActive && kioskSettings?.disableThemeSwitch);
+  const hideKioskTutorial = Boolean(isKioskActive && kioskSettings?.disableTutorial);
   const currentHistoryIndex = window.history.state?.idx ?? 0;
   const menuRef = useRef(null);
 
@@ -194,7 +198,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
           </a> */}
         </div>
         <div className="menu-bar" style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, paddingLeft: '14px' }}>
-          {!hideAuthButton && (
+          {!hideAuthButton && !hideKioskLogin && (
             <div style={{ position: 'relative', WebkitAppRegion: 'no-drag' }} ref={menuRef}>
               <button
                 onClick={() => {
@@ -294,7 +298,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
               {rightActions}
             </div>
           )}
-          {!hideAppearance && (
+          {!hideAppearance && !hideKioskLanguage && (
             <button
               type="button"
               className="menu-dropdown-button icon"
@@ -322,7 +326,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
               <span>{i18n.language === 'id' ? 'ID' : 'EN'}</span>
             </button>
           )}
-          {!hideAppearance && !isThemeForced && (
+          {!hideAppearance && !hideKioskTheme && (
             <button
               className="menu-dropdown-button icon"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -345,7 +349,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
           )}
-          {tutorialStage && (
+          {tutorialStage && !hideKioskTutorial && (
             <button
               type="button"
               className="menu-dropdown-button icon"

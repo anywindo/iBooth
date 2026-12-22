@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -6,11 +6,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
 import { TUTORIAL_STEPS } from '../data/tutorialSteps.js';
 import { getTutorialStageForPath, useTutorialStore } from '../store/tutorialStore.js';
+import { useStore } from '../core/useStore.js';
 
-const VIEWPORT_MARGIN = 16;
-const TOOLTIP_GAP = 14;
-const DEFAULT_TOOLTIP_WIDTH = 350;
-const DEFAULT_TOOLTIP_HEIGHT = 220;
+const VIEWPORT_MARGIN = 20;
+const TOOLTIP_GAP = 18;
+const DEFAULT_TOOLTIP_WIDTH = 460;
+const DEFAULT_TOOLTIP_HEIGHT = 280;
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -119,8 +120,47 @@ export function TutorialOverlay() {
   const [spotRect, setSpotRect] = useState(null);
   const [tooltipPos, setTooltipPos] = useState({ left: 0, top: 0 });
   const [viewportBlocked, setViewportBlocked] = useState(false);
+  const [domTick, setDomTick] = useState(0);
 
-  const steps = activeStage ? TUTORIAL_STEPS[activeStage] || [] : [];
+  const isKioskActive = useStore((s) => s.isKioskActive);
+  const kioskSettings = useStore((s) => s.kioskSettings);
+
+  useEffect(() => {
+    if (!activeStage) return;
+    const id = setTimeout(() => setDomTick((t) => t + 1), 60);
+    return () => clearTimeout(id);
+  }, [activeStage, location.pathname]);
+
+  const steps = useMemo(() => {
+    const rawSteps = activeStage ? TUTORIAL_STEPS[activeStage] || [] : [];
+    if (typeof document === 'undefined') return rawSteps;
+    return rawSteps.filter((step) => {
+      if (typeof step.isAvailable === 'function' && !step.isAvailable({ isKioskActive, kioskSettings })) {
+        return false;
+      }
+      if (step.target) {
+        let el = document.querySelector(step.target);
+        if (!el && step.fallbackTarget) {
+          el = document.querySelector(step.fallbackTarget);
+        }
+        if (!el) return false;
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return false;
+        if (step.id === 'preview-actions' && el.children.length === 0) return false;
+      }
+      return true;
+    });
+  }, [activeStage, isKioskActive, kioskSettings, domTick]);
+
+  useEffect(() => {
+    if (!activeStage) return;
+    if (steps.length === 0) {
+      completeCurrentStage();
+    } else if (stepIndex >= steps.length) {
+      setStepIndex(steps.length - 1);
+    }
+  }, [activeStage, steps.length, stepIndex, completeCurrentStage, setStepIndex]);
+
   const currentStep = steps[stepIndex] || null;
 
   // Close active tutorial if user navigates to a different stage/route
@@ -342,7 +382,7 @@ export function TutorialOverlay() {
                 aria-label={t('tutorial.close')}
                 title={t('tutorial.close')}
               >
-                <X size={15} />
+                <X size={20} />
               </button>
             </div>
 
@@ -380,7 +420,7 @@ export function TutorialOverlay() {
                     className="tutorial-back-btn"
                     onClick={prevStep}
                   >
-                    <ArrowLeft size={14} />
+                    <ArrowLeft size={18} />
                     <span>{t('tutorial.back')}</span>
                   </button>
                 )}
@@ -390,7 +430,7 @@ export function TutorialOverlay() {
                   onClick={() => nextStep(steps.length)}
                 >
                   <span>{isLastStep ? t('tutorial.done') : t('tutorial.next')}</span>
-                  {isLastStep ? <Check size={14} /> : <ArrowRight size={14} />}
+                  {isLastStep ? <Check size={18} /> : <ArrowRight size={18} />}
                 </button>
               </div>
             </div>
