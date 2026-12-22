@@ -1,0 +1,747 @@
+/* ==========================================================================
+   Mobile Portrait Layout (Phone web, <= 768px & portrait orientation)
+   Strictly scoped so desktop, tablet landscape, and Electron are untouched.
+   ========================================================================== */
+
+@media (orientation: portrait) {
+  /* ------------------------------------------------------------------------
+     1. Global Shell & Safe-Area Typography
+     ------------------------------------------------------------------------ */
+  html,
+  body,
+  #app {
+    height: 100dvh;
+    min-width: 0;
+  }
+
+  body {
+    overflow: hidden;
+  }
+
+  .app-shell {
+    height: 100dvh;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .topbar {
+    height: auto;
+    min-height: 54px;
+    padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+    gap: 8px;
+  }
+
+  .brand {
+    width: auto;
+    border-right: none;
+    padding-right: 0;
+    gap: 8px;
+  }
+
+  .menu-bar {
+    padding-left: 4px !important;
+    gap: 6px !important;
+    min-width: 0;
+  }
+
+  .toolbar-group {
+    gap: 4px !important;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .topbar-github-link,
+  .topbar-lang-icon {
+    display: none !important;
+  }
+
+  .auth-button,
+  .menu-dropdown-button,
+  .topbar .menu-dropdown-button.icon {
+    min-height: 44px !important;
+    min-width: 44px;
+    touch-action: manipulation;
+  }
+
+  input,
+  select,
+  textarea,
+  .touch-input {
+    font-size: 16px;
+  }
+
+  @media (max-width: 380px) {
+    .topbar-brand-wordmark {
+      display: none !important;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     2. Catalog Screen & Filter Bottom Sheet
+     ------------------------------------------------------------------------ */
+  .editor-layout.catalog-layout {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .catalog-mobile-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .catalog-mobile-search {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .catalog-mobile-search .touch-input {
+    min-height: 44px;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .catalog-mobile-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    background: var(--panel-2);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    flex-shrink: 0;
+    touch-action: manipulation;
+  }
+
+  .catalog-mobile-filter-btn.has-filters {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+    color: var(--accent);
+  }
+
+  .catalog-mobile-filter-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .catalog-tab-bar {
+    height: auto !important;
+    max-height: 240px;
+    overflow: hidden;
+    opacity: 1;
+    padding: 10px 12px !important;
+    flex-wrap: wrap;
+    gap: 10px !important;
+    transition: max-height 0.22s ease, opacity 0.18s ease, padding-top 0.22s ease, padding-bottom 0.22s ease, border-bottom-width 0.22s ease;
+  }
+
+  .catalog-tab-bar.is-scroll-hidden {
+    max-height: 0 !important;
+    opacity: 0;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-bottom-width: 0 !important;
+    pointer-events: none;
+  }
+
+  .catalog-tab-bar > div {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .catalog-tab {
+    flex: 1;
+    justify-content: center;
+    padding: 0 12px !important;
+    min-height: 44px !important;
+  }
+
+  .catalog-workspace {
+    padding: 12px 12px calc(20px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .catalog-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .catalog-card-actions {
+    gap: 8px;
+  }
+
+  .catalog-card-actions button {
+    min-height: 44px;
+  }
+
+  .catalog-item .catalog-item-delete,
+  .catalog-card .catalog-delete-button {
+    opacity: 1;
+  }
+
+  /* Filter Bottom Sheet */
+  .catalog-filter-sheet-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .catalog-filter-sheet {
+    width: 100vw;
+    max-height: 85dvh;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    border-radius: 20px 20px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .catalog-filter-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .catalog-filter-sheet-header h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .catalog-filter-sheet-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .catalog-filter-sheet-footer {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  /* ------------------------------------------------------------------------
+     3. Template Drawer (Bottom Sheet)
+     ------------------------------------------------------------------------ */
+  .template-drawer-backdrop {
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .template-drawer-panel {
+    width: 100vw;
+    height: 92dvh;
+    max-height: 92dvh;
+    flex-direction: column;
+    border-left: none;
+    border-top: 1px solid var(--line);
+    border-radius: 20px 20px 0 0;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+
+  .template-drawer-preview {
+    flex: none;
+    height: 38dvh;
+    min-height: 240px;
+  }
+
+  .template-drawer-details {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .template-drawer-details button {
+    min-height: 44px;
+  }
+
+  /* ------------------------------------------------------------------------
+     4. Booth Screen (Compact Stacked Portrait Layout)
+     ------------------------------------------------------------------------ */
+  .booth-layout {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+    gap: 8px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .booth-main {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1 0 auto;
+  }
+
+  .camera-pane {
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+
+  .camera-preview-stage {
+    order: 1;
+    height: 42dvh;
+    min-height: 240px;
+    max-height: 380px;
+    width: 100%;
+    border-radius: 10px;
+  }
+
+  .effects-sidebar {
+    order: 2;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 6px;
+    gap: 8px;
+    overflow: hidden;
+  }
+
+  .effects-sidebar-title {
+    display: none;
+  }
+
+  .effects-list {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 8px;
+    padding-bottom: 2px;
+    scroll-snap-type: x proximity;
+    touch-action: pan-x;
+    width: 100%;
+  }
+
+  .effect-cell {
+    flex: 0 0 80px;
+    width: 80px;
+    min-height: 76px;
+    height: 76px;
+    grid-template-rows: minmax(0, 1fr) 26px;
+    scroll-snap-align: start;
+  }
+
+  .effect-name {
+    height: 26px;
+    padding: 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  .effect-name.is-overflowing {
+    justify-content: flex-start;
+    mask-image: linear-gradient(90deg, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
+  }
+
+  .effect-name-text {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .effect-name-text.is-marquee {
+    will-change: transform;
+    animation: effectNameMarquee var(--marquee-duration, 4s) ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .effect-name-text.is-marquee {
+      animation: none;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .booth-preview-capture {
+    min-height: 48px;
+    padding: 0 22px;
+    bottom: 10px;
+    font-size: 15px;
+  }
+
+  .camera-overlay-left {
+    top: 8px;
+    left: 8px;
+    gap: 6px;
+    flex-wrap: wrap;
+    max-width: calc(100% - 16px);
+  }
+
+  .camera-overlay-btn,
+  .camera-overlay-pill {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .duotone-bubble {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: 100%;
+    max-height: 62dvh;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 60;
+  }
+
+  .strip-pane.booth-preview-pane {
+    display: grid;
+    grid-template-columns: minmax(110px, 42%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(140px, 1fr);
+    gap: 8px 10px;
+    padding: 10px;
+    flex: 1 0 auto;
+    align-items: center;
+  }
+
+  .strip-pane-header {
+    grid-column: 1 / -1;
+  }
+
+  .booth-shot-preview {
+    display: none;
+  }
+
+  .booth-preview-canvas-wrap {
+    min-height: 140px;
+    max-height: 26dvh;
+    height: 100%;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .strip-pane-actions {
+    padding: 0;
+    border: none;
+    background: transparent;
+    gap: 8px;
+  }
+
+  .strip-pane-actions .booth-finish-btn {
+    min-height: 48px;
+  }
+
+  .strip-pane-actions .booth-secondary-action {
+    min-height: 44px;
+    font-size: 13px;
+    padding: 0 8px;
+  }
+
+  /* ------------------------------------------------------------------------
+     5. Preview Screen
+     ------------------------------------------------------------------------ */
+  .preview-touch-layout {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 12px calc(20px + env(safe-area-inset-bottom));
+    gap: 12px;
+    height: 100%;
+  }
+
+  .preview-touch-stage {
+    flex: 0 0 auto;
+    height: 46dvh;
+    min-height: 260px;
+  }
+
+  .preview-mode-tabs {
+    max-width: calc(100% - 16px);
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .preview-mode-tab {
+    min-height: 40px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .export-pane.preview-touch-sidebar {
+    height: auto;
+    overflow: visible;
+    padding: 14px;
+    gap: 12px;
+    flex: 0 0 auto;
+  }
+
+  .touch-action-btn {
+    min-height: 48px;
+  }
+
+  /* ------------------------------------------------------------------------
+     6. Profile, Auth & Reset Password Screens
+     ------------------------------------------------------------------------ */
+  .editor-layout.profile-layout {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .profile-layout > aside.ui-sidebar {
+    width: 100% !important;
+    max-width: none !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--line);
+    padding: 0 !important;
+    flex-shrink: 0;
+  }
+
+  .profile-layout .ui-sidebar-header,
+  .profile-layout .ui-sidebar-group > h2,
+  .profile-layout .ui-sidebar-group hr,
+  .profile-layout .ui-sidebar-item > div:nth-child(2) {
+    display: none !important;
+  }
+
+  .profile-layout .ui-sidebar-group {
+    padding: 8px 12px !important;
+    border: none !important;
+  }
+
+  .profile-layout .ui-sidebar-group > div {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 8px !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .profile-layout .ui-sidebar-item {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 8px 14px !important;
+    justify-content: center;
+    border: 1px solid var(--line);
+    border-radius: 10px !important;
+    white-space: nowrap;
+  }
+
+  .profile-layout .catalog-workspace {
+    padding: 14px 12px calc(20px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .profile-tab-header {
+    height: auto !important;
+    min-height: 112px;
+    padding: 18px 16px !important;
+    margin: -14px -12px 16px -12px !important;
+  }
+
+  .profile-tab-header h1 {
+    font-size: 22px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .profile-tab-header p {
+    font-size: 13px !important;
+  }
+
+  .profile-dashboard-bento {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .dashboard-kpis-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .dashboard-kpis-grid > div > div {
+    padding: 12px 10px !important;
+    gap: 4px !important;
+  }
+
+  .dashboard-kpis-grid span {
+    font-size: 10px !important;
+    line-height: 1.2;
+  }
+
+  .dashboard-kpis-grid svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  .dashboard-kpis-grid > div > div > div:last-child {
+    font-size: 22px !important;
+    line-height: 1.1;
+  }
+
+  .profile-layout .ui-card-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .profile-layout .ui-card-content {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .profile-hero {
+    padding: 18px;
+    min-height: auto;
+    border-radius: 16px;
+  }
+
+  .profile-identity {
+    flex-direction: column;
+    text-align: center;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .profile-avatar {
+    width: 68px;
+    height: 68px;
+    font-size: 28px;
+  }
+
+  .profile-identity-name {
+    font-size: 22px;
+  }
+
+  .profile-bento-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .profile-content-area {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .profile-strips-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .auth-main {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .auth-workspace {
+    padding: 20px 16px calc(32px + env(safe-area-inset-bottom)) !important;
+    min-height: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    align-items: flex-start !important;
+  }
+
+  .auth-turnstile-wrap {
+    width: 100%;
+    min-height: 65px;
+    overflow: visible;
+  }
+
+  .auth-turnstile-wrap > div {
+    display: block !important;
+    width: 100% !important;
+    min-height: 65px !important;
+    overflow: visible !important;
+  }
+
+  .auth-turnstile-wrap iframe {
+    pointer-events: auto !important;
+    touch-action: auto !important;
+  }
+
+  /* ------------------------------------------------------------------------
+     7. Shared Overlays (Dialogs, Toast, CookieConsent)
+     ------------------------------------------------------------------------ */
+  .dialog-container {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: 85dvh;
+  }
+
+  .dialog-body {
+    overflow-y: auto;
+  }
+
+  .dialog-footer button {
+    min-height: 44px;
+  }
+
+  .toast,
+  .cookie-consent {
+    max-width: calc(100vw - 24px);
+  }
+}
+
+@keyframes effectNameMarquee {
+  0%,
+  18% {
+    transform: translateX(0);
+  }
+  48%,
+  68% {
+    transform: translateX(var(--marquee-distance, 0px));
+  }
+  95%,
+  100% {
+    transform: translateX(0);
+  }
+}

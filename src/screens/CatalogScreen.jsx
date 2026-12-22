@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info, Heart, Star, Share2 } from 'lucide-react';
+import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info, Heart, Star, Share2, SlidersHorizontal } from 'lucide-react';
 import { getLocalMediaUrl } from '../core/platform';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { useStore, normalizeTemplate, clearFinalSession } from '../core/useStore.js';
@@ -18,8 +18,43 @@ import { CollapsibleSection } from '../components/ui/CollapsibleSection.jsx';
 import { Select } from '../components/ui/Select.jsx';
 import { CatalogCard, EmptySlotCard } from '../components/CatalogCard.jsx';
 import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
+import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
 export default function CatalogScreen({ navigate }) {
   const { t } = useTranslation();
+  const isMobilePortrait = useIsMobilePortrait();
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [isTabBarHidden, setIsTabBarHidden] = useState(false);
+  const lastScrollTopRef = useRef(0);
+  const lastToggleAtRef = useRef(0);
+
+  useEffect(() => {
+    if (!isMobilePortrait) {
+      setIsTabBarHidden(false);
+    }
+  }, [isMobilePortrait]);
+
+  const handleWorkspaceScroll = (e) => {
+    if (!isMobilePortrait) return;
+    const st = e.currentTarget.scrollTop;
+    if (st <= 12) {
+      setIsTabBarHidden(false);
+      lastScrollTopRef.current = st;
+      return;
+    }
+    const delta = st - lastScrollTopRef.current;
+    if (Math.abs(delta) < 10) return;
+    lastScrollTopRef.current = st;
+    const now = Date.now();
+    if (now - lastToggleAtRef.current < 280) return;
+
+    if (delta > 0 && st > 40 && !isTabBarHidden) {
+      lastToggleAtRef.current = now;
+      setIsTabBarHidden(true);
+    } else if (delta < 0 && isTabBarHidden) {
+      lastToggleAtRef.current = now;
+      setIsTabBarHidden(false);
+    }
+  };
   const [templates, setTemplates] = useState([]);
   const [tabCounts, setTabCounts] = useState({ local: null, cloud: null });
   const [loading, setLoading] = useState(true);
@@ -35,9 +70,18 @@ export default function CatalogScreen({ navigate }) {
   const [templateToDelete, setTemplateToDelete] = useState(null);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
+  const MOBILE_BATCH_SIZE = 8;
+  const [mobileVisibleCount, setMobileVisibleCount] = useState(MOBILE_BATCH_SIZE);
+  const workspaceRef = useRef(null);
+  const loadMoreSentinelRef = useRef(null);
+
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, filterFormat, filterSlots, activeTab]);
+    setMobileVisibleCount(MOBILE_BATCH_SIZE);
+    if (isMobilePortrait && workspaceRef.current) {
+      workspaceRef.current.scrollTop = 0;
+    }
+  }, [searchQuery, filterFormat, filterSlots, sortOrder, activeTab, isMobilePortrait]);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -323,6 +367,34 @@ export default function CatalogScreen({ navigate }) {
     return filteredTemplates.slice(startIndex, startIndex + itemsPerPage);
   }, [filteredTemplates, currentPage, itemsPerPage]);
 
+  const displayedTemplates = useMemo(() => {
+    return isMobilePortrait
+      ? filteredTemplates.slice(0, mobileVisibleCount)
+      : paginatedTemplates;
+  }, [isMobilePortrait, filteredTemplates, mobileVisibleCount, paginatedTemplates]);
+
+  const hasMoreMobile = isMobilePortrait && mobileVisibleCount < filteredTemplates.length;
+
+  useEffect(() => {
+    if (!isMobilePortrait || !hasMoreMobile) return;
+    const sentinel = loadMoreSentinelRef.current;
+    const root = workspaceRef.current;
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setMobileVisibleCount((prev) =>
+            Math.min(filteredTemplates.length, prev + MOBILE_BATCH_SIZE)
+          );
+        }
+      },
+      { root, rootMargin: '260px 0px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [isMobilePortrait, hasMoreMobile, filteredTemplates.length]);
+
   async function confirmDeleteTemplate() {
     if (!templateToDelete) return;
     try {
@@ -390,6 +462,8 @@ export default function CatalogScreen({ navigate }) {
     setCurrentPage(1);
   }
 
+  const activeFilterCount = (filterFormat !== 'all' ? 1 : 0) + (filterSlots !== 'all' ? 1 : 0) + (sortOrder !== 'newest' ? 1 : 0);
+
   return (
     <AppShell
       title={t('catalog.title')}
@@ -397,11 +471,12 @@ export default function CatalogScreen({ navigate }) {
       onBack={() => navigate('/')}
       statusLabel={loading ? 'Loading' : 'Clear'}
       menu={menu}
-      actions={<Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>{t('catalog.newTemplate')}</Button>}
+      actions={isMobilePortrait ? null : <Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>{t('catalog.newTemplate')}</Button>}
       statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
-      <main className="editor-layout" style={{ gridTemplateColumns: '300px minmax(640px, 1fr)' }}>
+      <main className="editor-layout catalog-layout">
+        {!isMobilePortrait && (
         <Sidebar data-tour="catalog-filters">
           <SidebarHeader 
             title={t('catalog.title')} 
@@ -530,25 +605,74 @@ export default function CatalogScreen({ navigate }) {
             </div>
           </CollapsibleSection>
         </Sidebar>
+        )}
 
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+        <div className="catalog-main-column" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+          {isMobilePortrait && (
+            <div className="catalog-mobile-toolbar">
+              <div className="catalog-search catalog-mobile-search">
+                <Search size={16} />
+                <input
+                  type="text"
+                  className="touch-input"
+                  placeholder={t('catalog.searchPlaceholder')}
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  style={{ paddingRight: searchQuery ? '38px' : undefined }}
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label={t('catalog.clearSearch')}
+                    onClick={() => setSearchQuery('')}
+                    className="catalog-search-clear"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                className={`catalog-mobile-filter-btn ${activeFilterCount > 0 ? 'has-filters' : ''}`}
+                onClick={() => setIsFilterSheetOpen(true)}
+                aria-label={t('catalog.filterButton')}
+              >
+                <SlidersHorizontal size={17} />
+                <span>{t('catalog.filterButton')}</span>
+                {activeFilterCount > 0 && (
+                  <span className="catalog-mobile-filter-badge">{activeFilterCount}</span>
+                )}
+              </button>
+            </div>
+          )}
           {/* Tabbed Navigation */}
-          <div className="catalog-tab-bar" style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', height: '72px', padding: '0 32px', boxSizing: 'border-box', borderBottom: '1px solid var(--border)', alignItems: 'center', background: 'var(--panel)', flex: '0 0 auto' }}>
+          {(!isMobilePortrait || isAuthenticated) && (
+          <div className={`catalog-tab-bar${isMobilePortrait && isTabBarHidden ? ' is-scroll-hidden' : ''}`} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', height: '72px', padding: '0 32px', boxSizing: 'border-box', borderBottom: '1px solid var(--border)', alignItems: 'center', background: 'var(--panel)', flex: '0 0 auto' }}>
+            {(!isMobilePortrait || isAuthenticated) && (
             <div style={{ display: 'flex', gap: '8px' }}>
               {(isElectron() ? [
                 { id: 'local', label: t('catalog.localTemplates'), count: activeTab === 'local' ? templates.length : tabCounts.local },
                 { id: 'cloud', label: t('catalog.cloudTemplates'), count: activeTab === 'cloud' ? templates.length : tabCounts.cloud }
-              ] : [
-                { id: 'all', label: t('catalog.allTemplates'), count: templates.length },
-                { id: 'mine', label: t('catalog.myTemplates'), authenticatedOnly: true, count: templates.filter(t => t.owner_id === user?.id).length }
-              ]).map(tab => {
+              ] : (isMobilePortrait
+                ? [{ id: 'mine', label: t('catalog.myTemplates'), authenticatedOnly: true, count: templates.filter(t => t.owner_id === user?.id).length }]
+                : [
+                    { id: 'all', label: t('catalog.allTemplates'), count: templates.length },
+                    { id: 'mine', label: t('catalog.myTemplates'), authenticatedOnly: true, count: templates.filter(t => t.owner_id === user?.id).length }
+                  ]
+              )).map(tab => {
                 if (tab.authenticatedOnly && !isAuthenticated) return null;
                 const active = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
                     className={`catalog-tab ${active ? 'active' : ''}`}
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => {
+                      if (isMobilePortrait && tab.id === 'mine') {
+                        setActiveTab(activeTab === 'mine' ? 'all' : 'mine');
+                      } else {
+                        setActiveTab(tab.id);
+                      }
+                    }}
                     style={{
                       minHeight: '44px',
                       background: active ? 'var(--accent)' : 'var(--panel)',
@@ -585,8 +709,10 @@ export default function CatalogScreen({ navigate }) {
                 );
               })}
             </div>
+            )}
 
             {/* Pagination & Navigation controls */}
+            {!isMobilePortrait && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
               {/* Show Limit Dropdown */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
@@ -660,9 +786,11 @@ export default function CatalogScreen({ navigate }) {
                 </button>
               </div>
             </div>
+            )}
           </div>
+          )}
 
-          <section className="workspace catalog-workspace" style={{ padding: '28px', overflowY: 'auto', position: 'relative', flex: '1 1 auto' }}>
+          <section ref={workspaceRef} className="workspace catalog-workspace" onScroll={handleWorkspaceScroll} style={{ padding: '28px', overflowY: 'auto', position: 'relative', flex: '1 1 auto' }}>
             <div className="catalog-content" style={{ position: 'relative', zIndex: 1 }}>
 
               {/* Active Filter Chips */}
@@ -717,7 +845,7 @@ export default function CatalogScreen({ navigate }) {
                   animate="show"
                   variants={{ show: { transition: { staggerChildren: 0.04 } } }}
                 >
-                  {paginatedTemplates.map((template, index) => {
+                  {displayedTemplates.map((template, index) => {
                     const lastKnownName = localStorage.getItem('lastKnownName') || t('catalog.guest');
                     const resolvedProfileName =
                       template.creator_name && template.creator_name !== 'Unknown User'
@@ -747,10 +875,18 @@ export default function CatalogScreen({ navigate }) {
                       />
                     );
                   })}
-                  {Array.from({ length: Math.max(0, itemsPerPage - paginatedTemplates.length) }).map((_, index) => (
+                  {!isMobilePortrait && Array.from({ length: Math.max(0, itemsPerPage - paginatedTemplates.length) }).map((_, index) => (
                     <EmptySlotCard key={`placeholder-${index}`} />
                   ))}
                 </motion.div>
+              )}
+              {hasMoreMobile && (
+                <div
+                  ref={loadMoreSentinelRef}
+                  className="catalog-load-more-sentinel"
+                  style={{ height: '32px' }}
+                  aria-hidden="true"
+                />
               )}
             </div>
           </section>
@@ -795,6 +931,144 @@ export default function CatalogScreen({ navigate }) {
       >
         {t('catalog.deleteMessage')}
       </Dialog>
+
+      <AnimatePresence>
+        {isMobilePortrait && isFilterSheetOpen && (
+          <motion.div
+            className="catalog-filter-sheet-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIsFilterSheetOpen(false)}
+          >
+            <motion.div
+              className="catalog-filter-sheet"
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 260 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="catalog-filter-sheet-header">
+                <h3>{t('catalog.filterButton')}</h3>
+                <button
+                  type="button"
+                  className="dialog-close-btn"
+                  onClick={() => setIsFilterSheetOpen(false)}
+                  aria-label={t('common.close')}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="catalog-filter-sheet-body">
+                <div className="touch-field">
+                  <span>{t('catalog.format')}</span>
+                  <div className="touch-pill-grid">
+                    {[
+                      { value: 'all', label: t('catalog.formatAll') },
+                      { value: 'strip', label: t('catalog.strip') },
+                      { value: 'grid', label: t('catalog.grid') },
+                      { value: 'landscape', label: t('catalog.landscape') }
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        className={`touch-filter-pill ${filterFormat === opt.value ? 'active' : ''}`}
+                        onClick={() => setFilterFormat(opt.value)}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="touch-field">
+                  <span>{t('catalog.slotCount')}</span>
+                  <div className="touch-pill-grid touch-pill-grid-3">
+                    {[
+                      { value: 'all', label: t('catalog.any') },
+                      { value: '1', label: '1' },
+                      { value: '2', label: '2' },
+                      { value: '3', label: '3' },
+                      { value: '4', label: '4' },
+                      { value: '5+', label: '5+' }
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        className={`touch-filter-pill ${filterSlots === opt.value ? 'active' : ''}`}
+                        onClick={() => setFilterSlots(opt.value)}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="touch-field">
+                  <span>{t('catalog.sortBy')}</span>
+                  <div className="touch-pill-grid">
+                    {[
+                      { value: 'newest', label: t('catalog.newest') },
+                      { value: 'popular', label: t('catalog.popular') },
+                      { value: 'top_rated', label: t('catalog.topRated') },
+                      { value: 'oldest', label: t('catalog.oldest') },
+                      { value: 'a-z', label: 'A – Z' },
+                      { value: 'z-a', label: 'Z – A' }
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        className={`touch-filter-pill ${sortOrder === opt.value ? 'active' : ''}`}
+                        onClick={() => setSortOrder(opt.value)}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {popularKeywords.length > 0 && (
+                  <div className="touch-field">
+                    <span>{t('catalog.popularKeywords')}</span>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      {popularKeywords.map((keyword) => {
+                        const isActive = searchQuery.toLowerCase().trim() === keyword;
+                        return (
+                          <button
+                            key={keyword}
+                            type="button"
+                            className={`touch-keyword-pill ${isActive ? 'active' : ''}`}
+                            onClick={() => setSearchQuery(isActive ? '' : keyword)}
+                          >
+                            #{keyword}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="catalog-filter-sheet-footer">
+                <Button
+                  onClick={resetFilters}
+                  disabled={!(searchQuery || sortOrder !== 'newest' || filterFormat !== 'all' || filterSlots !== 'all')}
+                  style={{ flex: 1, minHeight: '46px' }}
+                >
+                  {t('catalog.resetFilters')}
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={() => setIsFilterSheetOpen(false)}
+                  style={{ flex: 1.5, minHeight: '46px' }}
+                >
+                  {t('catalog.applyFilters')}
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </AppShell>
   );
 }

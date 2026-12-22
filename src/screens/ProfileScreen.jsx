@@ -28,11 +28,12 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 import { Sidebar, SidebarHeader, SidebarGroup, SidebarItem } from '../components/ui/Sidebar';
 import { CollapsibleSection } from '../components/ui/CollapsibleSection';
 import packageJson from '../../package.json';
+import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
 
 
 function ProfileTabHeader({ title, subtitle, backgroundImage = 'url(/mainsite_bg.jpg)', actions }) {
   return (
-    <div style={{
+    <div className="profile-tab-header" style={{
       marginBottom: '48px',
       borderBottom: '1px solid var(--border)',
       height: '220px',
@@ -70,6 +71,7 @@ function ProfileTabHeader({ title, subtitle, backgroundImage = 'url(/mainsite_bg
 
 export default function ProfileScreen({ navigate }) {
   const { t } = useTranslation();
+  const isMobilePortrait = useIsMobilePortrait();
   const location = useLocation();
   const { user, updateProfile, updatePassword } = useAuthStore();
   const [helpMenuOpen, setHelpMenuOpen] = useState(false);
@@ -603,7 +605,7 @@ export default function ProfileScreen({ navigate }) {
           <div style={{ width: '100%' }}>
 
             {/* Dashboard Bento Section */}
-            <div style={{
+            <div className="profile-dashboard-bento" style={{
               display: 'grid',
               gridTemplateColumns: '1fr 2fr',
               gap: '24px',
@@ -684,9 +686,11 @@ export default function ProfileScreen({ navigate }) {
             title={t('profile.myStrips')}
             subtitle={t('profile.stripsCreated', { count: userStrips.length })}
             actions={
-              <Button variant="primary" onClick={() => setIsWizardOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Plus size={16} /> Create New Strip
-              </Button>
+              isMobilePortrait ? null : (
+                <Button variant="primary" onClick={() => setIsWizardOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Plus size={16} /> Create New Strip
+                </Button>
+              )
             }
           />
           {/* Your Strips Area */}
@@ -1500,7 +1504,7 @@ export default function ProfileScreen({ navigate }) {
       statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
-      <main className="editor-layout" style={{ gridTemplateColumns: '300px 1fr' }}>
+      <main className="editor-layout profile-layout">
         <Sidebar>
           <SidebarHeader
             title={isElectronLocal ? t('common.settings') : t('profile.myAccount')}

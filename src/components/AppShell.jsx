@@ -89,7 +89,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
             }}
           >
             <img src={iconLogo} alt="iBooth Icon" style={{ width: '30px', height: '30px', borderRadius: '8px', objectFit: 'contain' }} />
-            <img src={theme === 'dark' ? whiteLogo : defaultLogo} alt="iBooth Branding" style={{ width: 'auto', height: '24px', objectFit: 'contain' }} />
+            <img className="topbar-brand-wordmark" src={theme === 'dark' ? whiteLogo : defaultLogo} alt="iBooth Branding" style={{ width: 'auto', height: '24px', objectFit: 'contain' }} />
           </button>
           {/* <a
             href={`https://github.com/anywindo/iBooth/releases/tag/v${packageJson.version}`}
@@ -205,7 +205,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
                 touchAction: 'manipulation'
               }}
             >
-              <Languages size={16} />
+              <Languages className="topbar-lang-icon" size={16} />
               <span>{i18n.language === 'id' ? 'ID' : 'EN'}</span>
             </button>
           )}
@@ -258,6 +258,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
             </button>
           )}
           <a
+            className="topbar-github-link"
             href="https://github.com/anywindo/iBooth"
             target="_blank"
             rel="noopener noreferrer"

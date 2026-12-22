@@ -7,7 +7,7 @@ import { Button } from '../components/Button.jsx';
 import TemplateCanvas, { drawTemplateToCanvas } from '../components/TemplateCanvas.jsx';
 import Dialog from '../components/Dialog.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2, Maximize2, Minimize2, Repeat, Home } from 'lucide-react';
+import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2, Maximize2, Minimize2, Repeat, Home, SwitchCamera } from 'lucide-react';
 import rioImage from '../assets/rio.jpg';
 import shutterBeepSound from '../assets/SHUTTER BEEP.mp3';
 import shutterSound from '../assets/SHUTTER.mp3';
@@ -23,6 +23,7 @@ import { DuotoneBubble } from '../components/DuotoneBubble.jsx';
 import { createLiveRingBuffer } from '../core/liveCapture.js';
 import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
 import { Select } from '../components/ui/Select.jsx';
+import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
 
 
 
@@ -85,12 +86,37 @@ const EFFECTS = [
 function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, duotoneColors, cellRef, onSelect }) {
   const videoRef = useRef(null);
   const lutCanvasRef = useRef(null);
+  const nameWrapRef = useRef(null);
+  const nameTextRef = useRef(null);
   const duotoneColorsRef = useRef(duotoneColors);
+  const [marqueeOverflow, setMarqueeOverflow] = useState(0);
   const usesCanvas = Boolean(effect.lut || effect.duotone);
 
   useEffect(() => {
     duotoneColorsRef.current = duotoneColors;
   }, [duotoneColors]);
+
+  useEffect(() => {
+    const wrapEl = nameWrapRef.current;
+    const textEl = nameTextRef.current;
+    if (!wrapEl || !textEl) return;
+
+    const measure = () => {
+      const cs = window.getComputedStyle(wrapEl);
+      const innerWidth = wrapEl.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      const diff = Math.ceil(textEl.scrollWidth - innerWidth);
+      setMarqueeOverflow(diff > 1 ? diff : 0);
+    };
+
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (observer) observer.observe(wrapEl);
+    window.addEventListener('resize', measure);
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [effect.name]);
 
   useEffect(() => {
     if (!usesCanvas && videoRef.current && stream) {
@@ -194,13 +220,32 @@ function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, duot
           }} />
         )}
       </div>
-      <div className="effect-name">{effect.name}</div>
+      <div
+        ref={nameWrapRef}
+        className={`effect-name ${marqueeOverflow > 0 ? 'is-overflowing' : ''}`}
+      >
+        <span
+          ref={nameTextRef}
+          className={`effect-name-text ${marqueeOverflow > 0 ? 'is-marquee' : ''}`}
+          style={
+            marqueeOverflow > 0
+              ? {
+                  '--marquee-distance': `-${marqueeOverflow}px`,
+                  '--marquee-duration': `${Math.max(3.5, marqueeOverflow / 16 + 2.4).toFixed(2)}s`,
+                }
+              : undefined
+          }
+        >
+          {effect.name}
+        </span>
+      </div>
     </motion.button>
   );
 }
 
 export default function BoothScreen({ navigate }) {
   const { t } = useTranslation();
+  const isMobilePortrait = useIsMobilePortrait();
   const location = useLocation();
   const { templateId: routeTemplateId } = useParams();
   const returnTo = location.state?.returnTo || '/';
@@ -211,6 +256,17 @@ export default function BoothScreen({ navigate }) {
   const fetchTemplateById = useStore((store) => store.fetchTemplateById);
   const cameraStream = useStore((store) => store.cameraStream);
   const cameraSettings = useStore((store) => store.cameraSettings);
+  const isKioskActive = useStore((store) => store.isKioskActive);
+  const kioskSettings = useStore((store) => store.kioskSettings);
+  const hideBackToCatalog = Boolean(isKioskActive && !kioskSettings?.allowBackToCatalog);
+  const hideCameraSelect = Boolean(isKioskActive && kioskSettings?.disableCameraSelect);
+  const hideEffects = Boolean(isKioskActive && kioskSettings?.disableEffects);
+  const disableRetake = Boolean(isKioskActive && kioskSettings?.disableRetake);
+  const hideMirrorToggle = Boolean(isKioskActive && kioskSettings?.disableMirrorToggle);
+  const hideTimerControl = Boolean(isKioskActive && kioskSettings?.disableTimerControl);
+  const hideAutoMode = Boolean(isKioskActive && kioskSettings?.disableAutoMode);
+  const disableLiveOutputs = Boolean(isKioskActive && kioskSettings?.disableLiveOutputs);
+  const isTutorialDisabled = Boolean(isKioskActive && kioskSettings?.disableTutorial);
   const setCameraStream = useStore((store) => store.setCameraStream);
   const booth = useStore((store) => store.booth);
   const setBooth = useStore((store) => store.setBooth);
@@ -220,6 +276,7 @@ export default function BoothScreen({ navigate }) {
   const startStageIfFirstVisit = useTutorialStore((s) => s.startStageIfFirstVisit);
 
   useEffect(() => {
+    if (isTutorialDisabled) return;
     let timerId = null;
 
     const scheduleStart = () => {
@@ -243,7 +300,7 @@ export default function BoothScreen({ navigate }) {
       if (timerId) clearTimeout(timerId);
       window.removeEventListener('ibooth:cookie-consent-resolved', handleConsentResolved);
     };
-  }, [startStageIfFirstVisit]);
+  }, [isTutorialDisabled, startStageIfFirstVisit]);
 
   useEffect(() => {
     if (template?.id) incrementUsage(template.id);
@@ -267,6 +324,7 @@ export default function BoothScreen({ navigate }) {
   const [autoMode, setAutoMode] = useState(false);
   const [timerDuration, setTimerDuration] = useState(3);
   const [isMirrored, setIsMirrored] = useState(true);
+  const [facingMode, setFacingMode] = useState('user');
   const [isPreviewMaximized, setIsPreviewMaximized] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
   const [previewedShotIndex, setPreviewedShotIndex] = useState(null);
@@ -504,7 +562,7 @@ export default function BoothScreen({ navigate }) {
         event.preventDefault();
         setIsAutoCapturing(true);
       }
-      if (event.key.toLowerCase() === 'r') retakeCurrent();
+      if (event.key.toLowerCase() === 'r' && !disableRetake) retakeCurrent();
       if (event.key === 'ArrowLeft') moveSlot(-1);
       if (event.key === 'ArrowRight') moveSlot(1);
       if (event.key === 'Enter') {
@@ -520,29 +578,61 @@ export default function BoothScreen({ navigate }) {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, []);
+  }, [disableRetake]);
 
-  async function startCamera(deviceIdParam) {
+  useEffect(() => {
+    if (hideEffects) {
+      setActiveEffect(EFFECTS[0]);
+      setIsDuotoneOpen(false);
+    }
+  }, [hideEffects]);
+
+  useEffect(() => {
+    if (hideAutoMode && autoMode) {
+      setAutoMode(false);
+    }
+  }, [hideAutoMode, autoMode]);
+
+  async function startCamera(deviceIdParam, facingOverride) {
     const deviceId = typeof deviceIdParam === 'string' ? deviceIdParam : selectedCameraId;
-    if (cameraStream && !deviceId) return;
+    const targetFacing = facingOverride || facingMode;
+    if (cameraStream && !deviceId && !facingOverride) return;
     if (cameraStream) stopCameraStream();
-    
+
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setCountdown(t('booth.noHttps'));
         return;
       }
-      const constraints = { video: { width: 1280, height: 720 }, audio: false };
+      const constraints = isMobilePortrait && !deviceId
+        ? { video: { facingMode: { ideal: targetFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }
+        : { video: { width: 1280, height: 720 }, audio: false };
       if (deviceId) {
         constraints.video.deviceId = { exact: deviceId };
       }
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (firstErr) {
+        if (isMobilePortrait && !deviceId) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: targetFacing }, audio: false });
+        } else {
+          throw firstErr;
+        }
+      }
       setCameraStream(stream);
       if (videoRef.current) videoRef.current.srcObject = stream;
     } catch {
       setCountdown(t('booth.cameraBlocked'));
       setTimeout(() => setCountdown(null), 1400);
     }
+  }
+
+  function handleToggleFacingMode() {
+    const nextFacing = facingMode === 'user' ? 'environment' : 'user';
+    setFacingMode(nextFacing);
+    setIsMirrored(nextFacing === 'user');
+    startCamera('', nextFacing);
   }
 
   function updateSession(updates) {
@@ -742,12 +832,14 @@ export default function BoothScreen({ navigate }) {
     canvas.height = template.height;
     const [, liveClips] = await Promise.all([
       drawTemplateToCanvas(template, canvas, currentSession.captures, -1),
-      Promise.all(
-        template.slots.map((_, index) => {
-          const p = liveClipPromisesRef.current[index];
-          return p ? p.catch(() => null) : Promise.resolve(null);
-        })
-      ),
+      disableLiveOutputs
+        ? Promise.resolve([])
+        : Promise.all(
+            template.slots.map((_, index) => {
+              const p = liveClipPromisesRef.current[index];
+              return p ? p.catch(() => null) : Promise.resolve(null);
+            })
+          ),
     ]);
     
     const endTime = performance.now();
@@ -808,14 +900,15 @@ export default function BoothScreen({ navigate }) {
   return (
     <AppShell
       title="iBooth"
-      menu={menu}
+      menu={hideBackToCatalog ? null : menu}
       hideAuthButton={true}
-      onBack={() => setPendingNavigation(() => () => navigate(returnTo))}
-      onNavigateAttempt={(action) => setPendingNavigation(() => action)}
+      onBack={hideBackToCatalog ? undefined : () => setPendingNavigation(() => () => navigate(returnTo))}
+      onNavigateAttempt={hideBackToCatalog ? undefined : (action) => setPendingNavigation(() => action)}
     >
       <main className="booth-layout">
         <section className={`booth-main ${isPreviewMaximized ? 'is-maximized' : ''}`}>
-          <div className="camera-pane">
+          <div className={`camera-pane ${hideEffects ? 'no-effects' : ''}`}>
+            {!hideEffects && (
             <aside className="effects-sidebar" data-tour="booth-effects">
               <div className="effects-sidebar-title">{t('booth.effects')}</div>
               <motion.div 
@@ -857,8 +950,9 @@ export default function BoothScreen({ navigate }) {
                 ))}
               </motion.div>
             </aside>
+            )}
             <AnimatePresence>
-              {activeEffect.duotone && isDuotoneOpen && (
+              {!hideEffects && activeEffect.duotone && isDuotoneOpen && (
                 <DuotoneBubble
                   duotoneColors={duotoneColors}
                   onChangeColors={setDuotoneColors}
@@ -948,6 +1042,7 @@ export default function BoothScreen({ navigate }) {
                 {isAutoCapturing ? <><Square size={20} /> {t('booth.stop')}</> : <><Camera size={22} /> {t('booth.capture')}</>}
               </button>
               <div className="camera-overlay-left" data-tour="booth-controls">
+                {!isMobilePortrait && (
                 <button
                   type="button"
                   className="camera-maximize-btn"
@@ -957,7 +1052,21 @@ export default function BoothScreen({ navigate }) {
                 >
                   {isPreviewMaximized ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
                 </button>
+                )}
 
+                {isMobilePortrait && !hideCameraSelect && (
+                <button
+                  type="button"
+                  className="camera-overlay-btn"
+                  onClick={handleToggleFacingMode}
+                  title={t('booth.flipCamera')}
+                  aria-label={t('booth.flipCamera')}
+                >
+                  <SwitchCamera size={18} />
+                </button>
+                )}
+
+                {!hideMirrorToggle && (
                 <button
                   type="button"
                   className={`camera-overlay-btn ${isMirrored ? 'active' : ''}`}
@@ -968,7 +1077,9 @@ export default function BoothScreen({ navigate }) {
                 >
                   <FlipHorizontal size={18} />
                 </button>
+                )}
 
+                {!hideTimerControl && (
                 <button
                   type="button"
                   className={`camera-overlay-pill ${timerDuration > 0 ? 'active' : ''}`}
@@ -979,7 +1090,9 @@ export default function BoothScreen({ navigate }) {
                   <Timer size={17} />
                   <span>{timerDuration === 0 ? t('booth.noDelay') : `${timerDuration}s`}</span>
                 </button>
+                )}
 
+                {!hideAutoMode && (
                 <button
                   type="button"
                   className={`camera-overlay-pill ${autoMode ? 'active' : ''}`}
@@ -991,8 +1104,9 @@ export default function BoothScreen({ navigate }) {
                   <Repeat size={17} />
                   <span>{t('booth.auto')}</span>
                 </button>
+                )}
               </div>
-              {availableCameras.length > 0 && (
+              {!isMobilePortrait && !hideCameraSelect && availableCameras.length > 0 && (
                 <Select variant="camera" className="camera-select" value={selectedCameraId} onChange={handleCameraChange}>
                   {availableCameras.map(cam => (
                     <option key={cam.deviceId} value={cam.deviceId}>
@@ -1054,7 +1168,10 @@ export default function BoothScreen({ navigate }) {
                 template={template}
                 captures={session.captures}
                 activeIndex={session.currentIndex}
-                onSlotClick={isAutoCapturing || countdown ? undefined : selectSlot}
+                onSlotClick={isAutoCapturing || countdown ? undefined : (index) => {
+                  if (disableRetake && session.captures[index]) return;
+                  selectSlot(index);
+                }}
                 style={{ width: template.width * previewScale, height: template.height * previewScale }}
               />
             </motion.div>
@@ -1071,6 +1188,7 @@ export default function BoothScreen({ navigate }) {
                 <span>{t('booth.finish')}</span>
               </button>
 
+              {!disableRetake && (
               <div className="strip-pane-secondary-row">
                 <button
                   type="button"
@@ -1094,6 +1212,7 @@ export default function BoothScreen({ navigate }) {
                   <span>{t('booth.resetAll')}</span>
                 </button>
               </div>
+              )}
             </div>
           </motion.div>
         </section>

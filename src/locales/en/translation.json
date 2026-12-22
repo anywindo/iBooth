@@ -21,6 +21,8 @@
     "subtitle": "Pick a strip to start a photo booth session.",
     "newTemplate": "New Template",
     "filters": "FILTERS",
+    "filterButton": "Filters",
+    "applyFilters": "Show Results",
     "filtersNote": "Tap to filter",
     "search": "Search",
     "searchPlaceholder": "Search templates...",
@@ -114,13 +116,17 @@
     "noHttps": "No HTTPS",
     "cameraBlocked": "Camera blocked",
     "shotPreviewLabel": "Photo {{number}}",
-    "shotPreviewEmpty": "Photo preview"
+    "shotPreviewEmpty": "Photo preview",
+    "flipCamera": "Switch camera"
   },
   "viewport": {
     "mobileTitle": "Unavailable on Mobile",
     "landscapeTitle": "Landscape Display Required",
+    "editorDesktopTitle": "Desktop Display Required",
     "mobileDesc": "iBooth is designed for desktop and widescreen booths and is not available on mobile devices.",
     "landscapeDesc": "iBooth requires a widescreen landscape viewport of at least 16:9 (min. 1024 × 576). Rotate your device or widen your browser window to continue.",
+    "editorDesktopDesc": "The template editor is designed for desktop and widescreen displays. Open iBooth on a desktop browser or rotate to a wider screen to create or edit templates.",
+    "backToCatalog": "Back to Catalog",
     "current": "Current",
     "minimum": "Minimum",
     "minDimensions": "16:9 Landscape ({{width}} × {{height}})"

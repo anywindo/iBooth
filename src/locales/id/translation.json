@@ -21,6 +21,8 @@
     "subtitle": "Pilih strip untuk mulai sesi photobooth.",
     "newTemplate": "Template Baru",
     "filters": "FILTER",
+    "filterButton": "Filter",
+    "applyFilters": "Tampilkan Hasil",
     "filtersNote": "Ketuk untuk filter",
     "search": "Cari",
     "searchPlaceholder": "Cari template...",
@@ -114,13 +116,17 @@
     "noHttps": "Tanpa HTTPS",
     "cameraBlocked": "Kamera diblokir",
     "shotPreviewLabel": "Foto {{number}}",
-    "shotPreviewEmpty": "Pratinjau foto"
+    "shotPreviewEmpty": "Pratinjau foto",
+    "flipCamera": "Ganti kamera"
   },
   "viewport": {
     "mobileTitle": "Tidak Tersedia di Ponsel",
     "landscapeTitle": "Tampilan Lanskap Diperlukan",
+    "editorDesktopTitle": "Tampilan Desktop Diperlukan",
     "mobileDesc": "iBooth dirancang untuk desktop dan booth layar lebar dan tidak tersedia di perangkat seluler.",
     "landscapeDesc": "iBooth memerlukan tampilan lanskap layar lebar minimal 16:9 (min. 1024 × 576). Putar perangkatmu atau lebarkan jendela browser untuk melanjutkan.",
+    "editorDesktopDesc": "Editor template dirancang untuk layar desktop dan layar lebar. Buka iBooth di browser desktop untuk membuat atau mengedit template.",
+    "backToCatalog": "Kembali ke Katalog",
     "current": "Saat ini",
     "minimum": "Minimum",
     "minDimensions": "Lanskap 16:9 ({{width}} × {{height}})"
