@@ -24,6 +24,7 @@ import { useAuthStore } from './store/authStore';
 import { useStore, getFirstKioskGate, getNextKioskGate } from './core/useStore.js';
 import { applyTheme } from './core/constants.js';
 import { isElectron } from './core/platform.js';
+import { hasSettingsPin } from './core/settingsPin.js';
 import { UpdateManager } from './components/UpdateManager.jsx';
 import { ViewportGuard } from './components/ViewportGuard.jsx';
 import { usePageSeo } from './hooks/usePageSeo.js';
@@ -143,7 +144,7 @@ function AppContent() {
   useEffect(() => {
     if (didAutoRestoreKioskRef.current) return;
     didAutoRestoreKioskRef.current = true;
-    if (isElectron() && kioskSettings?.enabled && window.electronAPI?.kiosk?.set) {
+    if (isElectron() && hasSettingsPin() && kioskSettings?.enabled && window.electronAPI?.kiosk?.set) {
       window.electronAPI.kiosk.set(true).then((active) => {
         if (active) {
           setIsKioskActive(true);
@@ -332,6 +333,14 @@ function AppContent() {
       }
     }
   };
+
+  const needsPinOnboarding = isElectron() && !hasSettingsPin();
+  const isPrinterSettingsRoute =
+    isSettingsRoute && new URLSearchParams(location.search).get('tab') === 'printer';
+
+  if (needsPinOnboarding && !isPrinterSettingsRoute) {
+    return <Navigate to="/profile?tab=printer" replace />;
+  }
 
   return (
     <>
