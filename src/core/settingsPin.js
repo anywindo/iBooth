@@ -1,6 +1,7 @@
 const SETTINGS_PIN_KEY = 'ibooth-settings-pin-hash';
 const SETTINGS_PIN_LENGTH_KEY = 'ibooth-settings-pin-length';
-const PIN_REGEX = /^\d{4,8}$/;
+export const PIN_LENGTH = 6;
+const PIN_REGEX = /^\d{6}$/;
 
 export function isValidPinFormat(pin) {
   return typeof pin === 'string' && PIN_REGEX.test(pin.trim());
@@ -17,8 +18,8 @@ export function hasSettingsPin() {
 export function recordSettingsPinLength(pin) {
   try {
     const len = String(pin).trim().length;
-    if (len >= 4 && len <= 8) {
-      localStorage.setItem(SETTINGS_PIN_LENGTH_KEY, String(len));
+    if (len === PIN_LENGTH) {
+      localStorage.setItem(SETTINGS_PIN_LENGTH_KEY, String(PIN_LENGTH));
     }
   } catch {
     // ignore storage errors
@@ -26,13 +27,7 @@ export function recordSettingsPinLength(pin) {
 }
 
 export function getSettingsPinLength() {
-  try {
-    const stored = Number(localStorage.getItem(SETTINGS_PIN_LENGTH_KEY));
-    if (stored >= 4 && stored <= 8) return stored;
-  } catch {
-    // ignore storage errors
-  }
-  return null;
+  return PIN_LENGTH;
 }
 
 async function hashPin(pin) {
@@ -56,7 +51,7 @@ async function hashPin(pin) {
 
 export async function saveSettingsPin(pin) {
   if (!isValidPinFormat(pin)) {
-    throw new Error('PIN must be 4 to 8 digits.');
+    throw new Error(`PIN must be ${PIN_LENGTH} digits.`);
   }
   const hashed = await hashPin(pin);
   localStorage.setItem(SETTINGS_PIN_KEY, hashed);

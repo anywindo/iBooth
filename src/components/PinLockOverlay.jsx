@@ -2,14 +2,11 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Lock, Delete, ArrowLeft, Check } from 'lucide-react';
-import { isValidPinFormat } from '../core/settingsPin.js';
-
-const MAX_PIN_LENGTH = 8;
-const MIN_PIN_LENGTH = 4;
+import { isValidPinFormat, PIN_LENGTH } from '../core/settingsPin.js';
 
 export function PinLockOverlay({
   mode = 'unlock', // 'unlock' | 'setup'
-  pinLength = null, // saved PIN length (4-8) for unlock mode
+  pinLength = PIN_LENGTH, // fixed 6-digit PIN
   onVerify,
   onSetup,
   onCancel,
@@ -24,12 +21,7 @@ export function PinLockOverlay({
   const lastAutoSubmittedRef = useRef('');
   const isCompletedRef = useRef(false);
 
-  const effectiveMaxLength =
-    mode === 'unlock' && pinLength
-      ? Math.min(MAX_PIN_LENGTH, Math.max(MIN_PIN_LENGTH, pinLength))
-      : mode === 'setup' && setupStep === 2 && firstPin
-        ? firstPin.length
-        : MAX_PIN_LENGTH;
+  const effectiveMaxLength = PIN_LENGTH;
 
   const triggerError = useCallback((msg) => {
     setError(msg);
@@ -63,7 +55,7 @@ export function PinLockOverlay({
     if (mode === 'setup') {
       if (setupStep === 1) {
         if (!isValidPinFormat(pin)) {
-          triggerError(t('pinLock.errorLength', { min: MIN_PIN_LENGTH, max: MAX_PIN_LENGTH }));
+          triggerError(t('pinLock.errorLength', { length: PIN_LENGTH }));
           return;
         }
         setFirstPin(pin);
@@ -93,8 +85,8 @@ export function PinLockOverlay({
     }
 
     // Unlock mode
-    if (pin.length < MIN_PIN_LENGTH) {
-      triggerError(t('pinLock.errorMin', { min: MIN_PIN_LENGTH }));
+    if (pin.length < PIN_LENGTH) {
+      triggerError(t('pinLock.errorMin', { length: PIN_LENGTH }));
       return;
     }
 
@@ -143,13 +135,10 @@ export function PinLockOverlay({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleDigit, handleBackspace, handleSubmit, mode, setupStep, onCancel]);
 
-  // Auto-submit once when PIN reaches the exact expected length
+  // Auto-submit once when PIN reaches the fixed 6-digit length
   useEffect(() => {
     if (isBusy || isCompletedRef.current) return;
-    const hasExactLength =
-      (mode === 'unlock' && Boolean(pinLength)) ||
-      (mode === 'setup' && setupStep === 2 && Boolean(firstPin));
-    if (!hasExactLength || pin.length < effectiveMaxLength) {
+    if (pin.length < effectiveMaxLength) {
       lastAutoSubmittedRef.current = '';
       return;
     }
@@ -158,7 +147,7 @@ export function PinLockOverlay({
       lastAutoSubmittedRef.current = submitKey;
       handleSubmit();
     }
-  }, [pin, effectiveMaxLength, mode, setupStep, pinLength, firstPin, isBusy, handleSubmit]);
+  }, [pin, effectiveMaxLength, mode, setupStep, isBusy, handleSubmit]);
 
   const title =
     mode === 'setup'
@@ -174,14 +163,7 @@ export function PinLockOverlay({
         : t('pinLock.confirmSubtitle')
       : t('pinLock.enterSubtitle');
 
-  const baseDotCount =
-    mode === 'unlock' && pinLength
-      ? Math.min(MAX_PIN_LENGTH, Math.max(MIN_PIN_LENGTH, pinLength))
-      : MIN_PIN_LENGTH;
-  const dotCount = Math.min(
-    MAX_PIN_LENGTH,
-    Math.max(baseDotCount, pin.length)
-  );
+  const dotCount = PIN_LENGTH;
 
   return (
     <motion.div
@@ -191,23 +173,25 @@ export function PinLockOverlay({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.16 }}
     >
-      <button
-        type="button"
-        className="pin-back-btn"
-        onClick={() => {
-          if (mode === 'setup' && setupStep === 2) {
-            setSetupStep(1);
-            setFirstPin('');
-            setPin('');
-            setError('');
-          } else if (onCancel) {
-            onCancel();
-          }
-        }}
-      >
-        <ArrowLeft size={18} />
-        <span>{mode === 'setup' && setupStep === 2 ? t('pinLock.back') : t('common.cancel')}</span>
-      </button>
+      {(Boolean(onCancel) || (mode === 'setup' && setupStep === 2)) && (
+        <button
+          type="button"
+          className="pin-back-btn"
+          onClick={() => {
+            if (mode === 'setup' && setupStep === 2) {
+              setSetupStep(1);
+              setFirstPin('');
+              setPin('');
+              setError('');
+            } else if (onCancel) {
+              onCancel();
+            }
+          }}
+        >
+          <ArrowLeft size={18} />
+          <span>{mode === 'setup' && setupStep === 2 ? t('pinLock.back') : t('common.cancel')}</span>
+        </button>
+      )}
 
       <div className="pin-fullscreen-content">
         <div className="pin-lock-badge">
@@ -293,7 +277,7 @@ export function PinLockOverlay({
         <button
           type="button"
           className="primary pin-submit-btn"
-          disabled={isBusy || pin.length < MIN_PIN_LENGTH}
+          disabled={isBusy || pin.length < PIN_LENGTH}
           onClick={handleSubmit}
         >
           <Check size={20} />

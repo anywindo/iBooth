@@ -9,7 +9,7 @@ import { useStore, normalizeTemplate, getFirstKioskGate, getNextKioskGate } from
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_KIOSK_SETTINGS } from '../core/constants.js';
 import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon, RefreshCw, Maximize2, Minimize2, Eye, Upload, Clock, FileText, QrCode, Palette, RotateCcw } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
-import { getSettingsPinLength, hasSettingsPin, isValidPinFormat, recordSettingsPinLength, saveSettingsPin, verifySettingsPin } from '../core/settingsPin.js';
+import { getSettingsPinLength, hasSettingsPin, isValidPinFormat, PIN_LENGTH, recordSettingsPinLength, saveSettingsPin, verifySettingsPin } from '../core/settingsPin.js';
 import { PinLockOverlay } from '../components/PinLockOverlay.jsx';
 import { KioskWelcomeScreen } from '../components/KioskWelcomeScreen.jsx';
 import { KioskTermsScreen } from '../components/KioskTermsScreen.jsx';
@@ -30,6 +30,7 @@ import { Select } from '../components/ui/Select';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table';
 import { Sidebar, SidebarHeader, SidebarGroup, SidebarItem } from '../components/ui/Sidebar';
 import { CollapsibleSection } from '../components/ui/CollapsibleSection';
+import { HigSettingsPane, HigSettingsHeader, HigSettingsSection, HigSettingsRow, HigSwitch } from '../components/ui/HigSettings.jsx';
 import packageJson from '../../package.json';
 
 
@@ -101,6 +102,14 @@ export default function ProfileScreen({ navigate }) {
   const [activeTab, setActiveTab] = useState(defaultTab);
   const [settingsSubTab, setSettingsSubTab] = useState('hardware');
 
+  const settingsCategories = [
+    { id: 'hardware', label: t('settingsTabs.hardware'), icon: Printer },
+    { id: 'kiosk', label: t('settingsTabs.kiosk'), icon: Maximize2 },
+    { id: 'payment', label: t('settingsTabs.payment'), icon: QrCode },
+    { id: 'branding', label: t('settingsTabs.branding'), icon: Palette },
+    { id: 'security', label: t('settingsTabs.security'), icon: Lock }
+  ];
+
   useEffect(() => {
     if (isElectronLocal) {
       setActiveTab('printer');
@@ -147,7 +156,7 @@ export default function ProfileScreen({ navigate }) {
       return;
     }
     if (!isValidPinFormat(newPin)) {
-      setChangePinStatus({ type: 'error', message: 'New PIN must be 4 to 8 digits.' });
+      setChangePinStatus({ type: 'error', message: `New PIN must be ${PIN_LENGTH} digits.` });
       return;
     }
     if (newPin !== confirmNewPin) {
@@ -1094,27 +1103,10 @@ export default function ProfileScreen({ navigate }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           className="profile-page profile-settings-page"
-          style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
         >
-          {/* Settings Sub-Tab Bar */}
-          <div
-            role="tablist"
-            aria-label="Settings sections"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              borderBottom: '1px solid var(--border)',
-              flexWrap: 'wrap',
-              overflow: 'visible'
-            }}
-          >
-            {[
-              { id: 'hardware', label: t('settingsTabs.hardware'), icon: Printer },
-              { id: 'kiosk', label: t('settingsTabs.kiosk'), icon: Maximize2 },
-              { id: 'branding', label: t('settingsTabs.branding'), icon: Palette },
-              { id: 'security', label: t('settingsTabs.security'), icon: Lock }
-            ].map((tab) => {
+          {/* Compact screen pill bar (visible when sidebar collapses <= 820px) */}
+          <div className="hig-mobile-tabs" role="tablist" aria-label="Settings sections">
+            {settingsCategories.map((tab) => {
               const Icon = tab.icon;
               const isActive = settingsSubTab === tab.id;
               return (
@@ -1123,28 +1115,10 @@ export default function ProfileScreen({ navigate }) {
                   type="button"
                   role="tab"
                   aria-selected={isActive}
+                  className={`hig-mobile-tab-btn ${isActive ? 'is-active' : ''}`}
                   onClick={() => setSettingsSubTab(tab.id)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '12px 18px',
-                    minHeight: 'auto',
-                    minWidth: 'auto',
-                    border: 'none',
-                    borderBottom: isActive ? '2px solid var(--accent)' : '2px solid transparent',
-                    borderRadius: 0,
-                    background: 'transparent',
-                    boxShadow: 'none',
-                    color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
-                    fontSize: '14px',
-                    fontWeight: isActive ? 700 : 600,
-                    whiteSpace: 'nowrap',
-                    cursor: 'pointer',
-                    marginBottom: '-1px'
-                  }}
                 >
-                  <Icon size={16} />
+                  <Icon size={15} />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -1152,162 +1126,133 @@ export default function ProfileScreen({ navigate }) {
           </div>
 
           {settingsSubTab === 'hardware' && (
-          <>
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <Printer size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.printerTitle')}
-                </CardTitle>
-                <CardDescription>
-                  {t('settingsTabs.printerDesc')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="profile-settings-form">
-                <div className="profile-field" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    id="printer-enabled"
-                    checked={printerSettings?.enabled || false}
-                    onChange={(e) => setPrinterSettings({ ...printerSettings, enabled: e.target.checked })}
-                    style={{ width: 'auto', margin: 0 }}
-                  />
-                  <Label htmlFor="printer-enabled" style={{ margin: 0, fontWeight: 'normal', cursor: 'pointer' }}>{t('settingsTabs.enableAutoPrint')}</Label>
-                </div>
+          <HigSettingsPane>
+            <HigSettingsHeader
+              icon={<Printer size={20} />}
+              title={t('settingsTabs.hardware')}
+            />
 
-                {printerSettings?.enabled && (
-                  <>
-                    <div className="profile-field">
-                      <Label>{t('settingsTabs.selectPrinter')}</Label>
-                      <Select
-                        value={printerSettings?.deviceName || ''}
-                        onChange={(e) => setPrinterSettings({ ...printerSettings, deviceName: e.target.value })}
-                        style={{ width: '100%' }}
-                      >
-                        <option value="">-- Select a Printer --</option>
-                        {availablePrinters.map((printer) => (
-                          <option key={printer.name} value={printer.name}>
-                            {printer.name} {printer.isDefault ? '(Default)' : ''}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
+            <HigSettingsSection
+              title={t('settingsTabs.printerTitle')}
+              footer={t('settingsTabs.printerDesc')}
+            >
+              <HigSettingsRow
+                label={t('settingsTabs.enableAutoPrint')}
+                htmlFor="printer-enabled"
+              >
+                <HigSwitch
+                  id="printer-enabled"
+                  checked={printerSettings?.enabled || false}
+                  onChange={(checked) => setPrinterSettings({ ...printerSettings, enabled: checked })}
+                />
+              </HigSettingsRow>
 
-                    {printerSettings?.deviceName && (
-                      <div style={{ marginTop: '12px', paddingTop: '16px', borderTop: '1px solid var(--border)' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                            {t('settingsTabs.driverOptions')}
-                          </span>
-                          {Object.keys(printerSettings?.optionsByPrinter?.[printerSettings.deviceName] || {}).length > 0 && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={handleResetPrinterOptions}
-                            >
-                              {t('profile.resetDefaults')}
-                            </Button>
-                          )}
-                        </div>
+              {printerSettings?.enabled && (
+                <HigSettingsRow label={t('settingsTabs.selectPrinter')}>
+                  <div className="hig-row-control--compact">
+                    <Select
+                      value={printerSettings?.deviceName || ''}
+                      onChange={(e) => setPrinterSettings({ ...printerSettings, deviceName: e.target.value })}
+                      style={{ width: '100%' }}
+                    >
+                      <option value="">-- Select a Printer --</option>
+                      {availablePrinters.map((printer) => (
+                        <option key={printer.name} value={printer.name}>
+                          {printer.name} {printer.isDefault ? '(Default)' : ''}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </HigSettingsRow>
+              )}
 
-                        {isLoadingPrinterOptions ? (
-                          <div style={{ fontSize: '13px', color: 'var(--text-secondary)', padding: '8px 0' }}>
-                            {t('settingsTabs.loadingOptions')}
-                          </div>
-                        ) : printerOptionsList.length > 0 ? (
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
-                            {printerOptionsList.map((opt) => {
-                              const currentValue =
-                                printerSettings?.optionsByPrinter?.[printerSettings.deviceName]?.[opt.key] || '';
-                              const defaultChoice = opt.choices.find((c) => c.value === opt.defaultValue);
-                              const defaultLabel = defaultChoice ? defaultChoice.label : opt.defaultValue;
-                              return (
-                                <div className="profile-field" key={opt.key} style={{ marginBottom: 0, minWidth: 0 }}>
-                                  <Label htmlFor={`printer-opt-${opt.key}`}>{opt.label}</Label>
-                                  <Select
-                                    id={`printer-opt-${opt.key}`}
-                                    value={currentValue}
-                                    onChange={(e) => handlePrinterOptionChange(opt.key, e.target.value)}
-                                    style={{ width: '100%', minWidth: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}
-                                  >
-                                    <option value="">
-                                      {defaultLabel ? `Default (${defaultLabel})` : 'Printer Default'}
-                                    </option>
-                                    {opt.choices.map((choice) => (
-                                      <option key={choice.value} value={choice.value}>
-                                        {choice.label}
-                                      </option>
-                                    ))}
-                                  </Select>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <div style={{ fontSize: '13px', color: 'var(--text-secondary)', padding: '4px 0' }}>
-                            {t('settingsTabs.noDriverOptions')}
-                          </div>
-                        )}
+              {printerSettings?.enabled && printerSettings?.deviceName && (
+                <HigSettingsRow
+                  label={t('settingsTabs.driverOptions')}
+                  stacked
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
+                    {Object.keys(printerSettings?.optionsByPrinter?.[printerSettings.deviceName] || {}).length > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleResetPrinterOptions}
+                        >
+                          {t('profile.resetDefaults')}
+                        </Button>
                       </div>
                     )}
-                  </>
-                )}
-
-                <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end' }}>
-                  <Button
-                    variant="secondary"
-                    onClick={handleTestPrint}
-                    disabled={isTestingPrint}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
-                  >
-                    <Printer size={16} />
-                    {isTestingPrint ? t('settingsTabs.testingPrint') : t('settingsTabs.testPrint')}
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <Camera size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.cameraTitle')}
-                </CardTitle>
-                <CardDescription>
-                  {t('settingsTabs.cameraDesc')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="profile-settings-form">
-                <div className="profile-field" style={{ marginBottom: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <Label htmlFor="default-camera-select" style={{ margin: 0 }}>{t('settingsTabs.selectCamera')}</Label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => loadAvailableCameras(true)}
-                        disabled={isLoadingCameras}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                      >
-                        <RefreshCw size={14} />
-                        {isLoadingCameras ? t('settingsTabs.refreshing') : t('settingsTabs.refreshCameras')}
-                      </Button>
-                      <Button
-                        variant={isTestingCamera ? 'danger' : 'secondary'}
-                        size="sm"
-                        onClick={handleToggleCameraTest}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                      >
-                        <Camera size={14} />
-                        {isTestingCamera ? t('settingsTabs.stopCameraTest') : t('settingsTabs.testCamera')}
-                      </Button>
-                    </div>
+                    {isLoadingPrinterOptions ? (
+                      <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                        {t('settingsTabs.loadingOptions')}
+                      </div>
+                    ) : printerOptionsList.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
+                        {printerOptionsList.map((opt) => {
+                          const currentValue =
+                            printerSettings?.optionsByPrinter?.[printerSettings.deviceName]?.[opt.key] || '';
+                          const defaultChoice = opt.choices.find((c) => c.value === opt.defaultValue);
+                          const defaultLabel = defaultChoice ? defaultChoice.label : opt.defaultValue;
+                          return (
+                            <div className="profile-field" key={opt.key} style={{ marginBottom: 0, minWidth: 0 }}>
+                              <Label htmlFor={`printer-opt-${opt.key}`}>{opt.label}</Label>
+                              <Select
+                                id={`printer-opt-${opt.key}`}
+                                value={currentValue}
+                                onChange={(e) => handlePrinterOptionChange(opt.key, e.target.value)}
+                                style={{ width: '100%', minWidth: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                              >
+                                <option value="">
+                                  {defaultLabel ? `Default (${defaultLabel})` : 'Printer Default'}
+                                </option>
+                                {opt.choices.map((choice) => (
+                                  <option key={choice.value} value={choice.value}>
+                                    {choice.label}
+                                  </option>
+                                ))}
+                              </Select>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                        {t('settingsTabs.noDriverOptions')}
+                      </div>
+                    )}
                   </div>
+                </HigSettingsRow>
+              )}
+
+              <HigSettingsRow label={t('settingsTabs.testPrint')}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleTestPrint}
+                  disabled={isTestingPrint}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Printer size={14} />
+                  {isTestingPrint ? t('settingsTabs.testingPrint') : t('settingsTabs.testPrint')}
+                </Button>
+              </HigSettingsRow>
+            </HigSettingsSection>
+
+            <HigSettingsSection
+              title={t('settingsTabs.cameraTitle')}
+              footer={t('settingsTabs.cameraDesc')}
+            >
+              <HigSettingsRow
+                label={t('settingsTabs.selectCamera')}
+                htmlFor="default-camera-select"
+                description={
+                  availableCameras.length > 0 && availableCameras.every((cam) => !cam.label)
+                    ? t('settingsTabs.cameraPermissionHint')
+                    : undefined
+                }
+              >
+                <div className="hig-row-control--compact">
                   <Select
                     id="default-camera-select"
                     value={cameraSettings?.deviceId || ''}
@@ -1336,350 +1281,619 @@ export default function ProfileScreen({ navigate }) {
                       </option>
                     ))}
                   </Select>
-                  {availableCameras.length > 0 && availableCameras.every((cam) => !cam.label) && (
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '6px' }}>
-                      {t('settingsTabs.cameraPermissionHint')}
-                    </div>
-                  )}
-                  {cameraTestError && (
-                    <div style={{ fontSize: '12px', color: '#dc2626', marginTop: '8px' }}>
-                      {cameraTestError}
-                    </div>
-                  )}
-                  {isTestingCamera && (
-                    <div
-                      style={{
-                        marginTop: '12px',
-                        borderRadius: '12px',
-                        overflow: 'hidden',
-                        border: '1px solid var(--border)',
-                        background: '#0f172a',
-                        maxWidth: '480px',
-                        aspectRatio: '16 / 9'
-                      }}
-                    >
-                      <video
-                        ref={cameraTestVideoRef}
-                        autoPlay
-                        playsInline
-                        muted
-                        style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
-                      />
-                    </div>
-                  )}
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-          </>
-          )}
+              </HigSettingsRow>
 
-          {settingsSubTab === 'kiosk' && (
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  {kioskEnabled ? (
-                    <Minimize2 size={20} style={{ color: 'var(--accent)' }} />
-                  ) : (
-                    <Maximize2 size={20} style={{ color: 'var(--accent)' }} />
-                  )}{' '}
-                  {t('settingsTabs.kioskTitle')}
-                </CardTitle>
-                <CardDescription>
-                  {t('settingsTabs.kioskDesc')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                    {t('settingsTabs.status')}{' '}
-                    <strong style={{ color: kioskEnabled ? 'var(--accent)' : 'var(--text-primary)' }}>
-                      {kioskEnabled ? t('settingsTabs.statusActive') : t('settingsTabs.statusOff')}
-                    </strong>
-                  </span>
+              <HigSettingsRow
+                label={t('settingsTabs.testCamera')}
+                description={cameraTestError ? <span style={{ color: '#dc2626' }}>{cameraTestError}</span> : undefined}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <Button
-                    variant={kioskEnabled ? 'danger' : 'primary'}
-                    onClick={handleToggleKioskMode}
-                    disabled={isTogglingKiosk}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => loadAvailableCameras(true)}
+                    disabled={isLoadingCameras}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   >
-                    {kioskEnabled ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-                    {isTogglingKiosk
-                      ? t('settingsTabs.updating')
-                      : kioskEnabled
-                        ? t('settingsTabs.exitKiosk')
-                        : t('settingsTabs.enterKiosk')}
+                    <RefreshCw size={14} />
+                    {isLoadingCameras ? t('settingsTabs.refreshing') : t('settingsTabs.refreshCameras')}
+                  </Button>
+                  <Button
+                    variant={isTestingCamera ? 'danger' : 'secondary'}
+                    size="sm"
+                    onClick={handleToggleCameraTest}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <Camera size={14} />
+                    {isTestingCamera ? t('settingsTabs.stopCameraTest') : t('settingsTabs.testCamera')}
                   </Button>
                 </div>
-                <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {kioskEnabled && kioskStep === 'active' && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginRight: '4px' }}>
-                        {t('settingsTabs.activeSessionControls')}
-                      </span>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
-                          extendKioskSessionTimer(2);
-                          useStore.getState().showToast(t('toasts.kioskAdded2m'), 'success');
-                        }}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                      >
-                        <Clock size={14} /> {t('settingsTabs.add2Min')}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          resetKioskSessionToStart();
-                          navigate('/', { replace: true });
-                        }}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                      >
-                        <RotateCcw size={14} /> {t('settingsTabs.resetToWelcome')}
-                      </Button>
-                    </div>
-                  )}
+              </HigSettingsRow>
 
-                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                    {t('settingsTabs.shortcutHint')}
+              {isTestingCamera && (
+                <HigSettingsRow stacked>
+                  <div
+                    style={{
+                      borderRadius: '10px',
+                      overflow: 'hidden',
+                      border: '1px solid var(--border)',
+                      background: '#0f172a',
+                      maxWidth: '480px',
+                      aspectRatio: '16 / 9'
+                    }}
+                  >
+                    <video
+                      ref={cameraTestVideoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
+                    />
                   </div>
+                </HigSettingsRow>
+              )}
+            </HigSettingsSection>
+
+            <HigSettingsSection
+              title={t('settingsTabs.exportTitle')}
+              action={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setExportSettings({ ...DEFAULT_EXPORT_SETTINGS })}
+                >
+                  {t('profile.resetDefaults')}
+                </Button>
+              }
+              footer={exportSettings?.includeBleed ? t('profile.bleedLongHint') : t('settingsTabs.exportDesc')}
+            >
+              <HigSettingsRow label="Format" htmlFor="export-default-format">
+                <div className="hig-row-control--compact">
+                  <Select
+                    id="export-default-format"
+                    value={exportSettings?.format || 'png'}
+                    onChange={(e) => setExportSettings({ ...exportSettings, format: e.target.value })}
+                    style={{ width: '100%' }}
+                  >
+                    <option value="png">PNG</option>
+                    <option value="jpeg">JPEG</option>
+                  </Select>
                 </div>
-            </CardContent>
-          </Card>
+              </HigSettingsRow>
+
+              <HigSettingsRow label="Quality (PPI)" htmlFor="export-default-ppi">
+                <div className="hig-row-control--compact">
+                  <Select
+                    id="export-default-ppi"
+                    value={exportSettings?.ppi || 300}
+                    onChange={(e) => setExportSettings({ ...exportSettings, ppi: Number(e.target.value) })}
+                    style={{ width: '100%' }}
+                  >
+                    <option value={150}>150 PPI</option>
+                    <option value={300}>300 PPI</option>
+                    <option value={600}>600 PPI</option>
+                  </Select>
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow label="Color Mode" htmlFor="export-default-colormode">
+                <div className="hig-row-control--compact">
+                  <Select
+                    id="export-default-colormode"
+                    value={exportSettings?.colorMode || 'rgb'}
+                    onChange={(e) => setExportSettings({ ...exportSettings, colorMode: e.target.value })}
+                    style={{ width: '100%' }}
+                  >
+                    <option value="rgb">RGB (Digital)</option>
+                    <option value="cmyk">CMYK (Print)</option>
+                  </Select>
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow
+                label="Include Print Bleed by Default"
+                htmlFor="export-default-bleed-enabled"
+              >
+                <HigSwitch
+                  id="export-default-bleed-enabled"
+                  checked={Boolean(exportSettings?.includeBleed)}
+                  onChange={(checked) => setExportSettings({ ...exportSettings, includeBleed: checked })}
+                />
+              </HigSettingsRow>
+
+              {exportSettings?.includeBleed && (
+                <>
+                  <HigSettingsRow label={t('preview.bleedMm')} htmlFor="export-default-bleed-mm">
+                    <div className="hig-row-control--number">
+                      <Input
+                        id="export-default-bleed-mm"
+                        type="number"
+                        min="0"
+                        max="25"
+                        step="0.5"
+                        value={exportSettings?.bleed ?? 2}
+                        onChange={(e) => setExportSettings({ ...exportSettings, bleed: Math.max(0, Number(e.target.value) || 0) })}
+                      />
+                    </div>
+                  </HigSettingsRow>
+                  <HigSettingsRow label={t('preview.bleedColor')} htmlFor="export-default-bleed-color">
+                    <div className="hig-row-control--color">
+                      <input
+                        id="export-default-bleed-color"
+                        type="color"
+                        className="hig-color-swatch"
+                        value={exportSettings?.bleedColor || '#ffffff'}
+                        onChange={(e) => setExportSettings({ ...exportSettings, bleedColor: e.target.value })}
+                      />
+                      <Input
+                        type="text"
+                        value={exportSettings?.bleedColor || '#ffffff'}
+                        onChange={(e) => setExportSettings({ ...exportSettings, bleedColor: e.target.value })}
+                        style={{ flex: 1, minWidth: 0 }}
+                      />
+                    </div>
+                  </HigSettingsRow>
+                </>
+              )}
+            </HigSettingsSection>
+          </HigSettingsPane>
           )}
 
           {settingsSubTab === 'kiosk' && (
-          <Card>
-            <CardHeader>
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', width: '100%' }}>
-                <div>
-                  <CardTitle>
-                    <Shield size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.kioskControlsTitle')}
-                  </CardTitle>
-                  <CardDescription>
-                    {t('settingsTabs.kioskControlsDesc')}
-                  </CardDescription>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setKioskSettings({
-                    ...kioskSettings,
-                    disableEditing: DEFAULT_KIOSK_SETTINGS.disableEditing,
-                    disableLogin: DEFAULT_KIOSK_SETTINGS.disableLogin,
-                    disableLanguageSwitch: DEFAULT_KIOSK_SETTINGS.disableLanguageSwitch,
-                    disableThemeSwitch: DEFAULT_KIOSK_SETTINGS.disableThemeSwitch,
-                    disableTutorial: DEFAULT_KIOSK_SETTINGS.disableTutorial,
-                    disableCloudTemplates: DEFAULT_KIOSK_SETTINGS.disableCloudTemplates,
-                    disableCatalogFilters: DEFAULT_KIOSK_SETTINGS.disableCatalogFilters,
-                    disableTemplateSocial: DEFAULT_KIOSK_SETTINGS.disableTemplateSocial,
-                    allowBackToCatalog: DEFAULT_KIOSK_SETTINGS.allowBackToCatalog,
-                    disableCameraSelect: DEFAULT_KIOSK_SETTINGS.disableCameraSelect,
-                    disableEffects: DEFAULT_KIOSK_SETTINGS.disableEffects,
-                    disableRetake: DEFAULT_KIOSK_SETTINGS.disableRetake,
-                    disableMirrorToggle: DEFAULT_KIOSK_SETTINGS.disableMirrorToggle,
-                    disableTimerControl: DEFAULT_KIOSK_SETTINGS.disableTimerControl,
-                    disableAutoMode: DEFAULT_KIOSK_SETTINGS.disableAutoMode,
-                    disablePrinting: DEFAULT_KIOSK_SETTINGS.disablePrinting,
-                    disableQrShare: DEFAULT_KIOSK_SETTINGS.disableQrShare,
-                    allowDirectDownload: DEFAULT_KIOSK_SETTINGS.allowDirectDownload,
-                    disableLiveOutputs: DEFAULT_KIOSK_SETTINGS.disableLiveOutputs,
-                    disableBackToBooth: DEFAULT_KIOSK_SETTINGS.disableBackToBooth
-                  })}
-                >
-                  {t('settingsTabs.resetDefaults')}
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                {[
-                  {
-                    groupTitle: t('settingsTabs.kioskGroupAccess'),
-                    items: [
-                      { key: 'disableLogin', label: t('settingsTabs.disableLogin'), desc: t('settingsTabs.disableLoginDesc') },
-                      { key: 'disableEditing', label: t('settingsTabs.disableEditing'), desc: t('settingsTabs.disableEditingDesc') },
-                      { key: 'disableLanguageSwitch', label: t('settingsTabs.disableLanguageSwitch'), desc: t('settingsTabs.disableLanguageSwitchDesc') },
-                      { key: 'disableThemeSwitch', label: t('settingsTabs.disableThemeSwitch'), desc: t('settingsTabs.disableThemeSwitchDesc') },
-                      { key: 'disableTutorial', label: t('settingsTabs.disableTutorial'), desc: t('settingsTabs.disableTutorialDesc') }
-                    ]
-                  },
-                  {
-                    groupTitle: t('settingsTabs.kioskGroupCatalog'),
-                    items: [
-                      { key: 'disableCloudTemplates', label: t('settingsTabs.disableCloudTemplates'), desc: t('settingsTabs.disableCloudTemplatesDesc') },
-                      { key: 'disableCatalogFilters', label: t('settingsTabs.disableCatalogFilters'), desc: t('settingsTabs.disableCatalogFiltersDesc') },
-                      { key: 'disableTemplateSocial', label: t('settingsTabs.disableTemplateSocial'), desc: t('settingsTabs.disableTemplateSocialDesc') },
-                      { key: 'allowBackToCatalog', label: t('settingsTabs.allowBackToCatalog'), desc: t('settingsTabs.allowBackToCatalogDesc') }
-                    ]
-                  },
-                  {
-                    groupTitle: t('settingsTabs.kioskGroupBooth'),
-                    items: [
-                      { key: 'disableCameraSelect', label: t('settingsTabs.disableCameraSelect'), desc: t('settingsTabs.disableCameraSelectDesc') },
-                      { key: 'disableEffects', label: t('settingsTabs.disableEffects'), desc: t('settingsTabs.disableEffectsDesc') },
-                      { key: 'disableRetake', label: t('settingsTabs.disableRetake'), desc: t('settingsTabs.disableRetakeDesc') },
-                      { key: 'disableMirrorToggle', label: t('settingsTabs.disableMirrorToggle'), desc: t('settingsTabs.disableMirrorToggleDesc') },
-                      { key: 'disableTimerControl', label: t('settingsTabs.disableTimerControl'), desc: t('settingsTabs.disableTimerControlDesc') },
-                      { key: 'disableAutoMode', label: t('settingsTabs.disableAutoMode'), desc: t('settingsTabs.disableAutoModeDesc') }
-                    ]
-                  },
-                  {
-                    groupTitle: t('settingsTabs.kioskGroupPreview'),
-                    items: [
-                      { key: 'disablePrinting', label: t('settingsTabs.disablePrinting'), desc: t('settingsTabs.disablePrintingDesc') },
-                      { key: 'disableQrShare', label: t('settingsTabs.disableQrShare'), desc: t('settingsTabs.disableQrShareDesc') },
-                      { key: 'allowDirectDownload', label: t('settingsTabs.allowDirectDownload'), desc: t('settingsTabs.allowDirectDownloadDesc') },
-                      { key: 'disableLiveOutputs', label: t('settingsTabs.disableLiveOutputs'), desc: t('settingsTabs.disableLiveOutputsDesc') },
-                      { key: 'disableBackToBooth', label: t('settingsTabs.disableBackToBooth'), desc: t('settingsTabs.disableBackToBoothDesc') }
-                    ]
-                  }
-                ].map((group, groupIndex) => (
-                  <div
-                    key={group.groupTitle}
-                    style={{
-                      paddingTop: groupIndex > 0 ? '16px' : 0,
-                      borderTop: groupIndex > 0 ? '1px solid var(--border)' : 'none',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '10px'
-                    }}
-                  >
-                    <div style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
-                      {group.groupTitle}
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {group.items.map((item) => {
-                        const inputId = `kiosk-toggle-${item.key}`;
-                        return (
-                          <label
-                            key={item.key}
-                            htmlFor={inputId}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'flex-start',
-                              gap: '12px',
-                              cursor: 'pointer',
-                              lineHeight: 1.4,
-                              padding: '8px 10px',
-                              borderRadius: '8px',
-                              border: '1px solid var(--border)',
-                              background: 'var(--bg)'
-                            }}
-                          >
-                            <input
-                              type="checkbox"
-                              id={inputId}
-                              checked={Boolean(kioskSettings?.[item.key])}
-                              onChange={(e) => setKioskSettings({ ...kioskSettings, [item.key]: e.target.checked })}
-                              style={{ width: '16px', height: '16px', margin: '2px 0 0 0', flexShrink: 0 }}
-                            />
-                            <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
-                              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                                {item.label}
-                              </span>
-                              <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                                {item.desc}
-                              </span>
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-          )}
+          <HigSettingsPane>
+            <HigSettingsHeader
+              icon={kioskEnabled ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
+              title={t('settingsTabs.kiosk')}
+            />
 
-          {settingsSubTab === 'branding' && (
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <ImageIcon size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.welcomeTitle')}
-                </CardTitle>
-                <CardDescription>
-                  {t('settingsTabs.welcomeDesc')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="profile-settings-form" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-                  <label htmlFor="kiosk-welcome-enabled" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      id="kiosk-welcome-enabled"
-                      checked={Boolean(kioskSettings?.welcomeEnabled)}
-                      onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeEnabled: e.target.checked })}
-                      style={{ width: 'auto', margin: 0 }}
-                    />
-                    <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {t('settingsTabs.enableWelcome')}
+            <HigSettingsSection
+              title={t('settingsTabs.kioskTitle')}
+              footer={t('settingsTabs.shortcutHint')}
+            >
+              <HigSettingsRow
+                label={
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                    <span>{t('settingsTabs.status')}</span>
+                    <span
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        padding: '2px 8px',
+                        borderRadius: '999px',
+                        background: kioskEnabled ? 'var(--accent-soft)' : 'var(--panel-2)',
+                        color: kioskEnabled ? 'var(--accent)' : 'var(--muted)'
+                      }}
+                    >
+                      {kioskEnabled ? t('settingsTabs.statusActive') : t('settingsTabs.statusOff')}
                     </span>
-                  </label>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  </span>
+                }
+                description={t('settingsTabs.kioskDesc')}
+              >
+                <Button
+                  variant={kioskEnabled ? 'danger' : 'primary'}
+                  size="sm"
+                  onClick={handleToggleKioskMode}
+                  disabled={isTogglingKiosk}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  {kioskEnabled ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                  {isTogglingKiosk
+                    ? t('settingsTabs.updating')
+                    : kioskEnabled
+                      ? t('settingsTabs.exitKiosk')
+                      : t('settingsTabs.enterKiosk')}
+                </Button>
+              </HigSettingsRow>
+
+              {kioskEnabled && kioskStep === 'active' && (
+                <HigSettingsRow label={t('settingsTabs.activeSessionControls')}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        extendKioskSessionTimer(2);
+                        useStore.getState().showToast(t('toasts.kioskAdded2m'), 'success');
+                      }}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <Clock size={14} /> {t('settingsTabs.add2Min')}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        resetKioskSessionToStart();
+                        navigate('/', { replace: true });
+                      }}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <RotateCcw size={14} /> {t('settingsTabs.resetToWelcome')}
+                    </Button>
+                  </div>
+                </HigSettingsRow>
+              )}
+            </HigSettingsSection>
+
+            <HigSettingsSection
+              title={t('settingsTabs.sessionTitle')}
+              footer={t('settingsTabs.sessionDesc')}
+            >
+              <HigSettingsRow
+                label={t('settingsTabs.sessionTimer')}
+                description={t('settingsTabs.sessionTimerHint')}
+                htmlFor="kiosk-session-duration"
+              >
+                <div className="hig-row-control--number">
+                  <Input
+                    id="kiosk-session-duration"
+                    type="number"
+                    min={0}
+                    max={180}
+                    value={kioskSettings?.sessionDurationMinutes ?? 10}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, sessionDurationMinutes: Math.max(0, Number(e.target.value) || 0) })}
+                  />
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow
+                label={t('settingsTabs.maxPrintCopies')}
+                description={t('settingsTabs.maxPrintCopiesHint')}
+                htmlFor="kiosk-max-print-copies"
+              >
+                <div className="hig-row-control--number">
+                  <Input
+                    id="kiosk-max-print-copies"
+                    type="number"
+                    min={0}
+                    max={99}
+                    value={kioskSettings?.maxPrintCopies ?? 0}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, maxPrintCopies: Math.max(0, Math.min(99, Number(e.target.value) || 0)) })}
+                  />
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow
+                icon={<FileText size={15} />}
+                label="Require Terms & Privacy Acceptance"
+                htmlFor="kiosk-terms-enabled"
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setIsPreviewingTerms(true)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <Eye size={14} /> Preview T&amp;C
+                  </Button>
+                  <HigSwitch
+                    id="kiosk-terms-enabled"
+                    checked={Boolean(kioskSettings?.termsEnabled)}
+                    onChange={(checked) => setKioskSettings({ ...kioskSettings, termsEnabled: checked })}
+                  />
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow label="Screen Title" htmlFor="kiosk-terms-title">
+                <div className="hig-row-control--compact">
+                  <Input
+                    id="kiosk-terms-title"
+                    type="text"
+                    value={kioskSettings?.termsTitle ?? ''}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, termsTitle: e.target.value })}
+                    placeholder="Terms & Privacy"
+                  />
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow
+                label="Custom Terms & Privacy Markdown (optional)"
+                htmlFor="kiosk-terms-custom"
+                stacked
+              >
+                <textarea
+                  id="kiosk-terms-custom"
+                  rows={4}
+                  value={kioskSettings?.customTermsMarkdown ?? ''}
+                  onChange={(e) => setKioskSettings({ ...kioskSettings, customTermsMarkdown: e.target.value })}
+                  placeholder="Leave empty to use the built-in iBooth Terms of Service & Privacy Policy."
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border)',
+                    background: 'var(--bg)',
+                    color: 'var(--text-primary)',
+                    fontSize: '13px',
+                    fontFamily: 'inherit',
+                    resize: 'vertical',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </HigSettingsRow>
+            </HigSettingsSection>
+
+            {[
+              {
+                groupTitle: t('settingsTabs.kioskGroupAccess'),
+                items: [
+                  { key: 'disableLogin', label: t('settingsTabs.disableLogin'), desc: t('settingsTabs.disableLoginDesc') },
+                  { key: 'disableEditing', label: t('settingsTabs.disableEditing'), desc: t('settingsTabs.disableEditingDesc') },
+                  { key: 'disableLanguageSwitch', label: t('settingsTabs.disableLanguageSwitch'), desc: t('settingsTabs.disableLanguageSwitchDesc') },
+                  { key: 'disableThemeSwitch', label: t('settingsTabs.disableThemeSwitch'), desc: t('settingsTabs.disableThemeSwitchDesc') },
+                  { key: 'disableTutorial', label: t('settingsTabs.disableTutorial'), desc: t('settingsTabs.disableTutorialDesc') }
+                ]
+              },
+              {
+                groupTitle: t('settingsTabs.kioskGroupCatalog'),
+                items: [
+                  { key: 'disableCloudTemplates', label: t('settingsTabs.disableCloudTemplates'), desc: t('settingsTabs.disableCloudTemplatesDesc') },
+                  { key: 'disableCatalogFilters', label: t('settingsTabs.disableCatalogFilters'), desc: t('settingsTabs.disableCatalogFiltersDesc') },
+                  { key: 'disableTemplateSocial', label: t('settingsTabs.disableTemplateSocial'), desc: t('settingsTabs.disableTemplateSocialDesc') },
+                  { key: 'allowBackToCatalog', label: t('settingsTabs.allowBackToCatalog'), desc: t('settingsTabs.allowBackToCatalogDesc') }
+                ]
+              },
+              {
+                groupTitle: t('settingsTabs.kioskGroupBooth'),
+                items: [
+                  { key: 'disableCameraSelect', label: t('settingsTabs.disableCameraSelect'), desc: t('settingsTabs.disableCameraSelectDesc') },
+                  { key: 'disableEffects', label: t('settingsTabs.disableEffects'), desc: t('settingsTabs.disableEffectsDesc') },
+                  { key: 'disableRetake', label: t('settingsTabs.disableRetake'), desc: t('settingsTabs.disableRetakeDesc') },
+                  { key: 'disableMirrorToggle', label: t('settingsTabs.disableMirrorToggle'), desc: t('settingsTabs.disableMirrorToggleDesc') },
+                  { key: 'disableTimerControl', label: t('settingsTabs.disableTimerControl'), desc: t('settingsTabs.disableTimerControlDesc') },
+                  { key: 'disableAutoMode', label: t('settingsTabs.disableAutoMode'), desc: t('settingsTabs.disableAutoModeDesc') }
+                ]
+              },
+              {
+                groupTitle: t('settingsTabs.kioskGroupPreview'),
+                items: [
+                  { key: 'disablePrinting', label: t('settingsTabs.disablePrinting'), desc: t('settingsTabs.disablePrintingDesc') },
+                  { key: 'disableQrShare', label: t('settingsTabs.disableQrShare'), desc: t('settingsTabs.disableQrShareDesc') },
+                  { key: 'allowDirectDownload', label: t('settingsTabs.allowDirectDownload'), desc: t('settingsTabs.allowDirectDownloadDesc') },
+                  { key: 'disableLiveOutputs', label: t('settingsTabs.disableLiveOutputs'), desc: t('settingsTabs.disableLiveOutputsDesc') },
+                  { key: 'disableBackToBooth', label: t('settingsTabs.disableBackToBooth'), desc: t('settingsTabs.disableBackToBoothDesc') }
+                ]
+              }
+            ].map((group, groupIndex) => (
+              <HigSettingsSection
+                key={group.groupTitle}
+                title={group.groupTitle}
+                action={
+                  groupIndex === 0 ? (
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => setKioskSettings({
                         ...kioskSettings,
-                        welcomeTitle: DEFAULT_KIOSK_SETTINGS.welcomeTitle,
-                        welcomeSubtitle: DEFAULT_KIOSK_SETTINGS.welcomeSubtitle,
-                        welcomeButtonText: DEFAULT_KIOSK_SETTINGS.welcomeButtonText,
-                        welcomeLogoUrl: DEFAULT_KIOSK_SETTINGS.welcomeLogoUrl,
-                        welcomeBackgroundType: DEFAULT_KIOSK_SETTINGS.welcomeBackgroundType,
-                        welcomeBackgroundColor: DEFAULT_KIOSK_SETTINGS.welcomeBackgroundColor,
-                        welcomeBackgroundImage: DEFAULT_KIOSK_SETTINGS.welcomeBackgroundImage,
-                        welcomeAccentColor: DEFAULT_KIOSK_SETTINGS.welcomeAccentColor,
-                        welcomeTextColor: DEFAULT_KIOSK_SETTINGS.welcomeTextColor,
-                        welcomeOverlayOpacity: DEFAULT_KIOSK_SETTINGS.welcomeOverlayOpacity
+                        disableEditing: DEFAULT_KIOSK_SETTINGS.disableEditing,
+                        disableLogin: DEFAULT_KIOSK_SETTINGS.disableLogin,
+                        disableLanguageSwitch: DEFAULT_KIOSK_SETTINGS.disableLanguageSwitch,
+                        disableThemeSwitch: DEFAULT_KIOSK_SETTINGS.disableThemeSwitch,
+                        disableTutorial: DEFAULT_KIOSK_SETTINGS.disableTutorial,
+                        disableCloudTemplates: DEFAULT_KIOSK_SETTINGS.disableCloudTemplates,
+                        disableCatalogFilters: DEFAULT_KIOSK_SETTINGS.disableCatalogFilters,
+                        disableTemplateSocial: DEFAULT_KIOSK_SETTINGS.disableTemplateSocial,
+                        allowBackToCatalog: DEFAULT_KIOSK_SETTINGS.allowBackToCatalog,
+                        disableCameraSelect: DEFAULT_KIOSK_SETTINGS.disableCameraSelect,
+                        disableEffects: DEFAULT_KIOSK_SETTINGS.disableEffects,
+                        disableRetake: DEFAULT_KIOSK_SETTINGS.disableRetake,
+                        disableMirrorToggle: DEFAULT_KIOSK_SETTINGS.disableMirrorToggle,
+                        disableTimerControl: DEFAULT_KIOSK_SETTINGS.disableTimerControl,
+                        disableAutoMode: DEFAULT_KIOSK_SETTINGS.disableAutoMode,
+                        disablePrinting: DEFAULT_KIOSK_SETTINGS.disablePrinting,
+                        disableQrShare: DEFAULT_KIOSK_SETTINGS.disableQrShare,
+                        allowDirectDownload: DEFAULT_KIOSK_SETTINGS.allowDirectDownload,
+                        disableLiveOutputs: DEFAULT_KIOSK_SETTINGS.disableLiveOutputs,
+                        disableBackToBooth: DEFAULT_KIOSK_SETTINGS.disableBackToBooth
                       })}
                     >
                       {t('settingsTabs.resetDefaults')}
                     </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setIsPreviewingWelcome(true)}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  ) : undefined
+                }
+                footer={groupIndex === 0 ? t('settingsTabs.kioskControlsDesc') : undefined}
+              >
+                {group.items.map((item) => {
+                  const inputId = `kiosk-toggle-${item.key}`;
+                  return (
+                    <HigSettingsRow
+                      key={item.key}
+                      label={item.label}
+                      description={item.desc}
+                      htmlFor={inputId}
                     >
-                      <Eye size={14} /> {t('settingsTabs.preview')}
-                    </Button>
-                  </div>
-                </div>
+                      <HigSwitch
+                        id={inputId}
+                        checked={Boolean(kioskSettings?.[item.key])}
+                        onChange={(checked) => setKioskSettings({ ...kioskSettings, [item.key]: checked })}
+                      />
+                    </HigSettingsRow>
+                  );
+                })}
+              </HigSettingsSection>
+            ))}
+          </HigSettingsPane>
+          )}
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-welcome-title">{t('settingsTabs.title')}</Label>
-                    <Input
-                      id="kiosk-welcome-title"
-                      type="text"
-                      value={kioskSettings?.welcomeTitle ?? ''}
-                      onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeTitle: e.target.value })}
-                      placeholder="Welcome to the Photobooth"
-                    />
-                  </div>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-welcome-button-text">{t('settingsTabs.buttonText')}</Label>
-                    <Input
-                      id="kiosk-welcome-button-text"
-                      type="text"
-                      value={kioskSettings?.welcomeButtonText ?? ''}
-                      onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeButtonText: e.target.value })}
-                      placeholder="Start Photo Session"
-                    />
-                  </div>
-                </div>
+          {settingsSubTab === 'payment' && (
+          <HigSettingsPane>
+            <HigSettingsHeader
+              icon={<QrCode size={20} />}
+              title={t('settingsTabs.paymentTitle')}
+              subtitle={t('settingsTabs.paymentDesc')}
+            />
 
-                <div className="profile-field" style={{ marginBottom: 0 }}>
-                  <Label htmlFor="kiosk-welcome-subtitle">{t('settingsTabs.subtitle')}</Label>
+            <HigSettingsSection
+              title={t('settingsTabs.enablePayment')}
+              action={
+                Boolean(kioskSettings?.paymentEnabled) ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setIsPreviewingPayment(true)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <Eye size={14} /> {t('settingsTabs.previewPayment')}
+                  </Button>
+                ) : undefined
+              }
+            >
+              <HigSettingsRow
+                icon={<QrCode size={15} />}
+                label={t('settingsTabs.enablePayment')}
+                description={kioskSettings?.paymentEnabled ? t('settingsTabs.paymentModeOnDesc') : t('settingsTabs.paymentModeOffDesc')}
+              >
+                <div
+                  role="group"
+                  aria-label={t('settingsTabs.enablePayment')}
+                  className="hig-segmented"
+                >
+                  <Button
+                    type="button"
+                    variant={kioskSettings?.paymentEnabled ? 'primary' : 'ghost'}
+                    size="sm"
+                    aria-pressed={Boolean(kioskSettings?.paymentEnabled)}
+                    onClick={() => setKioskSettings({ ...kioskSettings, paymentEnabled: true })}
+                  >
+                    {t('settingsTabs.paymentOn')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={!kioskSettings?.paymentEnabled ? 'primary' : 'ghost'}
+                    size="sm"
+                    aria-pressed={!kioskSettings?.paymentEnabled}
+                    onClick={() => {
+                      const nextSettings = { ...kioskSettings, paymentEnabled: false };
+                      setKioskSettings(nextSettings);
+                      if (kioskStep === 'payment') {
+                        const nextStep = getNextKioskGate('payment', nextSettings);
+                        setKioskStep(nextStep);
+                        if (nextStep === 'active') {
+                          startKioskSessionTimer();
+                        }
+                      }
+                    }}
+                  >
+                    {t('settingsTabs.paymentOff')}
+                  </Button>
+                </div>
+              </HigSettingsRow>
+
+              {Boolean(kioskSettings?.paymentEnabled) && (
+                <>
+                  <HigSettingsRow label={t('settingsTabs.merchantName')} htmlFor="kiosk-payment-merchant">
+                    <div className="hig-row-control--compact">
+                      <Input
+                        id="kiosk-payment-merchant"
+                        type="text"
+                        value={kioskSettings?.paymentMerchantName ?? ''}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentMerchantName: e.target.value })}
+                        placeholder="iBooth Studio"
+                      />
+                    </div>
+                  </HigSettingsRow>
+
+                  <HigSettingsRow label={t('settingsTabs.priceIdr')} htmlFor="kiosk-payment-amount">
+                    <div className="hig-row-control--number" style={{ width: '140px' }}>
+                      <Input
+                        id="kiosk-payment-amount"
+                        type="number"
+                        min={0}
+                        step={1000}
+                        value={kioskSettings?.paymentAmountIdr ?? 25000}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentAmountIdr: Math.max(0, Number(e.target.value) || 0) })}
+                      />
+                    </div>
+                  </HigSettingsRow>
+
+                  <HigSettingsRow
+                    label={t('settingsTabs.paymentInstructions')}
+                    htmlFor="kiosk-payment-subtitle"
+                    stacked
+                  >
+                    <Input
+                      id="kiosk-payment-subtitle"
+                      type="text"
+                      value={kioskSettings?.paymentSubtitle ?? ''}
+                      onChange={(e) => setKioskSettings({ ...kioskSettings, paymentSubtitle: e.target.value })}
+                      placeholder="Scan the QRIS code with your e-wallet or mobile banking app"
+                    />
+                  </HigSettingsRow>
+                </>
+              )}
+            </HigSettingsSection>
+          </HigSettingsPane>
+          )}
+
+          {settingsSubTab === 'branding' && (
+          <HigSettingsPane>
+            <HigSettingsHeader
+              icon={<Palette size={20} />}
+              title={t('settingsTabs.branding')}
+            />
+
+            <HigSettingsSection
+              title={t('settingsTabs.welcomeTitle')}
+              action={
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setKioskSettings({
+                      ...kioskSettings,
+                      welcomeTitle: DEFAULT_KIOSK_SETTINGS.welcomeTitle,
+                      welcomeSubtitle: DEFAULT_KIOSK_SETTINGS.welcomeSubtitle,
+                      welcomeButtonText: DEFAULT_KIOSK_SETTINGS.welcomeButtonText,
+                      welcomeLogoUrl: DEFAULT_KIOSK_SETTINGS.welcomeLogoUrl,
+                      welcomeBackgroundType: DEFAULT_KIOSK_SETTINGS.welcomeBackgroundType,
+                      welcomeBackgroundColor: DEFAULT_KIOSK_SETTINGS.welcomeBackgroundColor,
+                      welcomeBackgroundImage: DEFAULT_KIOSK_SETTINGS.welcomeBackgroundImage,
+                      welcomeAccentColor: DEFAULT_KIOSK_SETTINGS.welcomeAccentColor,
+                      welcomeTextColor: DEFAULT_KIOSK_SETTINGS.welcomeTextColor,
+                      welcomeOverlayOpacity: DEFAULT_KIOSK_SETTINGS.welcomeOverlayOpacity
+                    })}
+                  >
+                    {t('settingsTabs.resetDefaults')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setIsPreviewingWelcome(true)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <Eye size={14} /> {t('settingsTabs.preview')}
+                  </Button>
+                </div>
+              }
+              footer={t('settingsTabs.welcomeDesc')}
+            >
+              <HigSettingsRow label={t('settingsTabs.enableWelcome')} htmlFor="kiosk-welcome-enabled">
+                <HigSwitch
+                  id="kiosk-welcome-enabled"
+                  checked={Boolean(kioskSettings?.welcomeEnabled)}
+                  onChange={(checked) => setKioskSettings({ ...kioskSettings, welcomeEnabled: checked })}
+                />
+              </HigSettingsRow>
+
+              <HigSettingsRow label={t('settingsTabs.title')} htmlFor="kiosk-welcome-title">
+                <div className="hig-row-control--compact">
+                  <Input
+                    id="kiosk-welcome-title"
+                    type="text"
+                    value={kioskSettings?.welcomeTitle ?? ''}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeTitle: e.target.value })}
+                    placeholder="Welcome to the Photobooth"
+                  />
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow label={t('settingsTabs.subtitle')} htmlFor="kiosk-welcome-subtitle">
+                <div className="hig-row-control--compact">
                   <Input
                     id="kiosk-welcome-subtitle"
                     type="text"
@@ -1688,171 +1902,179 @@ export default function ProfileScreen({ navigate }) {
                     placeholder="Tap anywhere to start your photo session"
                   />
                 </div>
+              </HigSettingsRow>
 
-                <div className="profile-field" style={{ marginBottom: 0 }}>
-                  <Label>{t('settingsTabs.customLogo')}</Label>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <label
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '8px 12px',
-                        borderRadius: '8px',
-                        border: '1px solid var(--border)',
-                        background: 'var(--bg)',
-                        fontSize: '13px',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      <Upload size={14} /> {t('settingsTabs.uploadLogo')}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => handleKioskImageUpload(e, 'welcomeLogoUrl')}
-                        style={{ display: 'none' }}
+              <HigSettingsRow label={t('settingsTabs.buttonText')} htmlFor="kiosk-welcome-button-text">
+                <div className="hig-row-control--compact">
+                  <Input
+                    id="kiosk-welcome-button-text"
+                    type="text"
+                    value={kioskSettings?.welcomeButtonText ?? ''}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeButtonText: e.target.value })}
+                    placeholder="Start Photo Session"
+                  />
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow label={t('settingsTabs.customLogo')}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border)',
+                      background: 'var(--bg)',
+                      fontSize: '13px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <Upload size={14} /> {t('settingsTabs.uploadLogo')}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleKioskImageUpload(e, 'welcomeLogoUrl')}
+                      style={{ display: 'none' }}
+                    />
+                  </label>
+                  {kioskSettings?.welcomeLogoUrl && (
+                    <>
+                      <img
+                        src={kioskSettings.welcomeLogoUrl}
+                        alt="Logo preview"
+                        style={{ height: 32, width: 'auto', maxWidth: 80, objectFit: 'contain', borderRadius: 4, border: '1px solid var(--border)', padding: 2 }}
                       />
-                    </label>
-                    {kioskSettings?.welcomeLogoUrl && (
-                      <>
-                        <img
-                          src={kioskSettings.welcomeLogoUrl}
-                          alt="Logo preview"
-                          style={{ height: 32, width: 'auto', maxWidth: 80, objectFit: 'contain', borderRadius: 4, border: '1px solid var(--border)', padding: 2 }}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setKioskSettings({ ...kioskSettings, welcomeLogoUrl: '' })}
+                      >
+                        Remove
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow label={t('settingsTabs.bgType')} htmlFor="kiosk-welcome-bg-type">
+                <div className="hig-row-control--compact">
+                  <Select
+                    id="kiosk-welcome-bg-type"
+                    value={kioskSettings?.welcomeBackgroundType || 'color'}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeBackgroundType: e.target.value })}
+                    style={{ width: '100%' }}
+                  >
+                    <option value="color">{t('settingsTabs.solidColor')}</option>
+                    <option value="image">{t('settingsTabs.customImage')}</option>
+                  </Select>
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow label={t('settingsTabs.bgColor')} htmlFor="kiosk-welcome-bg-color">
+                <div className="hig-row-control--color">
+                  <input
+                    id="kiosk-welcome-bg-color"
+                    type="color"
+                    className="hig-color-swatch"
+                    value={kioskSettings?.welcomeBackgroundColor || '#0f172a'}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeBackgroundColor: e.target.value })}
+                  />
+                  <Input
+                    type="text"
+                    value={kioskSettings?.welcomeBackgroundColor || '#0f172a'}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeBackgroundColor: e.target.value })}
+                    style={{ flex: 1, minWidth: 0 }}
+                  />
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow label={t('settingsTabs.accentColor')} htmlFor="kiosk-welcome-accent">
+                <div className="hig-row-control--color">
+                  <input
+                    id="kiosk-welcome-accent"
+                    type="color"
+                    className="hig-color-swatch"
+                    value={kioskSettings?.welcomeAccentColor || '#6d28d9'}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeAccentColor: e.target.value })}
+                  />
+                  <Input
+                    type="text"
+                    value={kioskSettings?.welcomeAccentColor || '#6d28d9'}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeAccentColor: e.target.value })}
+                    style={{ flex: 1, minWidth: 0 }}
+                  />
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow label={t('settingsTabs.textColor')} htmlFor="kiosk-welcome-text-color">
+                <div className="hig-row-control--color">
+                  <input
+                    id="kiosk-welcome-text-color"
+                    type="color"
+                    className="hig-color-swatch"
+                    value={kioskSettings?.welcomeTextColor || '#ffffff'}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeTextColor: e.target.value })}
+                  />
+                  <Input
+                    type="text"
+                    value={kioskSettings?.welcomeTextColor || '#ffffff'}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeTextColor: e.target.value })}
+                    style={{ flex: 1, minWidth: 0 }}
+                  />
+                </div>
+              </HigSettingsRow>
+
+              {kioskSettings?.welcomeBackgroundType === 'image' && (
+                <>
+                  <HigSettingsRow label={t('settingsTabs.bgImage')}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <label
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '6px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--border)',
+                          background: 'var(--bg)',
+                          fontSize: '13px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <Upload size={14} /> {t('settingsTabs.uploadImage')}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleKioskImageUpload(e, 'welcomeBackgroundImage')}
+                          style={{ display: 'none' }}
                         />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setKioskSettings({ ...kioskSettings, welcomeLogoUrl: '' })}
-                        >
-                          Remove
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '12px' }}>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-welcome-bg-type">{t('settingsTabs.bgType')}</Label>
-                    <Select
-                      id="kiosk-welcome-bg-type"
-                      value={kioskSettings?.welcomeBackgroundType || 'color'}
-                      onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeBackgroundType: e.target.value })}
-                      style={{ width: '100%' }}
-                    >
-                      <option value="color">{t('settingsTabs.solidColor')}</option>
-                      <option value="image">{t('settingsTabs.customImage')}</option>
-                    </Select>
-                  </div>
-
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-welcome-bg-color">{t('settingsTabs.bgColor')}</Label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <input
-                        id="kiosk-welcome-bg-color"
-                        type="color"
-                        value={kioskSettings?.welcomeBackgroundColor || '#0f172a'}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeBackgroundColor: e.target.value })}
-                        style={{ width: 42, height: 36, padding: 2, borderRadius: 6, border: '1px solid var(--border)', cursor: 'pointer', background: 'transparent' }}
-                      />
-                      <Input
-                        type="text"
-                        value={kioskSettings?.welcomeBackgroundColor || '#0f172a'}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeBackgroundColor: e.target.value })}
-                        style={{ flex: 1, minWidth: 0 }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-welcome-accent">{t('settingsTabs.accentColor')}</Label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <input
-                        id="kiosk-welcome-accent"
-                        type="color"
-                        value={kioskSettings?.welcomeAccentColor || '#6d28d9'}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeAccentColor: e.target.value })}
-                        style={{ width: 42, height: 36, padding: 2, borderRadius: 6, border: '1px solid var(--border)', cursor: 'pointer', background: 'transparent' }}
-                      />
-                      <Input
-                        type="text"
-                        value={kioskSettings?.welcomeAccentColor || '#6d28d9'}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeAccentColor: e.target.value })}
-                        style={{ flex: 1, minWidth: 0 }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-welcome-text-color">{t('settingsTabs.textColor')}</Label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <input
-                        id="kiosk-welcome-text-color"
-                        type="color"
-                        value={kioskSettings?.welcomeTextColor || '#ffffff'}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeTextColor: e.target.value })}
-                        style={{ width: 42, height: 36, padding: 2, borderRadius: 6, border: '1px solid var(--border)', cursor: 'pointer', background: 'transparent' }}
-                      />
-                      <Input
-                        type="text"
-                        value={kioskSettings?.welcomeTextColor || '#ffffff'}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeTextColor: e.target.value })}
-                        style={{ flex: 1, minWidth: 0 }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {kioskSettings?.welcomeBackgroundType === 'image' && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px', paddingTop: '8px', borderTop: '1px solid var(--border)' }}>
-                    <div className="profile-field" style={{ marginBottom: 0 }}>
-                      <Label>{t('settingsTabs.bgImage')}</Label>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <label
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            padding: '8px 12px',
-                            borderRadius: '8px',
-                            border: '1px solid var(--border)',
-                            background: 'var(--bg)',
-                            fontSize: '13px',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <Upload size={14} /> {t('settingsTabs.uploadImage')}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => handleKioskImageUpload(e, 'welcomeBackgroundImage')}
-                            style={{ display: 'none' }}
+                      </label>
+                      {kioskSettings?.welcomeBackgroundImage && (
+                        <>
+                          <img
+                            src={kioskSettings.welcomeBackgroundImage}
+                            alt="Background preview"
+                            style={{ height: 36, width: 56, objectFit: 'cover', borderRadius: 4, border: '1px solid var(--border)' }}
                           />
-                        </label>
-                        {kioskSettings?.welcomeBackgroundImage && (
-                          <>
-                            <img
-                              src={kioskSettings.welcomeBackgroundImage}
-                              alt="Background preview"
-                              style={{ height: 36, width: 56, objectFit: 'cover', borderRadius: 4, border: '1px solid var(--border)' }}
-                            />
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setKioskSettings({ ...kioskSettings, welcomeBackgroundImage: '' })}
-                            >
-                              Remove
-                            </Button>
-                          </>
-                        )}
-                      </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setKioskSettings({ ...kioskSettings, welcomeBackgroundImage: '' })}
+                          >
+                            Remove
+                          </Button>
+                        </>
+                      )}
                     </div>
+                  </HigSettingsRow>
 
-                    <div className="profile-field" style={{ marginBottom: 0 }}>
-                      <Label htmlFor="kiosk-welcome-overlay">
-                        Overlay Darkness ({Math.round((kioskSettings?.welcomeOverlayOpacity ?? 0.45) * 100)}%)
-                      </Label>
+                  <HigSettingsRow
+                    label={`Overlay Darkness (${Math.round((kioskSettings?.welcomeOverlayOpacity ?? 0.45) * 100)}%)`}
+                    htmlFor="kiosk-welcome-overlay"
+                  >
+                    <div className="hig-row-control--compact">
                       <input
                         id="kiosk-welcome-overlay"
                         type="range"
@@ -1864,508 +2086,158 @@ export default function ProfileScreen({ navigate }) {
                         style={{ width: '100%' }}
                       />
                     </div>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-          )}
+                  </HigSettingsRow>
+                </>
+              )}
+            </HigSettingsSection>
 
-          {settingsSubTab === 'kiosk' && (
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <Clock size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.sessionTitle')}
-                </CardTitle>
-                <CardDescription>
-                  {t('settingsTabs.sessionDesc')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="profile-settings-form" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
-                  {/* Session Timer */}
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-session-duration">{t('settingsTabs.sessionTimer')}</Label>
-                    <Input
-                      id="kiosk-session-duration"
-                      type="number"
-                      min={0}
-                      max={180}
-                      value={kioskSettings?.sessionDurationMinutes ?? 10}
-                      onChange={(e) => setKioskSettings({ ...kioskSettings, sessionDurationMinutes: Math.max(0, Number(e.target.value) || 0) })}
-                    />
-                    <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                      {t('settingsTabs.sessionTimerHint')}
-                    </div>
-                  </div>
-
-                  {/* Max Print Copies */}
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-max-print-copies">{t('settingsTabs.maxPrintCopies')}</Label>
-                    <Input
-                      id="kiosk-max-print-copies"
-                      type="number"
-                      min={0}
-                      max={99}
-                      value={kioskSettings?.maxPrintCopies ?? 0}
-                      onChange={(e) => setKioskSettings({ ...kioskSettings, maxPrintCopies: Math.max(0, Math.min(99, Number(e.target.value) || 0)) })}
-                    />
-                    <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                      {t('settingsTabs.maxPrintCopiesHint')}
-                    </div>
-                  </div>
+            <HigSettingsSection
+              title={t('settingsTabs.brandingTitle')}
+              action={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setKioskSettings({
+                    ...kioskSettings,
+                    mainUiBrandName: DEFAULT_KIOSK_SETTINGS.mainUiBrandName,
+                    mainUiLogoUrl: DEFAULT_KIOSK_SETTINGS.mainUiLogoUrl,
+                    mainUiAccentColor: DEFAULT_KIOSK_SETTINGS.mainUiAccentColor,
+                    mainUiTheme: DEFAULT_KIOSK_SETTINGS.mainUiTheme
+                  })}
+                >
+                  {t('settingsTabs.resetDefaults')}
+                </Button>
+              }
+              footer={t('settingsTabs.brandingDesc')}
+            >
+              <HigSettingsRow label={t('settingsTabs.brandNameOverride')} htmlFor="kiosk-main-brand-name">
+                <div className="hig-row-control--compact">
+                  <Input
+                    id="kiosk-main-brand-name"
+                    type="text"
+                    value={kioskSettings?.mainUiBrandName ?? ''}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiBrandName: e.target.value })}
+                    placeholder={t('settingsTabs.brandNamePlaceholder')}
+                  />
                 </div>
+              </HigSettingsRow>
 
-                {/* Terms & Privacy Gate */}
-                <div style={{ paddingTop: '16px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-                    <label htmlFor="kiosk-terms-enabled" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                      <input
-                        type="checkbox"
-                        id="kiosk-terms-enabled"
-                        checked={Boolean(kioskSettings?.termsEnabled)}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, termsEnabled: e.target.checked })}
-                        style={{ width: 'auto', margin: 0 }}
-                      />
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        <FileText size={15} /> Require Terms &amp; Privacy Acceptance
-                      </span>
-                    </label>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setIsPreviewingTerms(true)}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                    >
-                      <Eye size={14} /> Preview T&amp;C
-                    </Button>
-                  </div>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-terms-title">Screen Title</Label>
-                    <Input
-                      id="kiosk-terms-title"
-                      type="text"
-                      value={kioskSettings?.termsTitle ?? ''}
-                      onChange={(e) => setKioskSettings({ ...kioskSettings, termsTitle: e.target.value })}
-                      placeholder="Terms & Privacy"
-                    />
-                  </div>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-terms-custom">Custom Terms &amp; Privacy Markdown (optional)</Label>
-                    <textarea
-                      id="kiosk-terms-custom"
-                      rows={4}
-                      value={kioskSettings?.customTermsMarkdown ?? ''}
-                      onChange={(e) => setKioskSettings({ ...kioskSettings, customTermsMarkdown: e.target.value })}
-                      placeholder="Leave empty to use the built-in iBooth Terms of Service & Privacy Policy."
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        borderRadius: '8px',
-                        border: '1px solid var(--border)',
-                        background: 'var(--bg)',
-                        color: 'var(--text-primary)',
-                        fontSize: '13px',
-                        fontFamily: 'inherit',
-                        resize: 'vertical',
-                        boxSizing: 'border-box'
-                      }}
-                    />
-                  </div>
+              <HigSettingsRow label={t('settingsTabs.themeOverride')} htmlFor="kiosk-main-theme">
+                <div className="hig-row-control--compact">
+                  <Select
+                    id="kiosk-main-theme"
+                    value={kioskSettings?.mainUiTheme || 'inherit'}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiTheme: e.target.value })}
+                    style={{ width: '100%' }}
+                  >
+                    <option value="inherit">{t('settingsTabs.useAppTheme')}</option>
+                    <option value="light">{t('settingsTabs.forceLight')}</option>
+                    <option value="dark">{t('settingsTabs.forceDark')}</option>
+                  </Select>
                 </div>
+              </HigSettingsRow>
 
-                {/* QRIS Payment Mockup */}
-                <div style={{ paddingTop: '16px', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 260px' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        <QrCode size={15} /> {t('settingsTabs.enablePayment')}
-                      </span>
-                      <span style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                        {kioskSettings?.paymentEnabled ? t('settingsTabs.paymentModeOnDesc') : t('settingsTabs.paymentModeOffDesc')}
-                      </span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <div
-                        role="group"
-                        aria-label={t('settingsTabs.enablePayment')}
-                        style={{
-                          display: 'inline-flex',
-                          border: '1px solid var(--border)',
-                          borderRadius: '10px',
-                          padding: '2px',
-                          background: 'var(--bg)',
-                          gap: '2px'
-                        }}
-                      >
-                        <Button
-                          type="button"
-                          variant={kioskSettings?.paymentEnabled ? 'primary' : 'ghost'}
-                          size="sm"
-                          aria-pressed={Boolean(kioskSettings?.paymentEnabled)}
-                          onClick={() => setKioskSettings({ ...kioskSettings, paymentEnabled: true })}
-                        >
-                          {t('settingsTabs.paymentOn')}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant={!kioskSettings?.paymentEnabled ? 'primary' : 'ghost'}
-                          size="sm"
-                          aria-pressed={!kioskSettings?.paymentEnabled}
-                          onClick={() => {
-                            const nextSettings = { ...kioskSettings, paymentEnabled: false };
-                            setKioskSettings(nextSettings);
-                            if (kioskStep === 'payment') {
-                              const nextStep = getNextKioskGate('payment', nextSettings);
-                              setKioskStep(nextStep);
-                              if (nextStep === 'active') {
-                                startKioskSessionTimer();
-                              }
-                            }
-                          }}
-                        >
-                          {t('settingsTabs.paymentOff')}
-                        </Button>
-                      </div>
-                      {Boolean(kioskSettings?.paymentEnabled) && (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setIsPreviewingPayment(true)}
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                        >
-                          <Eye size={14} /> {t('settingsTabs.previewPayment')}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                  {Boolean(kioskSettings?.paymentEnabled) && (
+              <HigSettingsRow label={t('settingsTabs.topbarLogoOverride')}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border)',
+                      background: 'var(--bg)',
+                      fontSize: '13px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <Upload size={14} /> Upload Logo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleKioskImageUpload(e, 'mainUiLogoUrl')}
+                      style={{ display: 'none' }}
+                    />
+                  </label>
+                  {kioskSettings?.mainUiLogoUrl && (
                     <>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
-                        <div className="profile-field" style={{ marginBottom: 0 }}>
-                          <Label htmlFor="kiosk-payment-merchant">{t('settingsTabs.merchantName')}</Label>
-                          <Input
-                            id="kiosk-payment-merchant"
-                            type="text"
-                            value={kioskSettings?.paymentMerchantName ?? ''}
-                            onChange={(e) => setKioskSettings({ ...kioskSettings, paymentMerchantName: e.target.value })}
-                            placeholder="iBooth Studio"
-                          />
-                        </div>
-                        <div className="profile-field" style={{ marginBottom: 0 }}>
-                          <Label htmlFor="kiosk-payment-amount">{t('settingsTabs.priceIdr')}</Label>
-                          <Input
-                            id="kiosk-payment-amount"
-                            type="number"
-                            min={0}
-                            step={1000}
-                            value={kioskSettings?.paymentAmountIdr ?? 25000}
-                            onChange={(e) => setKioskSettings({ ...kioskSettings, paymentAmountIdr: Math.max(0, Number(e.target.value) || 0) })}
-                          />
-                        </div>
-                      </div>
-                      <div className="profile-field" style={{ marginBottom: 0 }}>
-                        <Label htmlFor="kiosk-payment-subtitle">{t('settingsTabs.paymentInstructions')}</Label>
-                        <Input
-                          id="kiosk-payment-subtitle"
-                          type="text"
-                          value={kioskSettings?.paymentSubtitle ?? ''}
-                          onChange={(e) => setKioskSettings({ ...kioskSettings, paymentSubtitle: e.target.value })}
-                          placeholder="Scan the QRIS code with your e-wallet or mobile banking app"
-                        />
-                      </div>
+                      <img
+                        src={kioskSettings.mainUiLogoUrl}
+                        alt="Topbar logo preview"
+                        style={{ height: 32, width: 'auto', maxWidth: 80, objectFit: 'contain', borderRadius: 4, border: '1px solid var(--border)', padding: 2 }}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setKioskSettings({ ...kioskSettings, mainUiLogoUrl: '' })}
+                      >
+                        Remove
+                      </Button>
                     </>
                   )}
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-          )}
+              </HigSettingsRow>
 
-          {settingsSubTab === 'branding' && (
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <Palette size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.brandingTitle')}
-                </CardTitle>
-                <CardDescription>
-                  {t('settingsTabs.brandingDesc')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="profile-settings-form" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setKioskSettings({
-                      ...kioskSettings,
-                      mainUiBrandName: DEFAULT_KIOSK_SETTINGS.mainUiBrandName,
-                      mainUiLogoUrl: DEFAULT_KIOSK_SETTINGS.mainUiLogoUrl,
-                      mainUiAccentColor: DEFAULT_KIOSK_SETTINGS.mainUiAccentColor,
-                      mainUiTheme: DEFAULT_KIOSK_SETTINGS.mainUiTheme
-                    })}
-                  >
-                    Reset Defaults
-                  </Button>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-main-brand-name">{t('settingsTabs.brandNameOverride')}</Label>
-                    <Input
-                      id="kiosk-main-brand-name"
-                      type="text"
-                      value={kioskSettings?.mainUiBrandName ?? ''}
-                      onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiBrandName: e.target.value })}
-                      placeholder={t('settingsTabs.brandNamePlaceholder')}
-                    />
-                  </div>
-
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-main-theme">{t('settingsTabs.themeOverride')}</Label>
-                    <Select
-                      id="kiosk-main-theme"
-                      value={kioskSettings?.mainUiTheme || 'inherit'}
-                      onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiTheme: e.target.value })}
-                      style={{ width: '100%' }}
-                    >
-                      <option value="inherit">{t('settingsTabs.useAppTheme')}</option>
-                      <option value="light">{t('settingsTabs.forceLight')}</option>
-                      <option value="dark">{t('settingsTabs.forceDark')}</option>
-                    </Select>
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label>{t('settingsTabs.topbarLogoOverride')}</Label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <label
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          padding: '8px 12px',
-                          borderRadius: '8px',
-                          border: '1px solid var(--border)',
-                          background: 'var(--bg)',
-                          fontSize: '13px',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <Upload size={14} /> Upload Logo
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => handleKioskImageUpload(e, 'mainUiLogoUrl')}
-                          style={{ display: 'none' }}
-                        />
-                      </label>
-                      {kioskSettings?.mainUiLogoUrl && (
-                        <>
-                          <img
-                            src={kioskSettings.mainUiLogoUrl}
-                            alt="Topbar logo preview"
-                            style={{ height: 32, width: 'auto', maxWidth: 80, objectFit: 'contain', borderRadius: 4, border: '1px solid var(--border)', padding: 2 }}
-                          />
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setKioskSettings({ ...kioskSettings, mainUiLogoUrl: '' })}
-                          >
-                            Remove
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="kiosk-main-accent">{t('settingsTabs.mainUiAccent')}</Label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <input
-                        id="kiosk-main-accent"
-                        type="color"
-                        value={kioskSettings?.mainUiAccentColor || '#6d28d9'}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiAccentColor: e.target.value })}
-                        style={{ width: 42, height: 36, padding: 2, borderRadius: 6, border: '1px solid var(--border)', cursor: 'pointer', background: 'transparent' }}
-                      />
-                      <Input
-                        type="text"
-                        value={kioskSettings?.mainUiAccentColor || '#6d28d9'}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiAccentColor: e.target.value })}
-                        style={{ flex: 1, minWidth: 0 }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          )}
-
-          {settingsSubTab === 'hardware' && (
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <SlidersHorizontal size={20} style={{ color: 'var(--accent)' }} /> Default Export Settings
-                </CardTitle>
-                <CardDescription>
-                  Pre-configure default format, quality, color mode, and print bleed applied automatically to every photo session.
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="profile-settings-form">
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px' }}>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="export-default-format">Format</Label>
-                    <Select
-                      id="export-default-format"
-                      value={exportSettings?.format || 'png'}
-                      onChange={(e) => setExportSettings({ ...exportSettings, format: e.target.value })}
-                      style={{ width: '100%' }}
-                    >
-                      <option value="png">PNG</option>
-                      <option value="jpeg">JPEG</option>
-                    </Select>
-                  </div>
-
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="export-default-ppi">Quality (PPI)</Label>
-                    <Select
-                      id="export-default-ppi"
-                      value={exportSettings?.ppi || 300}
-                      onChange={(e) => setExportSettings({ ...exportSettings, ppi: Number(e.target.value) })}
-                      style={{ width: '100%' }}
-                    >
-                      <option value={150}>150 PPI</option>
-                      <option value={300}>300 PPI</option>
-                      <option value={600}>600 PPI</option>
-                    </Select>
-                  </div>
-
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="export-default-colormode">Color Mode</Label>
-                    <Select
-                      id="export-default-colormode"
-                      value={exportSettings?.colorMode || 'rgb'}
-                      onChange={(e) => setExportSettings({ ...exportSettings, colorMode: e.target.value })}
-                      style={{ width: '100%' }}
-                    >
-                      <option value="rgb">RGB (Digital)</option>
-                      <option value="cmyk">CMYK (Print)</option>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="profile-field" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', marginTop: '4px' }}>
+              <HigSettingsRow label={t('settingsTabs.mainUiAccent')} htmlFor="kiosk-main-accent">
+                <div className="hig-row-control--color">
                   <input
-                    type="checkbox"
-                    id="export-default-bleed-enabled"
-                    checked={Boolean(exportSettings?.includeBleed)}
-                    onChange={(e) => setExportSettings({ ...exportSettings, includeBleed: e.target.checked })}
-                    style={{ width: 'auto', margin: 0 }}
+                    id="kiosk-main-accent"
+                    type="color"
+                    className="hig-color-swatch"
+                    value={kioskSettings?.mainUiAccentColor || '#6d28d9'}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiAccentColor: e.target.value })}
                   />
-                  <Label htmlFor="export-default-bleed-enabled" style={{ margin: 0, fontWeight: 'normal', cursor: 'pointer' }}>
-                    Include Print Bleed by Default
-                  </Label>
+                  <Input
+                    type="text"
+                    value={kioskSettings?.mainUiAccentColor || '#6d28d9'}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiAccentColor: e.target.value })}
+                    style={{ flex: 1, minWidth: 0 }}
+                  />
                 </div>
-
-                {exportSettings?.includeBleed && (
-                  <>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px' }}>
-                      <div className="profile-field" style={{ marginBottom: 0 }}>
-                        <Label htmlFor="export-default-bleed-mm">{t('preview.bleedMm')}</Label>
-                        <Input
-                          id="export-default-bleed-mm"
-                          type="number"
-                          min="0"
-                          max="25"
-                          step="0.5"
-                          value={exportSettings?.bleed ?? 2}
-                          onChange={(e) => setExportSettings({ ...exportSettings, bleed: Math.max(0, Number(e.target.value) || 0) })}
-                        />
-                      </div>
-                      <div className="profile-field" style={{ marginBottom: 0 }}>
-                        <Label htmlFor="export-default-bleed-color">{t('preview.bleedColor')}</Label>
-                        <Input
-                          id="export-default-bleed-color"
-                          type="color"
-                          value={exportSettings?.bleedColor || '#ffffff'}
-                          onChange={(e) => setExportSettings({ ...exportSettings, bleedColor: e.target.value })}
-                          style={{ padding: '4px', height: '42px', cursor: 'pointer' }}
-                        />
-                      </div>
-                    </div>
-                    <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5, color: 'var(--muted)' }}>
-                      {t('profile.bleedLongHint')}
-                    </p>
-                  </>
-                )}
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '4px' }}>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setExportSettings({ ...DEFAULT_EXPORT_SETTINGS })}
-                  >
-                    {t('profile.resetDefaults')}
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </HigSettingsRow>
+            </HigSettingsSection>
+          </HigSettingsPane>
           )}
 
           {settingsSubTab === 'security' && (
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <Key size={20} style={{ color: 'var(--accent)' }} /> {t('profile.pinLockTitle')}
-                </CardTitle>
-                <CardDescription>
-                  {t('profile.pinLockDesc')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleChangePinSubmit} className="profile-settings-form">
-                <div className="profile-field">
-                  <Label htmlFor="settings-pin-current">{t('profile.currentPin')}</Label>
-                  <Input
-                    id="settings-pin-current"
-                    type="password"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={8}
-                    placeholder={t('profile.enterCurrentPin')}
-                    value={currentPin}
-                    onChange={(e) => {
-                      setCurrentPin(e.target.value.replace(/\D/g, ''));
-                      if (changePinStatus) setChangePinStatus(null);
-                    }}
-                  />
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="settings-pin-new">{t('profile.newPin')}</Label>
+          <HigSettingsPane>
+            <HigSettingsHeader
+              icon={<Key size={20} />}
+              title={t('settingsTabs.security')}
+            />
+
+            <form onSubmit={handleChangePinSubmit}>
+              <HigSettingsSection
+                title={t('profile.pinLockTitle')}
+                footer={t('profile.pinLockDesc')}
+              >
+                <HigSettingsRow label={t('profile.currentPin')} htmlFor="settings-pin-current">
+                  <div className="hig-row-control--compact">
+                    <Input
+                      id="settings-pin-current"
+                      type="password"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={PIN_LENGTH}
+                      placeholder={t('profile.enterCurrentPin')}
+                      value={currentPin}
+                      onChange={(e) => {
+                        setCurrentPin(e.target.value.replace(/\D/g, ''));
+                        if (changePinStatus) setChangePinStatus(null);
+                      }}
+                    />
+                  </div>
+                </HigSettingsRow>
+
+                <HigSettingsRow label={t('profile.newPin')} htmlFor="settings-pin-new">
+                  <div className="hig-row-control--compact">
                     <Input
                       id="settings-pin-new"
                       type="password"
                       inputMode="numeric"
                       pattern="[0-9]*"
-                      maxLength={8}
+                      maxLength={PIN_LENGTH}
                       placeholder={t('profile.enterNewPin')}
                       value={newPin}
                       onChange={(e) => {
@@ -2374,14 +2246,16 @@ export default function ProfileScreen({ navigate }) {
                       }}
                     />
                   </div>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="settings-pin-confirm">{t('profile.confirmNewPin')}</Label>
+                </HigSettingsRow>
+
+                <HigSettingsRow label={t('profile.confirmNewPin')} htmlFor="settings-pin-confirm">
+                  <div className="hig-row-control--compact">
                     <Input
                       id="settings-pin-confirm"
                       type="password"
                       inputMode="numeric"
                       pattern="[0-9]*"
-                      maxLength={8}
+                      maxLength={PIN_LENGTH}
                       placeholder={t('profile.reenterNewPin')}
                       value={confirmNewPin}
                       onChange={(e) => {
@@ -2390,23 +2264,29 @@ export default function ProfileScreen({ navigate }) {
                       }}
                     />
                   </div>
-                </div>
+                </HigSettingsRow>
+
                 {changePinStatus && (
-                  <div className={`status-banner ${changePinStatus.type}`} style={{ marginTop: '4px' }}>
-                    {changePinStatus.message}
-                  </div>
+                  <HigSettingsRow stacked>
+                    <div className={`status-banner ${changePinStatus.type}`}>
+                      {changePinStatus.message}
+                    </div>
+                  </HigSettingsRow>
                 )}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
-                  <Button type="button" variant="secondary" onClick={handleLockSettings}>
-                    <Lock size={14} style={{ marginRight: '6px' }} /> {t('profile.lockNow')}
-                  </Button>
-                  <Button type="submit" variant="primary" disabled={isChangingPin || !currentPin || newPin.length < 4}>
-                    {isChangingPin ? 'Updating...' : 'Change PIN'}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+
+                <HigSettingsRow>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', width: '100%' }}>
+                    <Button type="button" variant="secondary" onClick={handleLockSettings}>
+                      <Lock size={14} style={{ marginRight: '6px' }} /> {t('profile.lockNow')}
+                    </Button>
+                    <Button type="submit" variant="primary" disabled={isChangingPin || !currentPin || newPin.length < PIN_LENGTH}>
+                      {isChangingPin ? 'Updating...' : 'Change PIN'}
+                    </Button>
+                  </div>
+                </HigSettingsRow>
+              </HigSettingsSection>
+            </form>
+          </HigSettingsPane>
           )}
         </motion.div>
       );
@@ -2422,59 +2302,81 @@ export default function ProfileScreen({ navigate }) {
       statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
-      <main className="editor-layout" style={{ gridTemplateColumns: '300px 1fr' }}>
-        <Sidebar>
+      <main className={`editor-layout ${isElectron() ? 'hig-settings-split' : ''}`} style={isElectron() ? undefined : { gridTemplateColumns: '300px 1fr' }}>
+        <Sidebar className={isElectron() ? 'hig-settings-sidebar' : ''}>
           <SidebarHeader
             title={isElectronLocal ? t('common.settings') : t('profile.myAccount')}
             description={isElectronLocal ? t('profile.settingsDescLocal') : t('profile.myAccountDesc')}
           />
           {!isElectronLocal ? (
-            <SidebarGroup title={t('profile.groupAccount')}>
-              <SidebarItem
-                icon={<User size={16} />}
-                title={t('profile.creatorDashboard')}
-                description={t('profile.creatorDesc')}
-                active={activeTab === 'profile'}
-                onClick={() => setActiveTab('profile')}
-              />
-              <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
-              <SidebarItem
-                icon={<ImageIcon size={16} />}
-                title={t('profile.myStrips')}
-                description={t('profile.myStripsDesc')}
-                active={activeTab === 'strips'}
-                onClick={() => setActiveTab('strips')}
-              />
-              <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
-              <SidebarItem
-                icon={<Shield size={16} />}
-                title={t('profile.accountSettings')}
-                description={t('profile.accountSettingsDesc')}
-                active={activeTab === 'settings'}
-                onClick={() => setActiveTab('settings')}
-              />
+            <>
+              <SidebarGroup title={t('profile.groupAccount')}>
+                <SidebarItem
+                  icon={<User size={isElectron() ? 20 : 16} />}
+                  title={t('profile.creatorDashboard')}
+                  description={t('profile.creatorDesc')}
+                  size={isElectron() ? 'lg' : 'default'}
+                  active={activeTab === 'profile'}
+                  onClick={() => setActiveTab('profile')}
+                />
+                <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
+                <SidebarItem
+                  icon={<ImageIcon size={isElectron() ? 20 : 16} />}
+                  title={t('profile.myStrips')}
+                  description={t('profile.myStripsDesc')}
+                  size={isElectron() ? 'lg' : 'default'}
+                  active={activeTab === 'strips'}
+                  onClick={() => setActiveTab('strips')}
+                />
+                <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
+                <SidebarItem
+                  icon={<Shield size={isElectron() ? 20 : 16} />}
+                  title={t('profile.accountSettings')}
+                  description={t('profile.accountSettingsDesc')}
+                  size={isElectron() ? 'lg' : 'default'}
+                  active={activeTab === 'settings'}
+                  onClick={() => setActiveTab('settings')}
+                />
+              </SidebarGroup>
               {isElectron() && (
-                <>
-                  <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
-                  <SidebarItem
-                    icon={<Settings size={16} />}
-                    title={t('common.settings')}
-                    description={t('profile.printerPinDesc')}
-                    active={activeTab === 'printer'}
-                    onClick={() => setActiveTab('printer')}
-                  />
-                </>
+                <SidebarGroup title={t('common.settings')}>
+                  {settingsCategories.map((cat) => {
+                    const Icon = cat.icon;
+                    return (
+                      <SidebarItem
+                        key={cat.id}
+                        icon={<Icon size={20} />}
+                        title={cat.label}
+                        size="lg"
+                        active={activeTab === 'printer' && settingsSubTab === cat.id}
+                        onClick={() => {
+                          setActiveTab('printer');
+                          setSettingsSubTab(cat.id);
+                        }}
+                      />
+                    );
+                  })}
+                </SidebarGroup>
               )}
-            </SidebarGroup>
+            </>
           ) : (
             <SidebarGroup title={t('profile.groupSettings')}>
-              <SidebarItem
-                icon={<Settings size={16} />}
-                title={t('common.settings')}
-                description={t('profile.printerPinDesc')}
-                active={activeTab === 'printer'}
-                onClick={() => setActiveTab('printer')}
-              />
+              {settingsCategories.map((cat) => {
+                const Icon = cat.icon;
+                return (
+                  <SidebarItem
+                    key={cat.id}
+                    icon={<Icon size={20} />}
+                    title={cat.label}
+                    size="lg"
+                    active={settingsSubTab === cat.id}
+                    onClick={() => {
+                      setActiveTab('printer');
+                      setSettingsSubTab(cat.id);
+                    }}
+                  />
+                );
+              })}
             </SidebarGroup>
           )}
         </Sidebar>
@@ -2530,13 +2432,13 @@ export default function ProfileScreen({ navigate }) {
             pinLength={getSettingsPinLength()}
             onVerify={handleVerifyPin}
             onSetup={handleSetupPin}
-            onCancel={() => {
+            onCancel={hasPinConfigured ? () => {
               if (isElectronLocal) {
                 navigate('/');
               } else {
                 setActiveTab('profile');
               }
-            }}
+            } : null}
           />
         )}
       </AnimatePresence>

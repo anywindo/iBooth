@@ -63,20 +63,25 @@ export function SidebarGroup({ className = '', style, title, children, ...props 
   );
 }
 
-export function SidebarItem({ className = '', style, icon, title, description, active = false, onClick, ...props }) {
+export function SidebarItem({ className = '', style, icon, title, description, active = false, size = 'default', onClick, ...props }) {
+  const isLarge = size === 'lg';
   return (
     <div
-      className={`ui-sidebar-item ${className}`}
+      className={`ui-sidebar-item ${active ? 'is-active' : ''} ${className}`}
       onClick={onClick}
       style={{
-        padding: '10px 12px',
-        borderRadius: '8px',
+        padding: isLarge ? '12px 14px' : '10px 12px',
+        minHeight: isLarge ? '54px' : undefined,
+        borderRadius: isLarge ? '12px' : '8px',
         cursor: 'pointer',
         background: active ? 'var(--accent-bg)' : 'transparent',
         transition: 'all 0.15s ease',
         display: 'flex',
         flexDirection: 'column',
+        justifyContent: isLarge ? 'center' : undefined,
         gap: '4px',
+        touchAction: isLarge ? 'manipulation' : undefined,
+        boxSizing: 'border-box',
         ...style
       }}
       onMouseOver={(e) => {
@@ -91,12 +96,34 @@ export function SidebarItem({ className = '', style, icon, title, description, a
       }}
       {...props}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '13px', color: active ? 'var(--accent)' : 'var(--text-h)' }}>
-        {icon && <span style={{ display: 'flex', color: active ? 'var(--accent)' : 'inherit' }}>{icon}</span>}
-        {title}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: isLarge ? '12px' : '8px',
+          fontWeight: 600,
+          fontSize: isLarge ? '15px' : '13px',
+          color: active ? 'var(--accent)' : 'var(--text-h)'
+        }}
+      >
+        {icon && (
+          <span
+            className={isLarge ? 'hig-sidebar-icon' : undefined}
+            style={isLarge ? undefined : { display: 'flex', color: active ? 'var(--accent)' : 'inherit' }}
+          >
+            {icon}
+          </span>
+        )}
+        <span>{title}</span>
       </div>
       {description && (
-        <div style={{ fontSize: '12px', color: 'var(--muted)', paddingLeft: icon ? '24px' : '0' }}>
+        <div
+          style={{
+            fontSize: isLarge ? '13px' : '12px',
+            color: 'var(--muted)',
+            paddingLeft: icon ? (isLarge ? '46px' : '24px') : '0'
+          }}
+        >
           {description}
         </div>
       )}
