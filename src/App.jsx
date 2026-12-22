@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
+import { Analytics } from '@vercel/analytics/react';
 import LandingScreen from './screens/LandingScreen.jsx';
 import EditorScreen from './screens/EditorScreen.jsx';
 import BoothScreen from './screens/BoothScreen.jsx';
@@ -131,6 +132,7 @@ export default function App() {
         <TutorialOverlay />
         <Toast />
         <UpdateManager />
+        <Analytics />
       </ViewportGuard>
     </BrowserRouter>
   );
