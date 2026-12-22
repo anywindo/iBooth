@@ -2,6 +2,19 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeftRight, X } from 'lucide-react';
 
+const DUOTONE_PRESETS = [
+  { name: 'Coral Night', shadow: '#1A1B4B', highlight: '#FF6B6B' },
+  { name: 'Cyberpunk', shadow: '#1E0B36', highlight: '#00F5D4' },
+  { name: 'Emerald', shadow: '#0B2B26', highlight: '#4ADE80' },
+  { name: 'Rose Gold', shadow: '#3B0D1D', highlight: '#FDA4AF' },
+  { name: 'Amber Noir', shadow: '#1C1917', highlight: '#FBBF24' },
+  { name: 'Oceanic', shadow: '#0C1B33', highlight: '#38BDF8' },
+  { name: 'Lavender', shadow: '#2E1065', highlight: '#E879F9' },
+  { name: 'Mint Cream', shadow: '#134E4A', highlight: '#FDE68A' },
+  { name: 'Crimson', shadow: '#1A0505', highlight: '#F43F5E' },
+  { name: 'Monochrome', shadow: '#09090B', highlight: '#F8FAFC' },
+];
+
 const HIGHLIGHT_SWATCHES = [
   '#FFFFFF', '#FFE4B5', '#FF6B6B', '#FB7185',
   '#F472B6', '#FDBA74', '#FACC15', '#A3E635',
@@ -58,14 +71,16 @@ function hsvToHex(h, s, v) {
 }
 
 export function DuotoneBubble({
-  top,
   duotoneColors,
   onChangeColors,
   onClose,
+  triggerRef,
+  scrollContainerRef,
 }) {
   const [activeStop, setActiveStop] = useState('highlight');
   const activeHex = duotoneColors[activeStop];
   const [hsv, setHsv] = useState(() => hexToHsv(activeHex));
+  const panelRef = useRef(null);
   const svRef = useRef(null);
   const hueRef = useRef(null);
 
@@ -73,6 +88,29 @@ export function DuotoneBubble({
   useEffect(() => {
     setHsv(hexToHsv(duotoneColors[activeStop]));
   }, [activeStop, duotoneColors[activeStop]]);
+
+  // Dismiss when clicking outside the modal or pressing Escape,
+  // while keeping it open when scrolling the effects filter list
+  useEffect(() => {
+    const handlePointerDown = (e) => {
+      if (panelRef.current?.contains(e.target)) return;
+      if (triggerRef?.current?.contains(e.target)) return;
+      if (scrollContainerRef?.current && e.target === scrollContainerRef.current) return;
+      if (e.pointerType !== 'mouse' && scrollContainerRef?.current?.contains(e.target)) return;
+      onClose();
+    };
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose, triggerRef, scrollContainerRef]);
 
   const updateStopHex = useCallback(
     (hex) => {
@@ -123,11 +161,11 @@ export function DuotoneBubble({
 
   return (
     <motion.div
+      ref={panelRef}
       className="duotone-bubble"
-      style={{ top: `${top}px` }}
-      initial={{ opacity: 0, x: -10, scale: 0.96 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, x: -10, scale: 0.96 }}
+      initial={{ opacity: 0, x: -16 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -16 }}
       transition={{ duration: 0.16, ease: 'easeOut' }}
       role="dialog"
       aria-label="Duo Tone color controls"
@@ -158,99 +196,130 @@ export function DuotoneBubble({
         </div>
       </div>
 
-      <div
-        className="duotone-gradient-bar"
-        style={{
-          background: `linear-gradient(90deg, ${duotoneColors.shadow} 0%, ${duotoneColors.highlight} 100%)`,
-        }}
-      />
-
-      <div className="duotone-stop-list">
-        <button
-          type="button"
-          className={`duotone-picker-row ${activeStop === 'highlight' ? 'is-active' : ''}`}
-          onClick={() => setActiveStop('highlight')}
-          aria-pressed={activeStop === 'highlight'}
-        >
-          <span className="duotone-picker-label">Highlight</span>
-          <span className="duotone-picker-control">
-            <span className="duotone-hex">{duotoneColors.highlight.toUpperCase()}</span>
-            <span
-              className="duotone-swatch-preview"
-              style={{ background: duotoneColors.highlight }}
-            />
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className={`duotone-picker-row ${activeStop === 'shadow' ? 'is-active' : ''}`}
-          onClick={() => setActiveStop('shadow')}
-          aria-pressed={activeStop === 'shadow'}
-        >
-          <span className="duotone-picker-label">Shadow</span>
-          <span className="duotone-picker-control">
-            <span className="duotone-hex">{duotoneColors.shadow.toUpperCase()}</span>
-            <span
-              className="duotone-swatch-preview"
-              style={{ background: duotoneColors.shadow }}
-            />
-          </span>
-        </button>
-      </div>
-
-      <div
-        ref={svRef}
-        className="duotone-sv-pad"
-        style={{ backgroundColor: hueBg }}
-        onPointerDown={bindDrag(handleSvPointer)}
-        onPointerMove={(e) => {
-          if (e.buttons === 1) handleSvPointer(e);
-        }}
-      >
-        <div className="duotone-sv-white" />
-        <div className="duotone-sv-black" />
+      <div className="duotone-bubble-body">
         <div
-          className="duotone-sv-thumb"
+          className="duotone-gradient-bar"
           style={{
-            left: `${hsv.s * 100}%`,
-            top: `${(1 - hsv.v) * 100}%`,
-            backgroundColor: activeHex,
+            background: `linear-gradient(90deg, ${duotoneColors.shadow} 0%, ${duotoneColors.highlight} 100%)`,
           }}
         />
-      </div>
 
-      <div
-        ref={hueRef}
-        className="duotone-hue-slider"
-        onPointerDown={bindDrag(handleHuePointer)}
-        onPointerMove={(e) => {
-          if (e.buttons === 1) handleHuePointer(e);
-        }}
-      >
+        <div className="duotone-section-label">Presets</div>
+        <div className="duotone-presets-grid">
+          {DUOTONE_PRESETS.map((preset) => {
+            const isActive =
+              duotoneColors.shadow.toLowerCase() === preset.shadow.toLowerCase() &&
+              duotoneColors.highlight.toLowerCase() === preset.highlight.toLowerCase();
+            return (
+              <button
+                key={preset.name}
+                type="button"
+                className={`duotone-preset-btn ${isActive ? 'is-active' : ''}`}
+                onClick={() =>
+                  onChangeColors({ shadow: preset.shadow, highlight: preset.highlight })
+                }
+                aria-pressed={isActive}
+              >
+                <span
+                  className="duotone-preset-swatch"
+                  style={{
+                    background: `linear-gradient(135deg, ${preset.shadow} 0%, ${preset.highlight} 100%)`,
+                  }}
+                />
+                <span className="duotone-preset-name">{preset.name}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="duotone-section-label">Custom</div>
+        <div className="duotone-stop-list">
+          <button
+            type="button"
+            className={`duotone-picker-row ${activeStop === 'highlight' ? 'is-active' : ''}`}
+            onClick={() => setActiveStop('highlight')}
+            aria-pressed={activeStop === 'highlight'}
+          >
+            <span className="duotone-picker-label">Highlight</span>
+            <span className="duotone-picker-control">
+              <span className="duotone-hex">{duotoneColors.highlight.toUpperCase()}</span>
+              <span
+                className="duotone-swatch-preview"
+                style={{ background: duotoneColors.highlight }}
+              />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`duotone-picker-row ${activeStop === 'shadow' ? 'is-active' : ''}`}
+            onClick={() => setActiveStop('shadow')}
+            aria-pressed={activeStop === 'shadow'}
+          >
+            <span className="duotone-picker-label">Shadow</span>
+            <span className="duotone-picker-control">
+              <span className="duotone-hex">{duotoneColors.shadow.toUpperCase()}</span>
+              <span
+                className="duotone-swatch-preview"
+                style={{ background: duotoneColors.shadow }}
+              />
+            </span>
+          </button>
+        </div>
+
         <div
-          className="duotone-hue-thumb"
-          style={{
-            left: `${(hsv.h / 360) * 100}%`,
-            backgroundColor: hueBg,
+          ref={svRef}
+          className="duotone-sv-pad"
+          style={{ backgroundColor: hueBg }}
+          onPointerDown={bindDrag(handleSvPointer)}
+          onPointerMove={(e) => {
+            if (e.buttons === 1) handleSvPointer(e);
           }}
-        />
-      </div>
+        >
+          <div className="duotone-sv-white" />
+          <div className="duotone-sv-black" />
+          <div
+            className="duotone-sv-thumb"
+            style={{
+              left: `${hsv.s * 100}%`,
+              top: `${(1 - hsv.v) * 100}%`,
+              backgroundColor: activeHex,
+            }}
+          />
+        </div>
 
-      <div className="duotone-swatches">
-        {swatches.map((swatch) => {
-          const isSelected = activeHex.toLowerCase() === swatch.toLowerCase();
-          return (
-            <button
-              key={swatch}
-              type="button"
-              className={`duotone-swatch-btn ${isSelected ? 'is-selected' : ''}`}
-              style={{ backgroundColor: swatch }}
-              onClick={() => updateStopHex(swatch)}
-              aria-label={`Select color ${swatch}`}
-            />
-          );
-        })}
+        <div
+          ref={hueRef}
+          className="duotone-hue-slider"
+          onPointerDown={bindDrag(handleHuePointer)}
+          onPointerMove={(e) => {
+            if (e.buttons === 1) handleHuePointer(e);
+          }}
+        >
+          <div
+            className="duotone-hue-thumb"
+            style={{
+              left: `${(hsv.h / 360) * 100}%`,
+              backgroundColor: hueBg,
+            }}
+          />
+        </div>
+
+        <div className="duotone-swatches">
+          {swatches.map((swatch) => {
+            const isSelected = activeHex.toLowerCase() === swatch.toLowerCase();
+            return (
+              <button
+                key={swatch}
+                type="button"
+                className={`duotone-swatch-btn ${isSelected ? 'is-selected' : ''}`}
+                style={{ backgroundColor: swatch }}
+                onClick={() => updateStopHex(swatch)}
+                aria-label={`Select color ${swatch}`}
+              />
+            );
+          })}
+        </div>
       </div>
     </motion.div>
   );
