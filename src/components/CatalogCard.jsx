@@ -34,9 +34,10 @@ export const TemplateThumbnail = ({ template }) => {
       aspectRatio,
       margin: '0 auto',
       background: '#fff',
+      overflow: 'hidden',
       boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
     }}>
-      {!(template.frameImage || template.frame_image_url) && template.slots?.map(slot => (
+      {template.slots?.map(slot => (
         <div key={slot.id} style={{
           position: 'absolute',
           left: `${(slot.x / tWidth) * 100}%`,
@@ -44,10 +45,16 @@ export const TemplateThumbnail = ({ template }) => {
           width: `${(slot.width / tWidth) * 100}%`,
           height: `${(slot.height / tHeight) * 100}%`,
           borderRadius: slot.radius ? `${(slot.radius / tWidth) * 100}%` : 0,
-          backgroundColor: '#e2e8f0',
-          border: '1px solid #cbd5e1',
+          overflow: 'hidden',
           transform: `rotate(${slot.rotation || 0}deg)`
-        }} />
+        }}>
+          <img
+            src="/photo-placeholder.webp"
+            alt="placeholder"
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', pointerEvents: 'none' }}
+            draggable="false"
+          />
+        </div>
       ))}
       {(template.frameImage || template.frame_image_url) && (
         <img src={getLocalMediaUrl(template.frameImage || template.frame_image_url)} alt={template.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} draggable="false" />
