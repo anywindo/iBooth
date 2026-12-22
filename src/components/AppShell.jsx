@@ -16,7 +16,7 @@ import { Button } from './Button.jsx';
 
 let furthestHistoryIndex = null;
 
-export function AppShell({ title, subtitle, actions, rightActions, menu, statusBar, statusBarRight, statusLabel = 'Clear', children, showBackButton = false, onBack, onLogoClick, onNavigateAttempt, hideAuthButton = false, hideAppearance = false }) {
+export function AppShell({ title, subtitle, actions, rightActions, menu, statusBar, statusBarRight, statusLabel = 'Clear', children, showBackButton = false, onBack, onLogoClick, onNavigateAttempt, hideAuthButton = false, hideAppearance = false, hideTutorial = false, hideBrandDivider = false }) {
   const { user, logout } = useAuthStore();
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -70,8 +70,8 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
 
   return (
     <div className="app-shell">
-      <header className="topbar" style={{ paddingLeft: getPlatform() === 'darwin' ? '72px' : undefined, paddingRight: getPlatform() === 'win32' ? '140px' : undefined, WebkitAppRegion: isElectron() ? 'drag' : 'auto' }}>
-        <div className="brand" style={{ WebkitAppRegion: 'no-drag', width: isElectron() ? '228px' : undefined, boxSizing: isElectron() ? 'border-box' : undefined, paddingRight: isElectron() ? '16px' : undefined }}>
+      <header className="topbar" style={{ position: 'relative', paddingLeft: getPlatform() === 'darwin' ? '72px' : undefined, paddingRight: getPlatform() === 'win32' ? '140px' : undefined, WebkitAppRegion: isElectron() ? 'drag' : 'auto' }}>
+        <div className="brand" style={{ WebkitAppRegion: 'no-drag', width: isElectron() ? '228px' : undefined, boxSizing: isElectron() ? 'border-box' : undefined, paddingRight: isElectron() ? '16px' : undefined, borderRight: hideBrandDivider ? 'none' : undefined }}>
           <button
             type="button"
             onClick={() => { if (onLogoClick) onLogoClick(); else attemptNavigation(() => navigate('/')); }}
@@ -232,7 +232,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
           )}
-          {tutorialStage && (
+          {!hideTutorial && tutorialStage && (
             <button
               type="button"
               className="menu-dropdown-button icon"

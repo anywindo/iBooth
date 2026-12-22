@@ -12,6 +12,8 @@ import AuthScreen from './screens/AuthScreen.jsx';
 import PrivacyScreen from './screens/PrivacyScreen.jsx';
 import TermsScreen from './screens/TermsScreen.jsx';
 import DownloadScreen from './screens/DownloadScreen.jsx';
+import InfoScreen from './screens/InfoScreen.jsx';
+import ProductsScreen from './screens/ProductsScreen.jsx';
 import ShareSessionScreen from './screens/ShareSessionScreen.jsx';
 import Toast from './components/Toast.jsx';
 import { CookieConsent } from './components/CookieConsent.jsx';
@@ -83,11 +85,18 @@ function AppContent() {
   return (
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
-        {/* Homepage is disabled for now. "/" is the catalog. */}
-        {/* <Route path="/" element={<LandingScreen navigate={navigate} />} /> */}
-        <Route path="/" element={<CatalogScreen navigate={navigate} />} />
-        <Route path="/id" element={<CatalogScreen navigate={navigate} />} />
-        <Route path="/id/" element={<CatalogScreen navigate={navigate} />} />
+        <Route
+          path="/"
+          element={isElectron() ? <CatalogScreen navigate={navigate} /> : <LandingScreen navigate={navigate} />}
+        />
+        <Route
+          path="/id"
+          element={isElectron() ? <CatalogScreen navigate={navigate} /> : <LandingScreen navigate={navigate} />}
+        />
+        <Route
+          path="/id/"
+          element={isElectron() ? <CatalogScreen navigate={navigate} /> : <LandingScreen navigate={navigate} />}
+        />
         <Route 
           path="/editor" 
           element={
@@ -96,10 +105,17 @@ function AppContent() {
             </ProtectedRoute>
           } 
         />
-        <Route path="/catalog" element={<Navigate to={`/${location.search}`} replace />} />
+        <Route
+          path="/catalog"
+          element={isElectron() ? <Navigate to={`/${location.search}`} replace /> : <CatalogScreen navigate={navigate} />}
+        />
         <Route path="/share" element={<Navigate to={`/${location.search}`} replace />} />
         <Route path="/download" element={<DownloadScreen />} />
         <Route path="/id/download" element={<DownloadScreen />} />
+        <Route path="/products" element={<ProductsScreen />} />
+        <Route path="/id/products" element={<ProductsScreen />} />
+        <Route path="/info" element={<InfoScreen />} />
+        <Route path="/id/info" element={<InfoScreen />} />
         <Route path="/s/:sessionId" element={<ShareSessionScreen />} />
         <Route path="/booth" element={<BoothScreen navigate={navigate} />} />
         <Route path="/booth/:templateId" element={<BoothScreen navigate={navigate} />} />

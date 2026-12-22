@@ -3,7 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AppShell } from '../components/AppShell.jsx';
 import { InteractiveDots } from '../components/InteractiveDots.jsx';
-import kioskPreview from '../assets/example.jpg';
+import { SiteFooter } from '../components/SiteFooter.jsx';
+
+const kioskHeroModules = import.meta.glob('../assets/hero_kiosk/*.{png,jpg,jpeg,webp}', {
+  eager: true,
+  import: 'default'
+});
+const KIOSK_HERO_IMAGES = Object.keys(kioskHeroModules)
+  .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+  .map((key) => kioskHeroModules[key]);
 import {
   DownloadSimple,
   Desktop,
@@ -55,6 +63,15 @@ export default function DownloadScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [osInfo, setOsInfo] = useState({ os: 'unknown', arch: 'unknown' });
+  const [heroIndex, setHeroIndex] = useState(0);
+
+  useEffect(() => {
+    if (KIOSK_HERO_IMAGES.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setHeroIndex((prev) => (prev + 1) % KIOSK_HERO_IMAGES.length);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const checkOS = async () => {
@@ -120,14 +137,88 @@ export default function DownloadScreen() {
     { icon: SquaresFour, title: t('download.feat4Title'), desc: t('download.feat4Desc') }
   ];
 
+  const downloadMenu = (
+    <nav aria-label="Primary" className="dl-top-nav">
+      {[
+        { label: t('landingNav.home'), active: false, onClick: () => navigate('/') },
+        { label: t('landingNav.products'), active: false, onClick: () => navigate('/products') },
+        { label: t('landingNav.catalog'), active: false, onClick: () => navigate('/catalog') },
+        { label: t('landingNav.downloads'), active: true, onClick: () => navigate('/download') },
+        { label: t('landingNav.info'), active: false, onClick: () => navigate('/info') }
+      ].map((item) => (
+        <button
+          key={item.label}
+          type="button"
+          onClick={item.onClick}
+          className={`dl-top-nav-btn${item.active ? ' is-active' : ''}`}
+        >
+          {item.label}
+        </button>
+      ))}
+    </nav>
+  );
+
   return (
-    <AppShell title={t('download.title')} menu={<div style={{ display: 'flex', gap: '8px' }} />}>
+    <AppShell title={t('download.title')} hideAuthButton menu={downloadMenu}>
       <div className="dl-page">
         <InteractiveDots />
 
         <div className="dl-scroll">
+          {/* Full-bleed Top Hero: Upcoming Kiosk for Business */}
+          <section id="kiosk-mode" className="dl-kiosk-promo" aria-labelledby="dl-kiosk-heading">
+            <div className="dl-kiosk-top">
+              <div className="dl-kiosk-copy">
+                <h2 id="dl-kiosk-heading">
+                  <span className="dl-kiosk-title-lead">{t('download.kioskTitleLead')}</span>{' '}
+                  {t('download.kioskTitle')}
+                </h2>
+                <p className="dl-kiosk-desc">{t('download.kioskDesc')}</p>
+
+                <div className="dl-kiosk-actions">
+                  <a
+                    className="dl-btn dl-btn-light"
+                    href="https://github.com/anywindo/iBooth"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t('download.kioskCtaGithub')}
+                  </a>
+                </div>
+              </div>
+
+              <div className="dl-promo-media">
+                <div className="dl-hero-slides">
+                  {KIOSK_HERO_IMAGES.map((src, idx) => (
+                    <img
+                      key={src}
+                      src={src}
+                      alt={`${t('download.kioskPreviewAlt')} (${idx + 1}/${KIOSK_HERO_IMAGES.length})`}
+                      className={`dl-promo-img${idx === heroIndex ? ' is-active' : ''}`}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                    />
+                  ))}
+                </div>
+                {KIOSK_HERO_IMAGES.length > 1 && (
+                  <div className="dl-hero-dots" role="tablist" aria-label={t('download.kioskPreviewAlt')}>
+                    {KIOSK_HERO_IMAGES.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === heroIndex}
+                        aria-label={`Slide ${idx + 1}`}
+                        className={`dl-hero-dot${idx === heroIndex ? ' is-active' : ''}`}
+                        onClick={() => setHeroIndex(idx)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
           <div className="dl-container">
-          {/* Hero + Direct Download */}
+          {/* Direct Download */}
           <section className="dl-hero" aria-labelledby="dl-hero-title">
             <h1 id="dl-hero-title">{t('download.heading')}</h1>
             <p className="dl-subtitle">{t('download.subtitle')}</p>
@@ -161,38 +252,6 @@ export default function DownloadScreen() {
                 <p className="dl-hero-note">{t('download.noBuild')}</p>
               </div>
             )}
-          </section>
-
-          {/* Centerpiece Promo: Upcoming Kiosk for Business */}
-          <section id="kiosk-mode" className="dl-kiosk-promo" aria-labelledby="dl-kiosk-heading">
-            <div className="dl-kiosk-top">
-              <div className="dl-kiosk-copy">
-                <h2 id="dl-kiosk-heading">
-                  <span className="dl-kiosk-title-lead">{t('download.kioskTitleLead')}</span>{' '}
-                  {t('download.kioskTitle')}
-                </h2>
-                <p className="dl-kiosk-desc">{t('download.kioskDesc')}</p>
-
-                <div className="dl-kiosk-actions">
-                  <a
-                    className="dl-btn dl-btn-light"
-                    href="https://github.com/anywindo/iBooth"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t('download.kioskCtaGithub')}
-                  </a>
-                </div>
-              </div>
-
-              <div className="dl-promo-media">
-                <img
-                  src={kioskPreview}
-                  alt={t('download.kioskPreviewAlt')}
-                  className="dl-promo-img"
-                />
-              </div>
-            </div>
           </section>
 
           {/* Why Businesses Choose iBooth (2x2 calm grid) */}
@@ -264,6 +323,39 @@ export default function DownloadScreen() {
             </div>
           </section>
 
+          {/* Web vs Desktop Comparison */}
+          <section className="dl-section" aria-labelledby="dl-compare-heading">
+            <div className="dl-section-header">
+              <h2 id="dl-compare-heading">{t('download.compareTitle')}</h2>
+            </div>
+
+            <div className="dl-group dl-compare-grid">
+              <div className="dl-compare-col">
+                <h3>{t('download.compareWebTitle')}</h3>
+                <ul>
+                  <li>{t('download.compareWeb1')}</li>
+                  <li>{t('download.compareWeb2')}</li>
+                  <li>{t('download.compareWeb3')}</li>
+                  <li>{t('download.compareWeb4')}</li>
+                  <li>{t('download.compareWeb5')}</li>
+                  <li>{t('download.compareWeb6')}</li>
+                </ul>
+              </div>
+
+              <div className="dl-compare-col is-highlight">
+                <h3>{t('download.compareDesktopTitle')}</h3>
+                <ul>
+                  <li>{t('download.compareDesktop1')}</li>
+                  <li>{t('download.compareDesktop2')}</li>
+                  <li>{t('download.compareDesktop3')}</li>
+                  <li>{t('download.compareDesktop4')}</li>
+                  <li>{t('download.compareDesktop5')}</li>
+                  <li>{t('download.compareDesktop6')}</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
           {/* Kiosk Version (Unavailable at the moment) */}
           <section className="dl-section" aria-labelledby="dl-kiosk-ver-heading">
             <div className="dl-section-header">
@@ -289,6 +381,35 @@ export default function DownloadScreen() {
                 >
                   {t('download.kioskUnavailable')}
                 </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Desktop vs Kiosk Comparison */}
+          <section className="dl-section" aria-labelledby="dl-compare-kiosk-heading">
+            <div className="dl-section-header">
+              <h2 id="dl-compare-kiosk-heading">{t('download.compareKioskTitle')}</h2>
+            </div>
+
+            <div className="dl-group dl-compare-grid">
+              <div className="dl-compare-col">
+                <h3>{t('download.compareKioskDesktopTitle')}</h3>
+                <ul>
+                  <li>{t('download.compareKioskDesktop1')}</li>
+                  <li>{t('download.compareKioskDesktop2')}</li>
+                  <li>{t('download.compareKioskDesktop3')}</li>
+                  <li>{t('download.compareKioskDesktop4')}</li>
+                </ul>
+              </div>
+
+              <div className="dl-compare-col is-highlight">
+                <h3>{t('download.compareKioskKioskTitle')}</h3>
+                <ul>
+                  <li>{t('download.compareKioskKiosk1')}</li>
+                  <li>{t('download.compareKioskKiosk2')}</li>
+                  <li>{t('download.compareKioskKiosk3')}</li>
+                  <li>{t('download.compareKioskKiosk4')}</li>
+                </ul>
               </div>
             </div>
           </section>
@@ -321,6 +442,48 @@ export default function DownloadScreen() {
               </details>
 
               <details>
+                <summary>{t('download.faqOfflineSummary')}</summary>
+                <div className="dl-details-body">
+                  <p>{t('download.faqOfflineDesc')}</p>
+                </div>
+              </details>
+
+              <details>
+                <summary>{t('download.faqWebSummary')}</summary>
+                <div className="dl-details-body">
+                  <p>{t('download.faqWebDesc')}</p>
+                </div>
+              </details>
+
+              <details>
+                <summary>{t('download.faqPrinterSummary')}</summary>
+                <div className="dl-details-body">
+                  <p>{t('download.faqPrinterDesc')}</p>
+                </div>
+              </details>
+
+              <details>
+                <summary>{t('download.faqBrandingSummary')}</summary>
+                <div className="dl-details-body">
+                  <p>{t('download.faqBrandingDesc')}</p>
+                </div>
+              </details>
+
+              <details>
+                <summary>{t('download.faqKioskDiffSummary')}</summary>
+                <div className="dl-details-body">
+                  <p>{t('download.faqKioskDiffDesc')}</p>
+                </div>
+              </details>
+
+              <details>
+                <summary>{t('download.faqPriceSummary')}</summary>
+                <div className="dl-details-body">
+                  <p>{t('download.faqPriceDesc')}</p>
+                </div>
+              </details>
+
+              <details>
                 <summary>{t('download.faqRelSummary')}</summary>
                 <div className="dl-details-body">
                   <p>{t('download.faqRelDesc')}</p>
@@ -339,21 +502,8 @@ export default function DownloadScreen() {
             </div>
           </section>
 
-          <footer className="dl-footer">
-            <p>{t('download.footerCopy')}</p>
-            <div className="dl-footer-links">
-              <a href="https://ibooth.arwndoprtma.space/" target="_blank" rel="noopener noreferrer">
-                {t('download.footerWeb')}
-              </a>
-              <a href="https://github.com/anywindo/iBooth" target="_blank" rel="noopener noreferrer">
-                GitHub
-              </a>
-              <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer">
-                {t('download.footerReleases')}
-              </a>
-            </div>
-          </footer>
           </div>
+          <SiteFooter className="dl-info-footer" />
         </div>
       </div>
     </AppShell>

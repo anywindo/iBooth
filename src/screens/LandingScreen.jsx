@@ -2,8 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowUpRight, Camera, Sparkles, X, Home as HomeIcon } from 'lucide-react';
 import { AppShell } from '../components/AppShell.jsx';
+import { SiteFooter } from '../components/SiteFooter.jsx';
+import './DownloadScreen.css';
 import ReactMarkdown from 'react-markdown';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Button } from '../components/Button.jsx';
 import AuthModal from '../components/AuthModal.jsx';
 import exampleImage from '../assets/example.jpg';
@@ -115,7 +118,8 @@ const extendedWorkflowItems = [
   { value: '4', label: 'Save your memories', detail: 'All your fun moments are securely saved in your digital gallery.' }
 ];
 
-export default function LandingScreen() {
+export default function LandingScreen({ activeTab = 'home' }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -444,11 +448,34 @@ export default function LandingScreen() {
     </motion.section>
   );
 
+  const landingMenu = (
+    <nav aria-label="Primary" className="dl-top-nav">
+      {[
+        { label: t('landingNav.home'), active: activeTab === 'home', onClick: () => navigate('/') },
+        { label: t('landingNav.products'), active: activeTab === 'products', onClick: () => navigate('/products') },
+        { label: t('landingNav.catalog'), active: false, onClick: () => navigate('/catalog') },
+        { label: t('landingNav.downloads'), active: false, onClick: () => navigate('/download') },
+        { label: t('landingNav.info'), active: activeTab === 'info', onClick: () => navigate('/info') }
+      ].map((item) => (
+        <button
+          key={item.label}
+          type="button"
+          onClick={item.onClick}
+          className={`dl-top-nav-btn${item.active ? ' is-active' : ''}`}
+        >
+          {item.label}
+        </button>
+      ))}
+    </nav>
+  );
+
   return (
     <AppShell
       title="iBooth"
-      menu={menu}
-      actions={actions}
+      menu={landingMenu}
+      hideAuthButton
+      hideTutorial
+      hideBrandDivider
       statusLabel="Clear"
       statusBar={
         <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
@@ -459,7 +486,11 @@ export default function LandingScreen() {
       }
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
-      <div
+      <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%' }}>
+        <div style={{ flex: 1 }} />
+        <SiteFooter className="dl-info-footer" />
+      </div>
+      {false && (<div
         style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}
         onPointerDown={handleInteraction}
         onWheel={handleInteraction}
@@ -756,7 +787,7 @@ export default function LandingScreen() {
             />
           ))}
         </div>
-      </div>
+      </div>)}
 
       {showAboutModal && <AboutModal onClose={() => setShowAboutModal(false)} />}
       
