@@ -2836,7 +2836,9 @@ label {
 
 .duotone-bubble {
   position: absolute;
-  left: 204px;
+  top: 88px;
+  bottom: 28px;
+  left: 212px;
   z-index: 30;
   width: 300px;
   padding: 16px;
@@ -2847,32 +2849,10 @@ label {
   -webkit-backdrop-filter: blur(14px);
   color: #fff;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
-}
-
-.duotone-bubble::before {
-  content: '';
-  position: absolute;
-  left: -8px;
-  top: 32px;
-  width: 0;
-  height: 0;
-  border-top: 8px solid transparent;
-  border-bottom: 8px solid transparent;
-  border-right: 8px solid rgba(255, 255, 255, 0.18);
-}
-
-.duotone-bubble::after {
-  content: '';
-  position: absolute;
-  left: -6px;
-  top: 33px;
-  width: 0;
-  height: 0;
-  border-top: 7px solid transparent;
-  border-bottom: 7px solid transparent;
-  border-right: 7px solid rgba(12, 16, 20, 0.92);
+  overflow: hidden;
 }
 
 .duotone-bubble-header {
@@ -2880,6 +2860,85 @@ label {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-shrink: 0;
+}
+
+.duotone-bubble-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.duotone-bubble-body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.duotone-bubble-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+
+.duotone-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  flex-shrink: 0;
+}
+
+.duotone-presets-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.duotone-preset-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.88);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.duotone-preset-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.duotone-preset-btn.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--accent);
+}
+
+.duotone-preset-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.duotone-preset-name {
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .duotone-bubble-title {
@@ -2922,6 +2981,7 @@ label {
   width: 100%;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.18);
+  flex-shrink: 0;
 }
 
 .duotone-stop-list {
@@ -2991,6 +3051,7 @@ label {
   border: 1px solid rgba(255, 255, 255, 0.16);
   cursor: crosshair;
   touch-action: none;
+  flex-shrink: 0;
 }
 
 .duotone-sv-white {
@@ -3036,6 +3097,7 @@ label {
   border: 1px solid rgba(255, 255, 255, 0.2);
   cursor: pointer;
   touch-action: none;
+  flex-shrink: 0;
 }
 
 .duotone-hue-thumb {
