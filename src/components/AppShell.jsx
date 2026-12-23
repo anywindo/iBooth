@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useStore } from '../core/useStore';
-import { Sun, Moon, RefreshCcw, Languages, HelpCircle } from 'lucide-react';
+import { Sun, Moon, RefreshCcw, Languages, HelpCircle, ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toggleLanguage } from '../i18n.js';
 import { useTutorialStore, getTutorialStageForPath } from '../store/tutorialStore';
@@ -16,7 +16,7 @@ import { Button } from './Button.jsx';
 
 let furthestHistoryIndex = null;
 
-export function AppShell({ title, subtitle, actions, rightActions, menu, statusBar, statusBarRight, statusLabel = 'Clear', children, showBackButton = false, onBack, onLogoClick, onNavigateAttempt, hideAuthButton = false, hideAppearance = false }) {
+export function AppShell({ title, subtitle, actions, rightActions, menu, statusBar, statusBarRight, statusLabel = 'Clear', children, showBackButton = false, onBack, onLogoClick, onNavigateAttempt, hideAuthButton = false, hideAppearance = false, hideTutorial = false, hideBrandDivider = false }) {
   const { user, logout } = useAuthStore();
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -70,8 +70,8 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
 
   return (
     <div className="app-shell">
-      <header className="topbar" style={{ paddingLeft: getPlatform() === 'darwin' ? '72px' : undefined, paddingRight: getPlatform() === 'win32' ? '140px' : undefined, WebkitAppRegion: isElectron() ? 'drag' : 'auto' }}>
-        <div className="brand" style={{ WebkitAppRegion: 'no-drag', width: isElectron() ? '228px' : undefined, boxSizing: isElectron() ? 'border-box' : undefined, paddingRight: isElectron() ? '16px' : undefined }}>
+      <header className="topbar" style={{ position: 'relative', paddingLeft: getPlatform() === 'darwin' ? '72px' : undefined, paddingRight: getPlatform() === 'win32' ? '140px' : undefined, WebkitAppRegion: isElectron() ? 'drag' : 'auto' }}>
+        <div className="brand" style={{ WebkitAppRegion: 'no-drag', width: isElectron() ? '228px' : undefined, boxSizing: isElectron() ? 'border-box' : undefined, paddingRight: isElectron() ? '16px' : undefined, borderRight: hideBrandDivider ? 'none' : undefined }}>
           <button
             type="button"
             onClick={() => { if (onLogoClick) onLogoClick(); else attemptNavigation(() => navigate('/')); }}
@@ -100,6 +100,25 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
           >
             v{packageJson.version}
           </a> */}
+          {!isElectron() && !hideAuthButton && (
+            <button
+              type="button"
+              className="auth-button"
+              onClick={() => attemptNavigation(() => navigate('/'))}
+              title={t('common.goHome')}
+              aria-label={t('common.goHome')}
+              style={{
+                marginLeft: 'auto',
+                marginRight: '14px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+            >
+              <ArrowLeft size={15} />
+              <span>{t('landingNav.home')}</span>
+            </button>
+          )}
         </div>
         <div className="menu-bar" style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, paddingLeft: '14px' }}>
           {!hideAuthButton && (
@@ -232,7 +251,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
           )}
-          {tutorialStage && (
+          {!hideTutorial && tutorialStage === 'catalog' && (
             <button
               type="button"
               className="menu-dropdown-button icon"

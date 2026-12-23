@@ -35,6 +35,18 @@ win:
         - arm64
   artifactName: '${productName}-${version}-${os}-${arch}.${ext}'
 
+linux:
+  category: Photography
+  maintainer: iBooth
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
+  artifactName: '${productName}-${version}-${os}-${arch}.${ext}'
+
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
