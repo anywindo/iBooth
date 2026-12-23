@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useStore } from '../core/useStore';
-import { Sun, Moon, RefreshCcw, Languages, HelpCircle } from 'lucide-react';
+import { Sun, Moon, RefreshCcw, Languages, HelpCircle, ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toggleLanguage } from '../i18n.js';
 import { useTutorialStore, getTutorialStageForPath } from '../store/tutorialStore';
@@ -100,6 +100,30 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
           >
             v{packageJson.version}
           </a> */}
+          {!isElectron() && !hideAuthButton && (
+            <button
+              type="button"
+              onClick={() => attemptNavigation(() => navigate('/'))}
+              title={t('common.goHome')}
+              aria-label={t('common.goHome')}
+              style={{
+                marginLeft: 'auto',
+                marginRight: '14px',
+                minHeight: '34px',
+                height: '34px',
+                padding: '0 10px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                borderRadius: '8px',
+                fontSize: '13px',
+                fontWeight: 500
+              }}
+            >
+              <ArrowLeft size={15} />
+              <span>{t('landingNav.home')}</span>
+            </button>
+          )}
         </div>
         <div className="menu-bar" style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, paddingLeft: '14px' }}>
           {!hideAuthButton && (

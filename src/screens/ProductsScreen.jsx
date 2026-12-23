@@ -1,7 +1,19 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Globe, Desktop, Storefront, ChartLineUp } from '@phosphor-icons/react';
+import {
+  FrameCorners,
+  FilmStrip,
+  Palette,
+  SquaresFour,
+  QrCode,
+  ShieldCheck,
+  Globe,
+  Desktop,
+  Storefront,
+  ChartLineUp,
+  ArrowRight
+} from '@phosphor-icons/react';
 import { AppShell } from '../components/AppShell.jsx';
 import { InteractiveDots } from '../components/InteractiveDots.jsx';
 import { SiteFooter } from '../components/SiteFooter.jsx';
@@ -24,6 +36,7 @@ export default function ProductsScreen() {
           key={item.label}
           type="button"
           onClick={item.onClick}
+          aria-current={item.active ? 'page' : undefined}
           className={`dl-top-nav-btn${item.active ? ' is-active' : ''}`}
         >
           {item.label}
@@ -32,18 +45,32 @@ export default function ProductsScreen() {
     </nav>
   );
 
-  const products = [
+  const workflow = [
+    { num: '01', title: t('products.wf1Title'), desc: t('products.wf1Desc') },
+    { num: '02', title: t('products.wf2Title'), desc: t('products.wf2Desc') },
+    { num: '03', title: t('products.wf3Title'), desc: t('products.wf3Desc') },
+    { num: '04', title: t('products.wf4Title'), desc: t('products.wf4Desc') }
+  ];
+
+  const capabilities = [
+    { icon: FrameCorners, title: t('products.cap1Title'), desc: t('products.cap1Desc') },
+    { icon: FilmStrip, title: t('products.cap2Title'), desc: t('products.cap2Desc') },
+    { icon: Palette, title: t('products.cap3Title'), desc: t('products.cap3Desc') },
+    { icon: SquaresFour, title: t('products.cap4Title'), desc: t('products.cap4Desc') },
+    { icon: QrCode, title: t('products.cap5Title'), desc: t('products.cap5Desc') },
+    { icon: ShieldCheck, title: t('products.cap6Title'), desc: t('products.cap6Desc') }
+  ];
+
+  const ecosystem = [
     {
       id: 'web',
       icon: Globe,
       title: t('products.webTitle'),
       status: t('products.statusAvailable'),
       isUpcoming: false,
-      tagline: t('products.webTagline'),
-      usage: t('products.webUsage'),
-      features: [t('products.webF1'), t('products.webF2'), t('products.webF3'), t('products.webF4')],
-      ctaLabel: t('products.webCta'),
-      onCta: () => navigate('/catalog')
+      use: t('products.webUse'),
+      cta: t('products.webCta'),
+      onClick: () => navigate('/catalog')
     },
     {
       id: 'desktop',
@@ -51,11 +78,9 @@ export default function ProductsScreen() {
       title: t('products.desktopTitle'),
       status: t('products.statusAvailable'),
       isUpcoming: false,
-      tagline: t('products.desktopTagline'),
-      usage: t('products.desktopUsage'),
-      features: [t('products.desktopF1'), t('products.desktopF2'), t('products.desktopF3'), t('products.desktopF4')],
-      ctaLabel: t('products.desktopCta'),
-      onCta: () => navigate('/download')
+      use: t('products.desktopUse'),
+      cta: t('products.desktopCta'),
+      onClick: () => navigate('/download')
     },
     {
       id: 'kiosk',
@@ -63,11 +88,9 @@ export default function ProductsScreen() {
       title: t('products.kioskTitle'),
       status: t('products.statusUpcoming'),
       isUpcoming: true,
-      tagline: t('products.kioskTagline'),
-      usage: t('products.kioskUsage'),
-      features: [t('products.kioskF1'), t('products.kioskF2'), t('products.kioskF3'), t('products.kioskF4')],
-      ctaLabel: t('products.kioskCta'),
-      onCta: () => navigate('/download#kiosk-mode')
+      use: t('products.kioskUse'),
+      cta: t('products.kioskCta'),
+      onClick: () => navigate('/download#kiosk-mode')
     },
     {
       id: 'dashboard',
@@ -75,11 +98,9 @@ export default function ProductsScreen() {
       title: t('products.dashTitle'),
       status: t('products.statusUpcoming'),
       isUpcoming: true,
-      tagline: t('products.dashTagline'),
-      usage: t('products.dashUsage'),
-      features: [t('products.dashF1'), t('products.dashF2'), t('products.dashF3'), t('products.dashF4')],
-      ctaLabel: null,
-      onCta: null
+      use: t('products.dashUse'),
+      cta: null,
+      onClick: null
     }
   ];
 
@@ -95,48 +116,91 @@ export default function ProductsScreen() {
               <p className="dl-subtitle">{t('products.subtitle')}</p>
             </section>
 
-            {/* Detailed Product Breakdown */}
-            <section className="dl-section" aria-label={t('products.heading')}>
-              <div className="dl-group dl-list">
-                {products.map((prod) => {
-                  const Icon = prod.icon;
-                  return (
-                    <article key={prod.id} className="dl-prod-row">
-                      <div className="dl-prod-head">
-                        <div className="dl-version-info">
-                          <span className="dl-platform-icon" aria-hidden="true">
-                            <Icon size={22} weight="duotone" />
-                          </span>
-                          <div>
-                            <div className="dl-prod-title-line">
-                              <h2>{prod.title}</h2>
-                              <span className={`dl-prod-status${prod.isUpcoming ? ' is-upcoming' : ''}`}>
-                                {prod.status}
-                              </span>
-                            </div>
-                            <p className="dl-prod-tagline">{prod.tagline}</p>
-                          </div>
-                        </div>
+            {/* Session Workflow */}
+            <section className="dl-section" aria-labelledby="products-workflow-title">
+              <div className="dl-section-header">
+                <h2 id="products-workflow-title">{t('products.workflowTitle')}</h2>
+              </div>
 
-                        {prod.ctaLabel && (
-                          <button
-                            type="button"
-                            className={`dl-btn ${prod.isUpcoming ? 'dl-btn-secondary' : 'dl-btn-primary'} dl-btn-sm`}
-                            onClick={prod.onCta}
-                          >
-                            {prod.ctaLabel}
-                          </button>
-                        )}
+              <div className="dl-group dl-wf-grid">
+                {workflow.map((step) => (
+                  <div key={step.num} className="dl-wf-step">
+                    <span className="dl-wf-num">{step.num}</span>
+                    <h3>{step.title}</h3>
+                    <p>{step.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Core Capabilities */}
+            <section className="dl-section" aria-labelledby="products-cap-title">
+              <div className="dl-section-header dl-section-header-stack">
+                <h2 id="products-cap-title">{t('products.capTitle')}</h2>
+                <p className="dl-section-sub">{t('products.capSubtitle')}</p>
+              </div>
+
+              <div className="dl-group dl-cap-grid">
+                {capabilities.map((cap) => {
+                  const Icon = cap.icon;
+                  return (
+                    <article key={cap.title} className="dl-cap-cell">
+                      <span className="dl-feature-icon" aria-hidden="true">
+                        <Icon size={22} weight="duotone" />
+                      </span>
+                      <div className="dl-cap-text">
+                        <h3>{cap.title}</h3>
+                        <p>{cap.desc}</p>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Concise Ecosystem Guide */}
+            <section className="dl-section" aria-labelledby="products-eco-title">
+              <div className="dl-section-header dl-section-header-stack">
+                <h2 id="products-eco-title">{t('products.ecoTitle')}</h2>
+                <p className="dl-section-sub">{t('products.ecoSubtitle')}</p>
+              </div>
+
+              <div className="dl-group dl-list">
+                {ecosystem.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`dl-list-row dl-eco-row${item.isUpcoming ? ' is-upcoming' : ''}`}
+                    >
+                      <div className="dl-version-info">
+                        <span className="dl-platform-icon" aria-hidden="true">
+                          <Icon size={20} weight="duotone" />
+                        </span>
+                        <div className="dl-eco-copy">
+                          <div className="dl-eco-title-line">
+                            <h3>{item.title}</h3>
+                            <span className={`dl-eco-status${item.isUpcoming ? ' is-upcoming' : ''}`}>
+                              {item.status}
+                            </span>
+                          </div>
+                          <p>{item.use}</p>
+                        </div>
                       </div>
 
-                      <p className="dl-prod-usage">{prod.usage}</p>
-
-                      <ul className="dl-prod-features">
-                        {prod.features.map((feat) => (
-                          <li key={feat}>{feat}</li>
-                        ))}
-                      </ul>
-                    </article>
+                      {item.cta ? (
+                        <button
+                          type="button"
+                          className={`dl-btn ${item.isUpcoming ? 'dl-btn-secondary' : 'dl-btn-primary'} dl-btn-sm`}
+                          onClick={item.onClick}
+                        >
+                          <span>{item.cta}</span>
+                          <ArrowRight size={14} weight="bold" aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <span className="dl-eco-soon">{t('products.dashCta')}</span>
+                      )}
+                    </div>
                   );
                 })}
               </div>
