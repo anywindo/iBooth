@@ -58,7 +58,7 @@ function savePersistedState(dismissed, completedStages) {
 
 export function getTutorialStageForPath(pathname) {
   if (!pathname) return null;
-  if (pathname === '/' || pathname === '/id' || pathname === '/id/') {
+  if (pathname === '/' || pathname === '/id' || pathname === '/id/' || pathname === '/catalog' || pathname.startsWith('/catalog/')) {
     return 'catalog';
   }
   if (pathname === '/booth' || pathname.startsWith('/booth/')) {

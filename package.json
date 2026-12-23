@@ -1,6 +1,6 @@
 {
   "name": "iBooth",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "private": true,
   "license": "AGPL-3.0-only",
   "main": "./out/main/index.js",
@@ -14,7 +14,8 @@
     "electron:preview": "electron-vite preview",
     "electron:dist": "electron-vite build && electron-builder --mac --win",
     "electron:dist:mac": "electron-vite build && electron-builder --mac",
-    "electron:dist:win": "electron-vite build && electron-builder --win"
+    "electron:dist:win": "electron-vite build && electron-builder --win",
+    "electron:dist:linux": "electron-vite build && electron-builder --linux"
   },
   "dependencies": {
     "@marsidev/react-turnstile": "^1.5.3",
