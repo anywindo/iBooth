@@ -14,21 +14,27 @@
 
 iBooth combines a live camera capture booth, a visual template editor, and native hardware integration into a single, cohesive desktop application.
 
-* 📸 **Live Capture Booth**: A highly responsive, full-screen camera booth interface with countdowns and shutter effects.
-* 🎨 **Visual Template Editor**: Drag-and-drop elements, apply filters, and design custom photostrips without leaving the app.
-* 🖨️ **Instant Hardware Printing**: Native integration with operating system printer services for zero-latency physical printing.
-* ☁️ **Cloud Sync & Catalog**: Secure authentication via Supabase with ReCAPTCHA. Save, browse, and sync your photostrip templates to the cloud.
-* 🌗 **Dynamic Themes**: Beautiful, desktop-first UI with seamless Dark and Light mode support.
+* 📸 **Live Capture Booth**: Responsive, full-screen camera booth with countdowns, shutter effects, Vice LUT & customizable Duo Tone filters, and optional Live Strip MP4 / Loop GIF captures.
+* 🎨 **Visual Template Editor**: Drag-and-drop photo slots with rulers/guides, rotation controls, AI-assisted auto slot detection, and custom photostrip design inside the app.
+* 🖨️ **Instant Hardware Printing**: Native OS printer integration (macOS, Windows, Linux/CUPS) with silent multi-copy printing, CMYK gamut conversion, and built-in Test Print & Test Camera tools.
+* ☁️ **Cloud Sync, QR Sharing & Catalog**: Secure auth via Supabase & Cloudflare Turnstile (including Google OAuth), community template catalog with likes & ratings, and QR code photo sharing.
+* ⚙️ **Apple HIG-Style Settings & PIN Lock**: Organized split-view settings for Hardware & Export and Security with saved default camera, printer options, and PIN protection.
+* 🌗 **Bilingual & Dynamic Themes**: Indonesian (`id`) and English (`en`) localization with Dark and Light mode support, plus mobile portrait UI support on the web.
 
 ## 🚀 Download & Install
 
-You don't need to build from source to use iBooth! Pre-built installers are available for macOS and Windows.
+You don't need to build from source to use iBooth! Pre-built installers are available for macOS, Windows, and Linux.
 
 1. Go to the [**Releases**](https://github.com/anywindo/iBooth/releases/) page.
 2. Download the installer for your operating system:
    - **macOS (Apple Silicon)**: `iBooth-x.x.x-mac-arm64.dmg`
    - **macOS (Intel)**: `iBooth-x.x.x-mac-x64.dmg`
-   - **Windows**: `iBooth-x.x.x-win-x64.exe`
+   - **Windows (64-bit)**: `iBooth-x.x.x-win-x64.exe`
+   - **Windows (ARM64)**: `iBooth-x.x.x-win-arm64.exe`
+   - **Linux (x64 AppImage)**: `iBooth-x.x.x-linux-x86_64.AppImage`
+   - **Linux (x64 .deb)**: `iBooth-x.x.x-linux-amd64.deb`
+   - **Linux (ARM64 AppImage)**: `iBooth-x.x.x-linux-arm64.AppImage`
+   - **Linux (ARM64 .deb)**: `iBooth-x.x.x-linux-arm64.deb`
 3. Run the installer and launch iBooth.
 
 ### macOS: "App is damaged" or "Unidentified Developer"
@@ -71,13 +77,38 @@ Then launch the app again.
 > **Note**
 > These commands only modify the local copy on your Mac. They do **not** require an Apple Developer account or certificate.
 
+### Linux: Installing & Troubleshooting
+
+#### Installing the `.deb` package (Ubuntu / Debian / Raspberry Pi OS)
+```bash
+sudo apt install ./iBooth-x.x.x-linux-*.deb
+# Launch from the app menu, or via terminal:
+iBooth
+```
+
+To uninstall an older version:
+```bash
+sudo apt remove ibooth
+```
+
+#### Running the `.AppImage`
+```bash
+chmod +x iBooth-x.x.x-linux-*.AppImage
+./iBooth-x.x.x-linux-*.AppImage
+```
+
+> **Note**
+> On newer Ubuntu releases (24.04+) with stricter AppArmor / FUSE defaults:
+> - If an AppImage mentions missing FUSE, install `sudo apt install libfuse2t64` (or run with `--appimage-extract-and-run`).
+> - If Chromium reports a sandbox error, launch with `--no-sandbox`.
+
 ---
 ## 🛠️ Local Development
 
 Want to contribute or build your own version of iBooth? The project is built with **React 19**, **Vite**, and **Electron**.
 
 ### Prerequisites
-* Node.js (v18+)
+* Node.js (v22+ recommended)
 * Git
 
 ### Setup
@@ -98,13 +129,16 @@ npm run electron:dev
 ```
 
 ### Packaging for Release
-We use `electron-builder` to compile macOS and Windows binaries.
+We use `electron-builder` to compile macOS, Windows, and Linux binaries.
 ```bash
 # Build for macOS (DMG, ZIP)
 npm run electron:dist:mac
 
 # Build for Windows (NSIS EXE)
 npm run electron:dist:win
+
+# Build for Linux (AppImage, deb)
+npm run electron:dist:linux
 ```
 
 ## 📂 Architecture
@@ -112,12 +146,15 @@ npm run electron:dist:win
 iBooth's architecture isolates the frontend UI from the desktop operating system context for security and performance.
 
 * `src/` - The React frontend application.
-  * `src/screens/` - Major views (Landing, Editor, Booth, Preview, Profile).
+  * `src/screens/` - Major views (Landing, Products, Info, Download, Catalog, Editor, Booth, Preview, Profile, Share).
+  * `src/components/` - Reusable UI components, including Apple HIG settings primitives (`src/components/ui/HigSettings.jsx`).
   * `src/core/` - Canvas rendering engine (`canvas-renderer.js`), state store, and constants.
+  * `src/locales/` - Indonesian (`id`) and English (`en`) translations.
 * `electron/` - Desktop backend processes.
   * `electron/main/` - Electron main process and window management.
   * `electron/preload/` - Context isolation IPC bridge.
-  * `electron/services/` - Native system integrations (e.g., native printer service).
+  * `electron/services/` - Native system integrations (printer, media encoder, sync).
+* `build/icons/` - Standard Linux hicolor icon sizes (`16x16`–`512x512`).
 * `electron-builder.yml` - Packaging and auto-update configuration.
 
 ## 📄 License & Credits
