@@ -54,8 +54,8 @@ export function KioskPaymentScreen({
     let cancelled = false;
     const mockPayload = `QRIS-MOCK|MERCHANT:${cfg.paymentMerchantName || 'iBooth Studio'}|AMOUNT:${Number(cfg.paymentAmountIdr) || 0}|TS:${Date.now()}`;
     QRCode.toDataURL(mockPayload, {
-      width: 320,
-      margin: 2,
+      width: 760,
+      margin: 0,
       color: {
         dark: '#0f172a',
         light: '#ffffff'
@@ -114,10 +114,10 @@ export function KioskPaymentScreen({
             }}
           >
             <div style={{ textAlign: 'left' }}>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#0f172a' }}>
+              <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, color: '#0f172a' }}>
                 {t('kiosk.payment.title')}
               </h1>
-              <p style={{ margin: '2px 0 0', fontSize: 13, color: '#64748b' }}>
+              <p style={{ margin: '2px 0 0', fontSize: 16, color: '#64748b' }}>
                 {isPreview
                   ? t('kiosk.payment.preview')
                   : t('kiosk.payment.subtitle')}
@@ -133,8 +133,8 @@ export function KioskPaymentScreen({
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 6,
-                  padding: '8px 10px',
+                  gap: 8,
+                  padding: '12px 14px',
                   minHeight: 'auto',
                   minWidth: 'auto',
                   border: 'none',
@@ -142,12 +142,12 @@ export function KioskPaymentScreen({
                   background: 'transparent',
                   boxShadow: 'none',
                   color: '#334155',
-                  fontSize: 13,
+                  fontSize: 16,
                   fontWeight: 700,
                   cursor: 'pointer'
                 }}
               >
-                <Languages size={16} />
+                <Languages size={22} />
                 <span>{i18n.language === 'id' ? 'ID' : 'EN'}</span>
               </button>
               {onCancel && (
@@ -157,18 +157,18 @@ export function KioskPaymentScreen({
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 6,
-                    padding: '10px 16px',
-                    borderRadius: 10,
+                    gap: 8,
+                    padding: '14px 22px',
+                    borderRadius: 12,
                     border: '1px solid #cbd5e1',
                     background: '#ffffff',
                     color: '#334155',
-                    fontSize: 14,
+                    fontSize: 18,
                     fontWeight: 600,
                     cursor: 'pointer'
                   }}
                 >
-                  <ArrowLeft size={16} /> {t('kiosk.terms.back')}
+                  <ArrowLeft size={20} /> {t('kiosk.terms.back')}
                 </button>
               )}
             </div>
@@ -188,31 +188,31 @@ export function KioskPaymentScreen({
             <div
               style={{
                 width: '100%',
-                maxWidth: 880,
+                maxWidth: 1180,
                 display: 'flex',
                 flexWrap: 'wrap',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '48px 64px'
+                gap: '56px 72px'
               }}
             >
               {/* Left: Merchant & Price */}
-              <div style={{ flex: '1 1 320px', maxWidth: 420, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <div style={{ flex: '1 1 360px', maxWidth: 520, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 20 }}>
+                <div style={{ fontSize: 18, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   {cfg.paymentMerchantName || 'iBooth Studio'}
                 </div>
 
-                <div style={{ fontSize: 'clamp(40px, 5vw, 56px)', fontWeight: 800, lineHeight: 1.05, color: '#0f172a' }}>
+                <div style={{ fontSize: 'clamp(52px, 6vw, 72px)', fontWeight: 800, lineHeight: 1.05, color: '#0f172a' }}>
                   {formatIdr(cfg.paymentAmountIdr)}
                 </div>
 
                 {displayInstructions && (
-                  <p style={{ margin: 0, fontSize: 16, color: '#475569', lineHeight: 1.55 }}>
+                  <p style={{ margin: 0, fontSize: 22, color: '#475569', lineHeight: 1.55 }}>
                     {displayInstructions}
                   </p>
                 )}
 
-                <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>
+                <div style={{ fontSize: 16, color: '#64748b', marginTop: 4 }}>
                   {t('kiosk.payment.mockupNote')}
                 </div>
               </div>
@@ -221,10 +221,6 @@ export function KioskPaymentScreen({
               <div
                 style={{
                   flex: '0 0 auto',
-                  padding: 20,
-                  borderRadius: 24,
-                  border: '2px dashed #cbd5e1',
-                  backgroundColor: '#f8fafc',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center'
@@ -234,10 +230,10 @@ export function KioskPaymentScreen({
                   <img
                     src={qrDataUrl}
                     alt="Mock QRIS Payment Code"
-                    style={{ width: 300, height: 300, display: 'block', borderRadius: 12 }}
+                    style={{ width: 'min(640px, 60vw)', height: 'auto', maxHeight: '74vh', aspectRatio: '1 / 1', objectFit: 'contain', display: 'block' }}
                   />
                 ) : (
-                  <div style={{ width: 300, height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: 14 }}>
+                  <div style={{ width: 'min(640px, 60vw)', height: 'auto', aspectRatio: '1 / 1', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: 18 }}>
                     {t('kiosk.payment.generatingQr')}
                   </div>
                 )}
@@ -259,8 +255,8 @@ export function KioskPaymentScreen({
               flexShrink: 0
             }}
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, color: '#475569' }}>
-              <Clock size={16} /> {t('kiosk.payment.waiting')}
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 18, fontWeight: 600, color: '#475569' }}>
+              <Clock size={20} /> {t('kiosk.payment.waiting')}
             </span>
 
             <button
@@ -272,17 +268,17 @@ export function KioskPaymentScreen({
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 8,
-                padding: '14px 34px',
+                padding: '16px 40px',
                 borderRadius: 999,
                 border: 'none',
                 backgroundColor: accent,
                 color: buttonTextColor,
-                fontSize: 16,
+                fontSize: 18,
                 fontWeight: 700,
                 cursor: isConfirming ? 'wait' : 'pointer'
               }}
             >
-              <CheckCircle2 size={18} />
+              <CheckCircle2 size={20} />
               {isConfirming ? t('kiosk.payment.confirming') : t('kiosk.payment.simulatePaid')}
             </button>
           </div>
