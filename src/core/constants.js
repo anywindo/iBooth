@@ -86,10 +86,12 @@ export const DEFAULT_KIOSK_SETTINGS = {
   termsEnabled: true,
   termsTitle: 'Terms & Privacy',
   customTermsMarkdown: '',
-  // Payment mockup (QRIS)
+  // Payment (Midtrans QRIS)
   paymentEnabled: true,
   paymentMerchantName: 'iBooth Studio',
   paymentAmountIdr: 25000,
+  paymentAcquirer: 'gopay',
+  paymentTimeoutSeconds: 300,
   paymentSubtitle: 'Scan the QRIS code with your e-wallet or mobile banking app',
   // Main UI branding overrides (kiosk mode only)
   mainUiAccentColor: '#6d28d9',

@@ -1,10 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import QRCode from 'qrcode';
-import { ArrowLeft, CheckCircle2, Clock, Languages } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  ExternalLink,
+  Languages,
+  RefreshCw,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toggleLanguage } from '../i18n.js';
 import { DEFAULT_KIOSK_SETTINGS } from '../core/constants.js';
+import {
+  cancelQrisTransaction,
+  createQrisCharge,
+  getQrisStatus,
+} from '../core/midtransService.js';
 
 function getContrastTextColor(hexColor) {
   if (!hexColor || typeof hexColor !== 'string') return '#ffffff';
@@ -24,11 +39,18 @@ function formatIdr(amount) {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
       currency: 'IDR',
-      maximumFractionDigits: 0
+      maximumFractionDigits: 0,
     }).format(num);
   } catch {
     return `Rp ${num.toLocaleString('id-ID')}`;
   }
+}
+
+function formatCountdown(seconds) {
+  const safe = Math.max(0, Math.floor(seconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 export function KioskPaymentScreen({
@@ -36,41 +58,220 @@ export function KioskPaymentScreen({
   settings,
   onPaid,
   onCancel,
-  isPreview = false
+  isPreview = false,
 }) {
   const { t, i18n } = useTranslation();
   const cfg = { ...DEFAULT_KIOSK_SETTINGS, ...(settings || {}) };
-  const [qrDataUrl, setQrDataUrl] = useState('');
-  const [isConfirming, setIsConfirming] = useState(false);
+  const timeoutSec = Math.min(900, Math.max(60, Number(cfg.paymentTimeoutSeconds) || 300));
   const accent = cfg.welcomeAccentColor || '#6d28d9';
   const buttonTextColor = getContrastTextColor(accent);
   const displayInstructions = !cfg.paymentSubtitle || cfg.paymentSubtitle === DEFAULT_KIOSK_SETTINGS.paymentSubtitle
     ? t('kiosk.payment.instructions')
     : cfg.paymentSubtitle;
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setIsConfirming(false);
-    let cancelled = false;
-    const mockPayload = `QRIS-MOCK|MERCHANT:${cfg.paymentMerchantName || 'iBooth Studio'}|AMOUNT:${Number(cfg.paymentAmountIdr) || 0}|TS:${Date.now()}`;
-    QRCode.toDataURL(mockPayload, {
-      width: 320,
-      margin: 2,
-      color: {
-        dark: '#0f172a',
-        light: '#ffffff'
+  const [phase, setPhase] = useState('loading'); // loading | pending | paid | expired | error
+  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [charge, setCharge] = useState(null);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [secondsLeft, setSecondsLeft] = useState(timeoutSec);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
+
+  const attemptRef = useRef(0);
+  const activeOrderIdRef = useRef(null);
+  const phaseRef = useRef('loading');
+
+  const updatePhase = useCallback((nextPhase) => {
+    phaseRef.current = nextPhase;
+    setPhase(nextPhase);
+  }, []);
+
+  const renderQrFromPayload = useCallback(async (payload, fallbackUrl, attemptId) => {
+    if (payload) {
+      try {
+        const url = await QRCode.toDataURL(payload, {
+          width: 760,
+          margin: 0,
+          color: { dark: '#0f172a', light: '#ffffff' },
+        });
+        if (attemptRef.current === attemptId) {
+          setQrDataUrl(url);
+        }
+        return;
+      } catch {
+        // Fall through to Midtrans-hosted PNG URL
       }
-    })
-      .then((url) => {
-        if (!cancelled) setQrDataUrl(url);
-      })
-      .catch(() => {
-        if (!cancelled) setQrDataUrl('');
+    }
+    if (attemptRef.current === attemptId) {
+      setQrDataUrl(fallbackUrl || '');
+    }
+  }, []);
+
+  const startLiveCharge = useCallback(async () => {
+    const attemptId = ++attemptRef.current;
+    activeOrderIdRef.current = null;
+    updatePhase('loading');
+    setCharge(null);
+    setQrDataUrl('');
+    setErrorMessage('');
+    setCopiedUrl(false);
+    setSecondsLeft(timeoutSec);
+
+    try {
+      const result = await createQrisCharge({
+        amount: Math.max(1000, Math.round(Number(cfg.paymentAmountIdr) || 25000)),
+        merchantName: cfg.paymentMerchantName || 'iBooth Studio',
+        acquirer: cfg.paymentAcquirer || 'gopay',
+        itemName: 'iBooth Photo Session',
       });
-    return () => {
-      cancelled = true;
+
+      if (attemptRef.current !== attemptId) {
+        if (result?.orderId) {
+          cancelQrisTransaction(result.orderId).catch(() => {});
+        }
+        return;
+      }
+
+      activeOrderIdRef.current = result.orderId;
+      setCharge(result);
+      updatePhase('pending');
+      if (result.qrUrlV2) {
+        setQrDataUrl(result.qrUrlV2);
+      } else {
+        await renderQrFromPayload(result.qrString, result.qrUrl, attemptId);
+      }
+    } catch (err) {
+      if (attemptRef.current !== attemptId) return;
+      setErrorMessage(err?.message || 'Failed to create QRIS transaction');
+      updatePhase('error');
+    }
+  }, [
+    cfg.paymentAmountIdr,
+    cfg.paymentMerchantName,
+    cfg.paymentAcquirer,
+    timeoutSec,
+    renderQrFromPayload,
+    updatePhase,
+  ]);
+
+  // Initialize on open; cancel pending Midtrans transaction on close
+  useEffect(() => {
+    if (!isOpen) {
+      attemptRef.current += 1;
+      const pendingOrderId = activeOrderIdRef.current;
+      activeOrderIdRef.current = null;
+      if (!isPreview && pendingOrderId && phaseRef.current === 'pending') {
+        cancelQrisTransaction(pendingOrderId).catch(() => {});
+      }
+      return undefined;
+    }
+
+    setIsConfirming(false);
+
+    if (isPreview) {
+      const attemptId = ++attemptRef.current;
+      activeOrderIdRef.current = null;
+      setCharge(null);
+      setErrorMessage('');
+      setSecondsLeft(timeoutSec);
+      updatePhase('pending');
+      const mockPayload = `QRIS-MOCK|MERCHANT:${cfg.paymentMerchantName || 'iBooth Studio'}|AMOUNT:${Number(cfg.paymentAmountIdr) || 0}|TS:${Date.now()}`;
+      renderQrFromPayload(mockPayload, '', attemptId);
+      return undefined;
+    }
+
+    startLiveCharge();
+    return undefined;
+  }, [
+    isOpen,
+    isPreview,
+    cfg.paymentMerchantName,
+    cfg.paymentAmountIdr,
+    timeoutSec,
+    renderQrFromPayload,
+    startLiveCharge,
+    updatePhase,
+  ]);
+
+  // Live mode: 1-second UI countdown & timeout cancellation
+  useEffect(() => {
+    if (!isOpen || isPreview || phase !== 'pending') return undefined;
+
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          const attemptId = attemptRef.current;
+          const orderId = activeOrderIdRef.current;
+          if (orderId) {
+            getQrisStatus(orderId)
+              .then((res) => {
+                if (attemptRef.current !== attemptId || phaseRef.current !== 'pending') return;
+                if (res?.paid) {
+                  activeOrderIdRef.current = null;
+                  updatePhase('paid');
+                  setTimeout(() => {
+                    if (attemptRef.current === attemptId) onPaid?.();
+                  }, 900);
+                } else {
+                  activeOrderIdRef.current = null;
+                  cancelQrisTransaction(orderId).catch(() => {});
+                  updatePhase('expired');
+                }
+              })
+              .catch(() => {
+                if (attemptRef.current !== attemptId || phaseRef.current !== 'pending') return;
+                activeOrderIdRef.current = null;
+                cancelQrisTransaction(orderId).catch(() => {});
+                updatePhase('expired');
+              });
+          } else {
+            updatePhase('expired');
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isOpen, isPreview, phase, onPaid, updatePhase]);
+
+  // Live mode: Poll status every 3 seconds while pending
+  useEffect(() => {
+    if (!isOpen || isPreview || phase !== 'pending' || !charge?.orderId) return undefined;
+
+    const attemptId = attemptRef.current;
+    const orderId = charge.orderId;
+    let inFlight = false;
+
+    const poll = async () => {
+      if (inFlight || attemptRef.current !== attemptId || phaseRef.current !== 'pending') return;
+      inFlight = true;
+      try {
+        const res = await getQrisStatus(orderId);
+        if (attemptRef.current !== attemptId || phaseRef.current !== 'pending') return;
+
+        if (res?.paid) {
+          activeOrderIdRef.current = null;
+          updatePhase('paid');
+          setTimeout(() => {
+            if (attemptRef.current === attemptId) onPaid?.();
+          }, 900);
+        } else if (['expire', 'cancel', 'deny'].includes(res?.status)) {
+          activeOrderIdRef.current = null;
+          updatePhase('expired');
+        }
+      } catch {
+        // Ignore transient polling errors and try again on next tick
+      } finally {
+        inFlight = false;
+      }
     };
-  }, [isOpen, cfg.paymentMerchantName, cfg.paymentAmountIdr]);
+
+    const interval = setInterval(poll, 3000);
+    return () => clearInterval(interval);
+  }, [isOpen, isPreview, phase, charge?.orderId, onPaid, updatePhase]);
 
   const handleSimulatePaid = () => {
     if (isConfirming) return;
@@ -79,6 +280,37 @@ export function KioskPaymentScreen({
       onPaid?.();
       setIsConfirming(false);
     }, 350);
+  };
+
+  const handleCancelClick = () => {
+    attemptRef.current += 1;
+    const pendingOrderId = activeOrderIdRef.current;
+    activeOrderIdRef.current = null;
+    if (!isPreview && pendingOrderId && phaseRef.current === 'pending') {
+      cancelQrisTransaction(pendingOrderId).catch(() => {});
+    }
+    onCancel?.();
+  };
+
+  const handleCopyQrUrl = async () => {
+    const urlToCopy = charge?.qrUrl || charge?.qrUrlV2;
+    if (!urlToCopy) return;
+    try {
+      await navigator.clipboard.writeText(urlToCopy);
+      setCopiedUrl(true);
+      setTimeout(() => setCopiedUrl(false), 2000);
+    } catch {
+      // Clipboard may be blocked in some contexts
+    }
+  };
+
+  const handleOpenSimulator = () => {
+    const url = charge?.simulatorUrl || 'https://simulator.sandbox.midtrans.com/v2/qris/index';
+    if (window.electronAPI?.auth?.openExternal) {
+      window.electronAPI.auth.openExternal(url);
+    } else {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (
@@ -97,10 +329,10 @@ export function KioskPaymentScreen({
             flexDirection: 'column',
             backgroundColor: '#ffffff',
             color: '#0f172a',
-            overflow: 'hidden'
+            overflow: 'hidden',
           }}
         >
-          {/* Full-width top header (matching Terms & Privacy layout) */}
+          {/* Full-width top header */}
           <div
             style={{
               display: 'flex',
@@ -110,17 +342,17 @@ export function KioskPaymentScreen({
               padding: '20px 32px',
               borderBottom: '1px solid #e2e8f0',
               backgroundColor: '#f8fafc',
-              flexShrink: 0
+              flexShrink: 0,
             }}
           >
             <div style={{ textAlign: 'left' }}>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#0f172a' }}>
-                {t('kiosk.payment.title')}
-              </h1>
-              <p style={{ margin: '2px 0 0', fontSize: 13, color: '#64748b' }}>
-                {isPreview
-                  ? t('kiosk.payment.preview')
-                  : t('kiosk.payment.subtitle')}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, color: '#0f172a' }}>
+                  {t('kiosk.payment.title')}
+                </h1>
+              </div>
+              <p style={{ margin: '2px 0 0', fontSize: 16, color: '#64748b' }}>
+                {isPreview ? t('kiosk.payment.preview') : t('kiosk.payment.subtitle')}
               </p>
             </div>
 
@@ -133,8 +365,8 @@ export function KioskPaymentScreen({
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 6,
-                  padding: '8px 10px',
+                  gap: 8,
+                  padding: '12px 14px',
                   minHeight: 'auto',
                   minWidth: 'auto',
                   border: 'none',
@@ -142,33 +374,33 @@ export function KioskPaymentScreen({
                   background: 'transparent',
                   boxShadow: 'none',
                   color: '#334155',
-                  fontSize: 13,
+                  fontSize: 16,
                   fontWeight: 700,
-                  cursor: 'pointer'
+                  cursor: 'pointer',
                 }}
               >
-                <Languages size={16} />
+                <Languages size={22} />
                 <span>{i18n.language === 'id' ? 'ID' : 'EN'}</span>
               </button>
               {onCancel && (
                 <button
                   type="button"
-                  onClick={onCancel}
+                  onClick={handleCancelClick}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 6,
-                    padding: '10px 16px',
-                    borderRadius: 10,
+                    gap: 8,
+                    padding: '14px 22px',
+                    borderRadius: 12,
                     border: '1px solid #cbd5e1',
                     background: '#ffffff',
                     color: '#334155',
-                    fontSize: 14,
+                    fontSize: 18,
                     fontWeight: 600,
-                    cursor: 'pointer'
+                    cursor: 'pointer',
                   }}
                 >
-                  <ArrowLeft size={16} /> {t('kiosk.terms.back')}
+                  <ArrowLeft size={20} /> {t('kiosk.terms.back')}
                 </button>
               )}
             </div>
@@ -182,62 +414,278 @@ export function KioskPaymentScreen({
               alignItems: 'center',
               justifyContent: 'center',
               padding: '32px 24px',
-              overflowY: 'auto'
+              overflowY: 'auto',
             }}
           >
             <div
               style={{
                 width: '100%',
-                maxWidth: 880,
+                maxWidth: 1180,
                 display: 'flex',
                 flexWrap: 'wrap',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '48px 64px'
+                gap: '56px 72px',
               }}
             >
-              {/* Left: Merchant & Price */}
-              <div style={{ flex: '1 1 320px', maxWidth: 420, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              {/* Left: Merchant, Price & Status details */}
+              <div
+                style={{
+                  flex: '1 1 360px',
+                  maxWidth: 520,
+                  textAlign: 'left',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 20,
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 18,
+                    fontWeight: 700,
+                    color: '#64748b',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                  }}
+                >
                   {cfg.paymentMerchantName || 'iBooth Studio'}
                 </div>
 
-                <div style={{ fontSize: 'clamp(40px, 5vw, 56px)', fontWeight: 800, lineHeight: 1.05, color: '#0f172a' }}>
+                <div
+                  style={{
+                    fontSize: 'clamp(52px, 6vw, 72px)',
+                    fontWeight: 800,
+                    lineHeight: 1.05,
+                    color: '#0f172a',
+                  }}
+                >
                   {formatIdr(cfg.paymentAmountIdr)}
                 </div>
 
                 {displayInstructions && (
-                  <p style={{ margin: 0, fontSize: 16, color: '#475569', lineHeight: 1.55 }}>
+                  <p style={{ margin: 0, fontSize: 22, color: '#475569', lineHeight: 1.55 }}>
                     {displayInstructions}
                   </p>
                 )}
 
-                <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>
-                  {t('kiosk.payment.mockupNote')}
-                </div>
+                {isPreview && (
+                  <div style={{ fontSize: 16, color: '#64748b', marginTop: 4 }}>
+                    {t('kiosk.payment.mockupNote')}
+                  </div>
+                )}
+
+                {!isPreview && charge?.orderId && (
+                  <div style={{ fontSize: 16, color: '#64748b', fontFamily: 'monospace' }}>
+                    {t('kiosk.payment.orderId')}: {charge.orderId}
+                  </div>
+                )}
+
+                {!isPreview && charge?.isSandbox && phase === 'pending' && (
+                  <div
+                    style={{
+                      marginTop: 4,
+                      padding: '14px 16px',
+                      borderRadius: 12,
+                      border: '1px solid #fde68a',
+                      backgroundColor: '#fffbeb',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 12,
+                    }}
+                  >
+                    <div style={{ fontSize: 15, color: '#92400e', lineHeight: 1.45 }}>
+                      {t('kiosk.payment.sandboxHint')}
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                      {(charge.qrUrl || charge.qrUrlV2) && (
+                        <button
+                          type="button"
+                          onClick={handleCopyQrUrl}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            padding: '10px 16px',
+                            borderRadius: 10,
+                            border: '1px solid #f59e0b',
+                            background: '#ffffff',
+                            color: '#92400e',
+                            fontSize: 15,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {copiedUrl ? <Check size={18} /> : <Copy size={18} />}
+                          {copiedUrl ? t('kiosk.payment.copiedQrUrl') : t('kiosk.payment.copyQrUrl')}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleOpenSimulator}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          padding: '10px 16px',
+                          borderRadius: 10,
+                          border: 'none',
+                          background: '#d97706',
+                          color: '#ffffff',
+                          fontSize: 15,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <ExternalLink size={18} />
+                        {t('kiosk.payment.openSimulator')}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {/* Right: Large QR Code */}
+              {/* Right: QR Code / State Card */}
               <div
                 style={{
                   flex: '0 0 auto',
-                  padding: 20,
-                  borderRadius: 24,
-                  border: '2px dashed #cbd5e1',
-                  backgroundColor: '#f8fafc',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center'
+                  justifyContent: 'center',
                 }}
               >
-                {qrDataUrl ? (
+                {phase === 'paid' ? (
+                  <div
+                    style={{
+                      width: 300,
+                      height: 300,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 14,
+                      textAlign: 'center',
+                      color: '#15803d',
+                    }}
+                  >
+                    <CheckCircle2 size={64} />
+                    <div style={{ fontSize: 20, fontWeight: 800 }}>
+                      {t('kiosk.payment.paidSuccess')}
+                    </div>
+                  </div>
+                ) : phase === 'expired' ? (
+                  <div
+                    style={{
+                      width: 300,
+                      height: 300,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 12,
+                      textAlign: 'center',
+                      padding: 16,
+                    }}
+                  >
+                    <Clock size={44} color="#dc2626" />
+                    <div style={{ fontSize: 18, fontWeight: 700, color: '#0f172a' }}>
+                      {t('kiosk.payment.expiredTitle')}
+                    </div>
+                    <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.45 }}>
+                      {t('kiosk.payment.expiredDesc')}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={startLiveCharge}
+                      style={{
+                        marginTop: 6,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        padding: '10px 18px',
+                        borderRadius: 999,
+                        border: 'none',
+                        backgroundColor: accent,
+                        color: buttonTextColor,
+                        fontSize: 14,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <RefreshCw size={15} /> {t('kiosk.payment.retryQr')}
+                    </button>
+                  </div>
+                ) : phase === 'error' ? (
+                  <div
+                    style={{
+                      width: 300,
+                      height: 300,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 12,
+                      textAlign: 'center',
+                      padding: 16,
+                    }}
+                  >
+                    <AlertCircle size={44} color="#dc2626" />
+                    <div style={{ fontSize: 17, fontWeight: 700, color: '#0f172a' }}>
+                      {t('kiosk.payment.errorTitle')}
+                    </div>
+                    <div style={{ fontSize: 12, color: '#dc2626', lineHeight: 1.45, wordBreak: 'break-word' }}>
+                      {errorMessage}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={startLiveCharge}
+                      style={{
+                        marginTop: 6,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        padding: '10px 18px',
+                        borderRadius: 999,
+                        border: 'none',
+                        backgroundColor: accent,
+                        color: buttonTextColor,
+                        fontSize: 14,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <RefreshCw size={15} /> {t('kiosk.payment.retryQr')}
+                    </button>
+                  </div>
+                ) : qrDataUrl ? (
                   <img
                     src={qrDataUrl}
-                    alt="Mock QRIS Payment Code"
-                    style={{ width: 300, height: 300, display: 'block', borderRadius: 12 }}
+                    alt="QRIS Payment Code"
+                    onError={() => {
+                      if (!isPreview && charge?.qrUrlV2 && qrDataUrl === charge.qrUrlV2) {
+                        renderQrFromPayload(charge.qrString, charge.qrUrl, attemptRef.current);
+                      }
+                    }}
+                    style={{
+                      width: 'min(640px, 60vw)',
+                      height: 'auto',
+                      maxHeight: '74vh',
+                      aspectRatio: isPreview ? '1 / 1' : undefined,
+                      objectFit: 'contain',
+                      display: 'block',
+                    }}
                   />
                 ) : (
-                  <div style={{ width: 300, height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: 14 }}>
+                  <div
+                    style={{
+                      width: 300,
+                      height: 300,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#64748b',
+                      fontSize: 14,
+                    }}
+                  >
                     {t('kiosk.payment.generatingQr')}
                   </div>
                 )}
@@ -245,7 +693,7 @@ export function KioskPaymentScreen({
             </div>
           </div>
 
-          {/* Full-width sticky footer (matching Terms & Privacy layout) */}
+          {/* Full-width sticky footer */}
           <div
             style={{
               display: 'flex',
@@ -256,35 +704,79 @@ export function KioskPaymentScreen({
               padding: '20px 32px',
               borderTop: '1px solid #e2e8f0',
               backgroundColor: '#f8fafc',
-              flexShrink: 0
+              flexShrink: 0,
             }}
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, color: '#475569' }}>
-              <Clock size={16} /> {t('kiosk.payment.waiting')}
-            </span>
-
-            <button
-              type="button"
-              disabled={isConfirming}
-              onClick={handleSimulatePaid}
+            <span
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                padding: '14px 34px',
-                borderRadius: 999,
-                border: 'none',
-                backgroundColor: accent,
-                color: buttonTextColor,
-                fontSize: 16,
-                fontWeight: 700,
-                cursor: isConfirming ? 'wait' : 'pointer'
+                gap: 10,
+                fontSize: 18,
+                fontWeight: 600,
+                color: phase === 'paid' ? '#15803d' : phase === 'expired' || phase === 'error' ? '#dc2626' : '#475569',
               }}
             >
-              <CheckCircle2 size={18} />
-              {isConfirming ? t('kiosk.payment.confirming') : t('kiosk.payment.simulatePaid')}
-            </button>
+              <Clock size={20} />
+              {phase === 'paid'
+                ? t('kiosk.payment.paidSuccess')
+                : phase === 'expired'
+                  ? t('kiosk.payment.expiredTitle')
+                  : phase === 'error'
+                    ? t('kiosk.payment.errorTitle')
+                    : isPreview
+                      ? t('kiosk.payment.waiting')
+                      : `${t('kiosk.payment.waiting')} (${t('kiosk.payment.timeRemaining')}: ${formatCountdown(secondsLeft)})`}
+            </span>
+
+            {isPreview ? (
+              <button
+                type="button"
+                disabled={isConfirming}
+                onClick={handleSimulatePaid}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  padding: '16px 40px',
+                  borderRadius: 999,
+                  border: 'none',
+                  backgroundColor: accent,
+                  color: buttonTextColor,
+                  fontSize: 18,
+                  fontWeight: 700,
+                  cursor: isConfirming ? 'wait' : 'pointer',
+                }}
+              >
+                <CheckCircle2 size={20} />
+                {isConfirming ? t('kiosk.payment.confirming') : t('kiosk.payment.simulatePaid')}
+              </button>
+            ) : (
+              onCancel && (
+                <button
+                  type="button"
+                  onClick={handleCancelClick}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    padding: '16px 28px',
+                    borderRadius: 999,
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: '#ffffff',
+                    color: '#334155',
+                    fontSize: 18,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <ArrowLeft size={20} />
+                  {t('kiosk.payment.cancelAndBack')}
+                </button>
+              )
+            )}
           </div>
         </motion.div>
       )}

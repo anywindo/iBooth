@@ -1807,10 +1807,40 @@ export default function ProfileScreen({ navigate }) {
                       <Input
                         id="kiosk-payment-amount"
                         type="number"
-                        min={0}
+                        min={1000}
                         step={1000}
                         value={kioskSettings?.paymentAmountIdr ?? 25000}
                         onChange={(e) => setKioskSettings({ ...kioskSettings, paymentAmountIdr: Math.max(0, Number(e.target.value) || 0) })}
+                      />
+                    </div>
+                  </HigSettingsRow>
+
+                  <HigSettingsRow label={t('settingsTabs.qrisAcquirer')} htmlFor="kiosk-payment-acquirer">
+                    <div className="hig-row-control--compact">
+                      <Select
+                        id="kiosk-payment-acquirer"
+                        value={kioskSettings?.paymentAcquirer || 'gopay'}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentAcquirer: e.target.value })}
+                      >
+                        <option value="gopay">GoPay (QRIS)</option>
+                        <option value="airpay shopee">ShopeePay (QRIS)</option>
+                      </Select>
+                    </div>
+                  </HigSettingsRow>
+
+                  <HigSettingsRow label={t('settingsTabs.paymentTimeoutSec')} htmlFor="kiosk-payment-timeout">
+                    <div className="hig-row-control--number" style={{ width: '140px' }}>
+                      <Input
+                        id="kiosk-payment-timeout"
+                        type="number"
+                        min={60}
+                        max={900}
+                        step={30}
+                        value={kioskSettings?.paymentTimeoutSeconds ?? 300}
+                        onChange={(e) => setKioskSettings({
+                          ...kioskSettings,
+                          paymentTimeoutSeconds: Math.min(900, Math.max(60, Number(e.target.value) || 300))
+                        })}
                       />
                     </div>
                   </HigSettingsRow>
