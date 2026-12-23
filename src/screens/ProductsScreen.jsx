@@ -116,48 +116,6 @@ export default function ProductsScreen() {
               <p className="dl-subtitle">{t('products.subtitle')}</p>
             </section>
 
-            {/* Session Workflow */}
-            <section className="dl-section" aria-labelledby="products-workflow-title">
-              <div className="dl-section-header">
-                <h2 id="products-workflow-title">{t('products.workflowTitle')}</h2>
-              </div>
-
-              <div className="dl-group dl-wf-grid">
-                {workflow.map((step) => (
-                  <div key={step.num} className="dl-wf-step">
-                    <span className="dl-wf-num">{step.num}</span>
-                    <h3>{step.title}</h3>
-                    <p>{step.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Core Capabilities */}
-            <section className="dl-section" aria-labelledby="products-cap-title">
-              <div className="dl-section-header dl-section-header-stack">
-                <h2 id="products-cap-title">{t('products.capTitle')}</h2>
-                <p className="dl-section-sub">{t('products.capSubtitle')}</p>
-              </div>
-
-              <div className="dl-group dl-cap-grid">
-                {capabilities.map((cap) => {
-                  const Icon = cap.icon;
-                  return (
-                    <article key={cap.title} className="dl-cap-cell">
-                      <span className="dl-feature-icon" aria-hidden="true">
-                        <Icon size={22} weight="duotone" />
-                      </span>
-                      <div className="dl-cap-text">
-                        <h3>{cap.title}</h3>
-                        <p>{cap.desc}</p>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-
             {/* Concise Ecosystem Guide */}
             <section className="dl-section" aria-labelledby="products-eco-title">
               <div className="dl-section-header dl-section-header-stack">
@@ -205,8 +163,50 @@ export default function ProductsScreen() {
                 })}
               </div>
             </section>
+
+            {/* Session Workflow */}
+            <section className="dl-section" aria-labelledby="products-workflow-title">
+              <div className="dl-section-header">
+                <h2 id="products-workflow-title">{t('products.workflowTitle')}</h2>
+              </div>
+
+              <div className="dl-group dl-wf-grid">
+                {workflow.map((step) => (
+                  <div key={step.num} className="dl-wf-step">
+                    <span className="dl-wf-num">{step.num}</span>
+                    <h3>{step.title}</h3>
+                    <p>{step.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Core Capabilities */}
+            <section className="dl-section" aria-labelledby="products-cap-title">
+              <div className="dl-section-header dl-section-header-stack">
+                <h2 id="products-cap-title">{t('products.capTitle')}</h2>
+                <p className="dl-section-sub">{t('products.capSubtitle')}</p>
+              </div>
+
+              <div className="dl-group dl-cap-grid">
+                {capabilities.map((cap) => {
+                  const Icon = cap.icon;
+                  return (
+                    <article key={cap.title} className="dl-cap-cell">
+                      <span className="dl-feature-icon" aria-hidden="true">
+                        <Icon size={22} weight="duotone" />
+                      </span>
+                      <div className="dl-cap-text">
+                        <h3>{cap.title}</h3>
+                        <p>{cap.desc}</p>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
           </div>
-          <SiteFooter className="dl-info-footer" />
+          <SiteFooter variant="rich" />
         </div>
       </div>
     </AppShell>

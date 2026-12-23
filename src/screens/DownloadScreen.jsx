@@ -542,7 +542,7 @@ export default function DownloadScreen() {
           </section>
 
           </div>
-          <SiteFooter className="dl-info-footer" />
+          <SiteFooter variant="rich" />
         </div>
       </div>
     </AppShell>

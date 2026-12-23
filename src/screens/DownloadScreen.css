@@ -222,8 +222,17 @@
 }
 
 .dl-btn-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
   filter: brightness(1.08);
   box-shadow: 0 10px 26px var(--dl-accent-soft);
+}
+
+.dl-btn-primary:active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
 }
 
 .dl-btn-secondary {
@@ -1198,7 +1207,25 @@
 }
 
 .dl-eco-row {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.dl-eco-row .dl-version-info {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.dl-eco-row > .dl-btn {
+  flex-shrink: 0;
+  inline-size: 204px;
+  block-size: 42px;
+  padding-block: 0;
+}
+
+.dl-eco-row > .dl-eco-soon {
+  flex-shrink: 0;
+  min-inline-size: 204px;
+  text-align: center;
 }
 
 .dl-eco-row.is-upcoming:hover {
@@ -1238,8 +1265,8 @@
    Beranda (LandingScreen) — Reference Structure, Native iBooth Style
    ========================================================================== */
 .dl-home-container {
-  gap: clamp(2.75rem, 5.5vw, 4.5rem);
-  padding-block-start: clamp(2.5rem, 6vw, 4.5rem);
+  gap: clamp(4rem, 8vw, 6.5rem);
+  padding-block-start: clamp(3rem, 7vw, 5.25rem);
 }
 
 /* Left-Aligned Editorial Hero */
@@ -1247,14 +1274,36 @@
   display: grid;
   justify-items: start;
   text-align: start;
-  gap: clamp(2rem, 4vw, 2.75rem);
+  gap: clamp(3.25rem, 7.5vw, 5.5rem);
+}
+
+/* Scroll Reveal */
+.dl-reveal {
+  opacity: 0;
+  translate: 0 28px;
+  transition:
+    opacity 700ms ease,
+    translate 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dl-reveal.is-revealed {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-reveal {
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
 }
 
 .dl-home-hero-copy {
   display: grid;
   justify-items: start;
   text-align: start;
-  gap: 1.05rem;
+  gap: 1.4rem;
   max-inline-size: 760px;
 }
 
@@ -1293,7 +1342,7 @@
 
 .dl-home-kiosk-band {
   display: grid;
-  gap: 0.9rem;
+  gap: 1.5rem;
 }
 
 .dl-home-center-sub {
@@ -1324,18 +1373,54 @@
 .dl-home-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-block-start: 0.35rem;
+  gap: 0.9rem;
+  margin-block-start: 0.6rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dl-home-hero-copy .dl-home-actions .dl-btn {
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, scale 150ms ease, color 150ms ease, translate 200ms ease;
+  }
+
+  .dl-home-hero-copy .dl-home-actions .dl-btn:hover {
+    translate: 0 -3px;
+  }
+
+  .dl-home-hero-copy .dl-home-actions .dl-btn:hover svg {
+    animation: dl-home-btn-icon 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .dl-home-hero-copy .dl-home-actions .dl-btn svg {
+    transition: scale 200ms ease, rotate 200ms ease;
+  }
+}
+
+@keyframes dl-home-btn-icon {
+  0% {
+    scale: 1;
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  55% {
+    scale: 1.22;
+    translate: 0 -2px;
+    rotate: -8deg;
+  }
+  100% {
+    scale: 1.1;
+    translate: 0 0;
+    rotate: 0deg;
+  }
 }
 
 .dl-home-stats {
-  margin: 0.85rem 0 0;
-  padding-block-start: 1.25rem;
+  margin: 1.25rem 0 0;
+  padding-block-start: 1.7rem;
   border-block-start: 1px solid var(--line);
   inline-size: 100%;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 1.5rem;
 }
 
 .dl-home-stat {
@@ -1368,9 +1453,9 @@
   border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--panel);
-  padding: 0.85rem;
+  padding: 1.1rem;
   display: grid;
-  gap: 0.75rem;
+  gap: 1.1rem;
   box-shadow: var(--dl-shadow);
 }
 
@@ -1431,9 +1516,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-start;
-  gap: 1rem 2rem;
-  padding: 1rem 1.5rem;
+  justify-content: space-between;
+  gap: 1.25rem 2.5rem;
+  padding: 1.25rem 1.75rem;
 }
 
 .dl-home-strip-item {
@@ -1455,7 +1540,7 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 0.75rem 1.5rem;
+  gap: 1rem 2.25rem;
   padding-inline: 0.15rem;
 }
 
@@ -1495,7 +1580,7 @@
 .dl-home-steps-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.9rem;
+  gap: 1.35rem;
 }
 
 @media (min-width: 640px) {
@@ -1533,14 +1618,11 @@
 }
 
 .dl-home-step-icon {
-  inline-size: 44px;
-  block-size: 44px;
-  border-radius: 12px;
-  background: var(--dl-accent-soft);
+  background: transparent;
   color: var(--accent);
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .dl-home-step-card h3 {
@@ -1599,26 +1681,26 @@
 .dl-home-creators-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.25rem;
+  gap: 0.4rem;
 }
 
 @media (min-width: 820px) {
   .dl-home-creators-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
+    gap: 0.85rem;
   }
 }
 
 .dl-home-creators-col {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.4rem;
 }
 
 .dl-home-creator-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.7rem 0.85rem;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
   border-radius: 10px;
   border: 1px solid transparent;
   transition: background-color 150ms ease, border-color 150ms ease;
@@ -1679,7 +1761,7 @@
 .dl-home-trending-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
+  gap: 1.35rem;
 }
 
 @media (min-width: 960px) {
@@ -1719,9 +1801,9 @@
 }
 
 .dl-home-tpl-body {
-  padding: 0.8rem 0.95rem 0.9rem;
+  padding: 1rem 1.05rem 1.05rem;
   display: grid;
-  gap: 0.18rem;
+  gap: 0.35rem;
   border-block-start: 1px solid var(--line);
 }
 
@@ -1749,7 +1831,7 @@
 .dl-home-updates-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: 1.5rem;
 }
 
 @media (min-width: 820px) {
@@ -1761,8 +1843,8 @@
 .dl-home-update-card {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding: 1.25rem;
+  gap: 0.95rem;
+  padding: 1.5rem;
   border-radius: 14px;
   border: 1px solid var(--line);
   background: var(--panel);
@@ -1819,11 +1901,11 @@
   border-radius: 18px;
   border: 1px solid var(--line);
   background: var(--dl-surface-subtle);
-  padding: clamp(2.25rem, 5vw, 3.5rem) clamp(1.25rem, 3vw, 2.5rem);
+  padding: clamp(2.5rem, 5.5vw, 4rem) clamp(1.5rem, 3.5vw, 3rem);
   text-align: start;
   display: grid;
   justify-items: start;
-  gap: 1.25rem;
+  gap: 1.75rem;
 }
 
 .dl-home-closing h2 {
@@ -1842,12 +1924,12 @@
   border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--panel);
-  padding: clamp(1.25rem, 3vw, 1.85rem);
+  padding: clamp(1.5rem, 3.5vw, 2.25rem);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1.25rem;
+  gap: 1.75rem;
 }
 
 .dl-home-b2b-copy {

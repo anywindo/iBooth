@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -11,10 +11,10 @@ import {
   FrameCorners,
   Globe,
   Laptop,
+  LinuxLogo,
   Printer,
   Sliders,
   SquaresFour,
-  WifiSlash,
   WindowsLogo
 } from '@phosphor-icons/react';
 import { AppShell } from '../components/AppShell.jsx';
@@ -65,6 +65,34 @@ function parseReleases(markdown, limit = 3) {
   });
 }
 
+function CountUp({ value, start, format }) {
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    if (!start) return undefined;
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || typeof requestAnimationFrame === 'undefined') {
+      setDisplay(value);
+      return undefined;
+    }
+    let raf = 0;
+    const duration = 1200;
+    const startTime = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(Math.round(value * eased));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, start]);
+
+  return format(display);
+}
+
 export default function LandingScreen({ activeTab = 'home' }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -75,12 +103,60 @@ export default function LandingScreen({ activeTab = 'home' }) {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [creatorSort, setCreatorSort] = useState('used');
   const [heroIndex, setHeroIndex] = useState(0);
+  const [statsVisible, setStatsVisible] = useState(false);
+  const scrollRef = useRef(null);
+  const statsRef = useRef(null);
 
   const fetchTemplates = useStore((store) => store.fetchTemplates);
   const fetchCloudTemplates = useStore((store) => store.fetchCloudTemplates);
 
   const locale = i18n.language?.startsWith('id') ? 'id-ID' : 'en-US';
   const numberFmt = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!root) return undefined;
+    const nodes = Array.from(root.querySelectorAll('[data-reveal]'));
+    if (typeof IntersectionObserver === 'undefined') {
+      nodes.forEach((node) => node.classList.add('is-revealed'));
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { root, threshold: 0.12, rootMargin: '0px 0px -6% 0px' }
+    );
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const statsEl = statsRef.current;
+    if (!statsEl) return undefined;
+    if (typeof IntersectionObserver === 'undefined') {
+      setStatsVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setStatsVisible(true);
+            observer.disconnect();
+          }
+        });
+      },
+      { root: scrollRef.current, threshold: 0.3 }
+    );
+    observer.observe(statsEl);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (KIOSK_HERO_IMAGES.length <= 1) return undefined;
@@ -217,7 +293,7 @@ export default function LandingScreen({ activeTab = 'home' }) {
     { icon: Globe, label: t('home.stripWeb') },
     { icon: Laptop, label: t('home.stripMac') },
     { icon: WindowsLogo, label: t('home.stripWin') },
-    { icon: WifiSlash, label: t('home.stripOffline') },
+    { icon: LinuxLogo, label: t('home.stripLinux') },
     { icon: Code, label: t('home.stripOpenSource') }
   ];
 
@@ -349,7 +425,7 @@ export default function LandingScreen({ activeTab = 'home' }) {
       <div className="dl-page">
         <InteractiveDots />
 
-        <div className="dl-scroll">
+        <div className="dl-scroll" ref={scrollRef}>
           <div className="dl-container dl-home-container">
             {/* 1. Centered Editorial Hero + Stats + Wide App Showcase */}
             <section className="dl-home-hero-centered" aria-labelledby="home-hero-title">
@@ -376,23 +452,42 @@ export default function LandingScreen({ activeTab = 'home' }) {
                   </button>
                 </div>
 
-                <dl className="dl-home-stats dl-home-stats-centered">
+                <dl className="dl-home-stats dl-home-stats-centered" ref={statsRef}>
                   <div className="dl-home-stat">
                     <dt>{t('home.statCreators')}</dt>
-                    <dd>{isLoadingTemplates ? '...' : numberFmt.format(stats.creators)}</dd>
+                    <dd>
+                      {isLoadingTemplates ? (
+                        '...'
+                      ) : (
+                        <CountUp value={stats.creators} start={statsVisible} format={(n) => numberFmt.format(n)} />
+                      )}
+                    </dd>
                   </div>
                   <div className="dl-home-stat">
                     <dt>{t('home.statTemplates')}</dt>
-                    <dd>{isLoadingTemplates ? '...' : numberFmt.format(stats.templates)}</dd>
+                    <dd>
+                      {isLoadingTemplates ? (
+                        '...'
+                      ) : (
+                        <CountUp value={stats.templates} start={statsVisible} format={(n) => numberFmt.format(n)} />
+                      )}
+                    </dd>
                   </div>
                   <div className="dl-home-stat">
                     <dt>{t('home.statUses')}</dt>
-                    <dd>{isLoadingTemplates ? '...' : numberFmt.format(stats.uses)}</dd>
+                    <dd>
+                      {isLoadingTemplates ? (
+                        '...'
+                      ) : (
+                        <CountUp value={stats.uses} start={statsVisible} format={(n) => numberFmt.format(n)} />
+                      )}
+                    </dd>
                   </div>
                 </dl>
               </div>
 
-              <div className="dl-home-showcase-wide">
+              {/* Kiosk showcase (commented out)
+              <div className="dl-home-showcase-wide dl-reveal" data-reveal>
                 <div className="dl-home-showcase-card">
                   <div className="dl-home-showcase-head">
                     <span className="dl-home-showcase-badge">
@@ -431,10 +526,75 @@ export default function LandingScreen({ activeTab = 'home' }) {
                   )}
                 </div>
               </div>
+              */}
             </section>
 
-            {/* 2. Most-Used Templates (Lead with real product proof) */}
-            <section className="dl-section" aria-labelledby="home-trending-title">
+            {/* 2. B2B / Kiosk Callout + Platform Strip */}
+            <div className="dl-home-kiosk-band dl-reveal" data-reveal>
+              <section className="dl-home-b2b" aria-labelledby="home-b2b-title">
+                <div className="dl-home-b2b-copy">
+                  <h2 id="home-b2b-title">{t('home.b2bTitle')}</h2>
+                  <p>{t('home.b2bDesc')}</p>
+                </div>
+                <div className="dl-home-b2b-actions">
+                  <button
+                    type="button"
+                    className="dl-btn dl-btn-primary dl-btn-sm"
+                    onClick={() => navigate('/download#kiosk-mode')}
+                  >
+                    {t('home.b2bPrimary')}
+                  </button>
+                  <a
+                    href={REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="dl-btn dl-btn-secondary dl-btn-sm"
+                  >
+                    <span>{t('home.b2bSecondary')}</span>
+                    <ArrowSquareOut size={15} weight="bold" aria-hidden="true" />
+                  </a>
+                </div>
+              </section>
+
+              <section className="dl-home-strip dl-group" aria-label={t('home.stripAria')}>
+                {platformHighlights.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={item.label} className="dl-home-strip-item">
+                      <Icon size={19} weight="duotone" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </div>
+                  );
+                })}
+              </section>
+            </div>
+
+            {/* 3. How It Works (4 Steps) */}
+            <section className="dl-section dl-reveal" data-reveal aria-labelledby="home-how-title">
+              <div className="dl-home-center-header">
+                <h2 id="home-how-title">{t('home.howTitle')}</h2>
+                <p className="dl-home-center-sub">{t('home.howSubtitle')}</p>
+              </div>
+
+              <div className="dl-home-steps-grid">
+                {workflowSteps.map((step) => {
+                  const Icon = step.icon;
+                  return (
+                    <article key={step.num} className="dl-home-step-card">
+                      <span className="dl-home-step-num">{step.num}</span>
+                      <span className="dl-home-step-icon" aria-hidden="true">
+                        <Icon size={24} weight="duotone" />
+                      </span>
+                      <h3>{step.title}</h3>
+                      <p>{step.desc}</p>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 4. Most-Used Templates */}
+            <section className="dl-section dl-reveal" data-reveal aria-labelledby="home-trending-title">
               <div className="dl-home-split-header">
                 <h2 id="home-trending-title">{t('home.trendingTitle')}</h2>
                 <button
@@ -489,117 +649,8 @@ export default function LandingScreen({ activeTab = 'home' }) {
               )}
             </section>
 
-            {/* 3. B2B / Kiosk Callout + Platform Strip */}
-            <div className="dl-home-kiosk-band">
-              <section className="dl-home-b2b" aria-labelledby="home-b2b-title">
-                <div className="dl-home-b2b-copy">
-                  <span className="dl-home-b2b-eyebrow">{t('home.b2bEyebrow')}</span>
-                  <h2 id="home-b2b-title">{t('home.b2bTitle')}</h2>
-                  <p>{t('home.b2bDesc')}</p>
-                </div>
-                <div className="dl-home-b2b-actions">
-                  <button
-                    type="button"
-                    className="dl-btn dl-btn-primary dl-btn-sm"
-                    onClick={() => navigate('/download#kiosk-mode')}
-                  >
-                    {t('home.b2bPrimary')}
-                  </button>
-                  <a
-                    href={REPO_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="dl-btn dl-btn-secondary dl-btn-sm"
-                  >
-                    <span>{t('home.b2bSecondary')}</span>
-                    <ArrowSquareOut size={15} weight="bold" aria-hidden="true" />
-                  </a>
-                </div>
-              </section>
-
-              <section className="dl-home-strip dl-group" aria-label={t('home.stripAria')}>
-                {platformHighlights.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div key={item.label} className="dl-home-strip-item">
-                      <Icon size={19} weight="duotone" aria-hidden="true" />
-                      <span>{item.label}</span>
-                    </div>
-                  );
-                })}
-              </section>
-            </div>
-
-            {/* 4. How It Works (4 Steps) */}
-            <section className="dl-section" aria-labelledby="home-how-title">
-              <div className="dl-home-center-header">
-                <h2 id="home-how-title">{t('home.howTitle')}</h2>
-                <p className="dl-home-center-sub">{t('home.howSubtitle')}</p>
-              </div>
-
-              <div className="dl-home-steps-grid">
-                {workflowSteps.map((step) => {
-                  const Icon = step.icon;
-                  return (
-                    <article key={step.num} className="dl-home-step-card">
-                      <span className="dl-home-step-num">{step.num}</span>
-                      <span className="dl-home-step-icon" aria-hidden="true">
-                        <Icon size={24} weight="duotone" />
-                      </span>
-                      <h3>{step.title}</h3>
-                      <p>{step.desc}</p>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* 5. Latest Releases (Real CHANGELOG.md) */}
-            <section className="dl-section" aria-labelledby="home-updates-title">
-              <div className="dl-home-split-header">
-                <div>
-                  <h2 id="home-updates-title">{t('home.updatesTitle')}</h2>
-                  <p>{t('home.updatesSubtitle')}</p>
-                </div>
-                <a
-                  href={RELEASES_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="dl-btn dl-btn-secondary dl-btn-sm"
-                >
-                  <span>{t('home.updatesMore')}</span>
-                  <ArrowSquareOut size={15} weight="bold" aria-hidden="true" />
-                </a>
-              </div>
-
-              {latestUpdates.length === 0 ? (
-                <div className="dl-group dl-home-state-box">
-                  <p className="dl-home-state-text">{t('home.updatesEmpty')}</p>
-                </div>
-              ) : (
-                <div className="dl-home-updates-grid">
-                  {latestUpdates.map((item) => (
-                    <a
-                      key={item.version}
-                      href={RELEASES_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="dl-home-update-card"
-                    >
-                      <p className="dl-home-update-meta">
-                        <span className="dl-home-update-version">v{item.version}</span>
-                        {item.date && <span className="dl-home-update-date"> · {item.date}</span>}
-                      </p>
-                      <h3>{item.title}</h3>
-                      {item.excerpt && <p>{item.excerpt}</p>}
-                    </a>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {/* 6. Community Creators Leaderboard (Top 10) */}
-            <section className="dl-section" aria-labelledby="home-creators-title">
+            {/* 5. Community Creators Leaderboard (Top 10) */}
+            <section className="dl-section dl-reveal" data-reveal aria-labelledby="home-creators-title">
               <div className="dl-home-split-header">
                 <h2 id="home-creators-title">{t('home.creatorsTitle')}</h2>
 
@@ -645,8 +696,52 @@ export default function LandingScreen({ activeTab = 'home' }) {
               </div>
             </section>
 
+            {/* 6. Latest Releases (Real CHANGELOG.md) */}
+            <section className="dl-section dl-reveal" data-reveal aria-labelledby="home-updates-title">
+              <div className="dl-home-split-header">
+                <div>
+                  <h2 id="home-updates-title">{t('home.updatesTitle')}</h2>
+                  <p>{t('home.updatesSubtitle')}</p>
+                </div>
+                <a
+                  href={RELEASES_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="dl-btn dl-btn-secondary dl-btn-sm"
+                >
+                  <span>{t('home.updatesMore')}</span>
+                  <ArrowSquareOut size={15} weight="bold" aria-hidden="true" />
+                </a>
+              </div>
+
+              {latestUpdates.length === 0 ? (
+                <div className="dl-group dl-home-state-box">
+                  <p className="dl-home-state-text">{t('home.updatesEmpty')}</p>
+                </div>
+              ) : (
+                <div className="dl-home-updates-grid">
+                  {latestUpdates.map((item) => (
+                    <a
+                      key={item.version}
+                      href={RELEASES_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="dl-home-update-card"
+                    >
+                      <p className="dl-home-update-meta">
+                        <span className="dl-home-update-version">v{item.version}</span>
+                        {item.date && <span className="dl-home-update-date"> · {item.date}</span>}
+                      </p>
+                      <h3>{item.title}</h3>
+                      {item.excerpt && <p>{item.excerpt}</p>}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </section>
+
             {/* 7. Final CTA Banner */}
-            <section className="dl-home-closing" aria-labelledby="home-closing-title">
+            <section className="dl-home-closing dl-reveal" data-reveal aria-labelledby="home-closing-title">
               <h2 id="home-closing-title">{t('home.closingTitle')}</h2>
               <p className="dl-home-closing-sub">{t('home.closingSubtitle')}</p>
               <div className="dl-home-actions dl-home-actions-center">

@@ -232,9 +232,8 @@ export default function InfoScreen() {
                 </div>
               </div>
             </div>
-
-            <SiteFooter className="dl-info-footer" />
           </div>
+          <SiteFooter variant="rich" />
         </div>
       </div>
     </AppShell>
