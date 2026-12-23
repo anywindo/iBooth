@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useStore } from '../core/useStore';
 import { isElectron } from '../core/platform.js';
+import { Button } from './Button.jsx';
 import defaultLogo from '../assets/ibootlogo-cb.png';
 import whiteLogo from '../assets/ibootlogo-cw.png';
 import iconLogo from '../assets/favicon.png';
@@ -23,7 +24,12 @@ function detectMobileDevice() {
 
 function isMobileExemptPath(pathname = '') {
   const path = pathname || (typeof window !== 'undefined' ? window.location.pathname : '');
-  return path.startsWith('/s/') || path === '/download';
+  return path.startsWith('/s/') || path === '/download' || path === '/id/download' || path === '/privacy' || path === '/terms';
+}
+
+function isDesktopOnlyPath(pathname = '') {
+  const path = pathname || (typeof window !== 'undefined' ? window.location.pathname : '');
+  return path === '/editor' || path.startsWith('/editor/');
 }
 
 function getViewportState(pathname = '') {
@@ -47,12 +53,11 @@ function getViewportState(pathname = '') {
     };
   }
 
-  if (detectMobileDevice()) {
-    return { blocked: true, reason: 'mobile', width, height };
-  }
-
   if (isPortrait) {
-    return { blocked: true, reason: 'portrait', width, height };
+    if (isDesktopOnlyPath(pathname)) {
+      return { blocked: true, reason: 'editor_desktop_only', width, height };
+    }
+    return { blocked: false, reason: null, width, height };
   }
 
   if (width < MIN_WIDTH || height < MIN_HEIGHT) {
@@ -65,6 +70,7 @@ function getViewportState(pathname = '') {
 export function ViewportGuard({ children }) {
   const { t } = useTranslation();
   const location = useLocation();
+  const navigate = useNavigate();
   const theme = useStore((store) => store.theme);
   const [viewport, setViewport] = useState(() => getViewportState(location.pathname));
 
@@ -91,10 +97,17 @@ export function ViewportGuard({ children }) {
   }
 
   const isMobile = viewport.reason === 'mobile';
-  const title = isMobile ? t('viewport.mobileTitle') : t('viewport.landscapeTitle');
-  const description = isMobile
-    ? t('viewport.mobileDesc')
-    : t('viewport.landscapeDesc');
+  const isEditorDesktopOnly = viewport.reason === 'editor_desktop_only';
+  const title = isEditorDesktopOnly
+    ? t('viewport.editorDesktopTitle')
+    : isMobile
+      ? t('viewport.mobileTitle')
+      : t('viewport.landscapeTitle');
+  const description = isEditorDesktopOnly
+    ? t('viewport.editorDesktopDesc')
+    : isMobile
+      ? t('viewport.mobileDesc')
+      : t('viewport.landscapeDesc');
 
   return (
     <div className="viewport-guard" role="alert" aria-live="polite">
@@ -107,15 +120,21 @@ export function ViewportGuard({ children }) {
         <h1 className="viewport-guard-title">{title}</h1>
         <p className="viewport-guard-desc">{description}</p>
 
-        <div className="viewport-guard-meta">
-          <span>
-            {t('viewport.current')}: <strong>{viewport.width} × {viewport.height}</strong>
-          </span>
-          <span className="viewport-guard-dot" aria-hidden="true">•</span>
-          <span>
-            {t('viewport.minimum')}: <strong>{t('viewport.minDimensions', { width: MIN_WIDTH, height: MIN_HEIGHT })}</strong>
-          </span>
-        </div>
+        {isEditorDesktopOnly ? (
+          <Button variant="primary" onClick={() => navigate('/')} style={{ minHeight: '44px', padding: '0 20px' }}>
+            {t('viewport.backToCatalog')}
+          </Button>
+        ) : (
+          <div className="viewport-guard-meta">
+            <span>
+              {t('viewport.current')}: <strong>{viewport.width} × {viewport.height}</strong>
+            </span>
+            <span className="viewport-guard-dot" aria-hidden="true">•</span>
+            <span>
+              {t('viewport.minimum')}: <strong>{t('viewport.minDimensions', { width: MIN_WIDTH, height: MIN_HEIGHT })}</strong>
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

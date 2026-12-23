@@ -1,180 +1,93 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowUpRight, Camera, Sparkles, X, Home as HomeIcon } from 'lucide-react';
-import { AppShell } from '../components/AppShell.jsx';
-import ReactMarkdown from 'react-markdown';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '../components/Button.jsx';
-import AuthModal from '../components/AuthModal.jsx';
-import exampleImage from '../assets/example.jpg';
-import { AboutModal } from '../components/AboutModal.jsx';
-import shutterSound from '../assets/SHUTTER.mp3';
-import { useStore } from '../core/useStore.js';
-import { useAuthStore } from '../store/authStore.js';
-import packageJson from '../../package.json';
-import { isElectron } from '../core/platform.js';
-import changelogText from '../../CHANGELOG.md?raw';
-import { InfiniteSlider } from '../../components/motion-primitives/infinite-slider';
-import { CreditsSandbox } from '../components/CreditsSandbox.jsx';
+import { useTranslation } from 'react-i18next';
+import {
+  ArrowRight,
+  ArrowSquareOut,
+  Camera,
+  Code,
+  Desktop,
+  DownloadSimple,
+  FrameCorners,
+  Globe,
+  Laptop,
+  Printer,
+  Sliders,
+  SquaresFour,
+  WifiSlash,
+  WindowsLogo
+} from '@phosphor-icons/react';
+import { AppShell } from '../components/AppShell.jsx';
+import { SiteFooter } from '../components/SiteFooter.jsx';
 import { InteractiveDots } from '../components/InteractiveDots.jsx';
-import { TemplateCreationWizard } from '../components/TemplateCreationWizard.jsx';
-import { CollapsibleSection } from '../components/ui/CollapsibleSection.jsx';
+import { AboutModal } from '../components/AboutModal.jsx';
+import { TemplateThumbnail, getInitials, getRandomColor } from '../components/CatalogCard.jsx';
+import { useStore } from '../core/useStore.js';
+import packageJson from '../../package.json';
+import changelogText from '../../CHANGELOG.md?raw';
+import './DownloadScreen.css';
 
+const REPO_URL = 'https://github.com/anywindo/iBooth';
+const RELEASES_URL = 'https://github.com/anywindo/iBooth/releases';
 
-export function InfiniteSliderVertical() {
-  const imgStyle = {
-    width: '120px',
-    height: '120px',
-    objectFit: 'cover',
-    borderRadius: '4px',
-    flexShrink: 0
-  };
+const kioskHeroModules = import.meta.glob('../assets/hero_kiosk/*.{png,jpg,jpeg,webp}', {
+  eager: true,
+  import: 'default'
+});
+const KIOSK_HERO_IMAGES = Object.keys(kioskHeroModules)
+  .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+  .map((key) => kioskHeroModules[key]);
 
-  return (
-    <div style={{ display: 'flex', height: '100%', gap: '16px' }}>
-      <InfiniteSlider direction='vertical' speedOnHover={20} gap={24}>
-        <img
-          src='https://picsum.photos/seed/picsum1/300/300'
-          alt='Random photo 1'
-          style={imgStyle}
-        />
-        <img
-          src='https://picsum.photos/seed/picsum2/300/300'
-          alt='Random photo 2'
-          style={imgStyle}
-        />
-        <img
-          src='https://picsum.photos/seed/picsum3/300/300'
-          alt='Random photo 3'
-          style={imgStyle}
-        />
-        <img
-          src='https://picsum.photos/seed/picsum4/300/300'
-          alt='Random photo 4'
-          style={imgStyle}
-        />
-        <img
-          src='https://picsum.photos/seed/picsum5/300/300'
-          alt='Random photo 5'
-          style={imgStyle}
-        />
-        <img
-          src='https://picsum.photos/seed/picsum6/300/300'
-          alt='Random photo 6'
-          style={imgStyle}
-        />
-      </InfiniteSlider>
-      <InfiniteSlider direction='vertical' reverse speedOnHover={20} gap={24}>
-        <img
-          src='https://picsum.photos/seed/picsum7/300/300'
-          alt='Random photo 7'
-          style={imgStyle}
-        />
-        <img
-          src='https://picsum.photos/seed/picsum8/300/300'
-          alt='Random photo 8'
-          style={imgStyle}
-        />
-        <img
-          src='https://picsum.photos/seed/picsum9/300/300'
-          alt='Random photo 9'
-          style={imgStyle}
-        />
-        <img
-          src='https://picsum.photos/seed/picsum10/300/300'
-          alt='Random photo 10'
-          style={imgStyle}
-        />
-        <img
-          src='https://picsum.photos/seed/picsum11/300/300'
-          alt='Random photo 11'
-          style={imgStyle}
-        />
-        <img
-          src='https://picsum.photos/seed/picsum12/300/300'
-          alt='Random photo 12'
-          style={imgStyle}
-        />
-      </InfiniteSlider>
-    </div>
-  );
+function parseReleases(markdown, limit = 3) {
+  if (!markdown) return [];
+  const sections = markdown
+    .split(/(?=^##\s)/m)
+    .map((block) => block.trim())
+    .filter((block) => block.startsWith('##'));
+
+  return sections.slice(0, limit).map((block) => {
+    const lines = block.split('\n');
+    const rawHeader = lines[0].replace(/^##\s+/, '').trim();
+    const match = rawHeader.match(/^\[([^\]]+)\]\s*-\s*([^\s]+)(?:\s*-\s*(.+))?$/);
+    const version = match ? match[1].trim() : rawHeader;
+    const date = match ? match[2].trim() : '';
+    const title = match && match[3] ? match[3].trim() : rawHeader;
+
+    const bullets = lines
+      .slice(1)
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith('- '))
+      .map((line) => line.replace(/^-\s+/, '').replace(/\*\*/g, '').replace(/`/g, ''))
+      .slice(0, 2);
+
+    const excerpt = bullets.join(' ');
+    return { version, date, title, excerpt };
+  });
 }
 
-
-
-const workflowItems = [
-  { value: '01', label: 'Design', detail: 'Create or import your own strip template.' },
-  { value: '02', label: 'Capture', detail: 'Run a guided booth session to check.' },
-  { value: '03', label: 'Share', detail: 'Save to the cloud and share with everyone.' }
-];
-
-const extendedWorkflowItems = [
-  { value: '1', label: 'Choose a template', detail: 'Select your favorite template from the catalog and customize it in seconds.' },
-  { value: '2', label: 'Start the session', detail: 'Grab your friends, strike a pose, and enjoy the fun with interactive features.' },
-  { value: '3', label: 'Share the fun', detail: 'Download your photos instantly or share them directly with others.' },
-  { value: '4', label: 'Save your memories', detail: 'All your fun moments are securely saved in your digital gallery.' }
-];
-
-export default function LandingScreen() {
+export default function LandingScreen({ activeTab = 'home' }) {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const containerRef = useRef(null);
-  const [activeSlide, setActiveSlide] = useState(0);
 
-  const releases = changelogText
-    .split(/(?=^##\s)/m)
-    .map(t => t.trim())
-    .filter(t => t.startsWith('##'));
-
-  const { scrollX } = useScroll({ container: containerRef });
-  const copyParallax = useTransform(scrollX, [0, 2000], [0, -250]);
-  const showcaseParallax = useTransform(scrollX, [0, 2000], [0, 400]);
-
-  const handleScroll = () => {
-    if (!containerRef.current) return;
-    const { scrollLeft, clientWidth } = containerRef.current;
-    const index = Math.round(scrollLeft / clientWidth);
-
-    // Infinite loop: instantly snap from clone (index 3) to real first slide (index 0)
-    if (Math.abs(scrollLeft - 3 * clientWidth) < 2) {
-      containerRef.current.scrollTo({ left: 0, behavior: 'auto' });
-      setActiveSlide(0);
-      return;
-    }
-
-    setActiveSlide(index);
-  };
-
-  const [helpMenuOpen, setHelpMenuOpen] = useState(false);
   const [showAboutModal, setShowAboutModal] = useState(false);
-  const [headlineSequence, setHeadlineSequence] = useState(0);
-  const [stats, setStats] = useState({ users: 0, templates: 0 });
   const [templatesList, setTemplatesList] = useState([]);
+  const [isLoadingTemplates, setIsLoadingTemplates] = useState(true);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const shutterAudioRef = useRef(null);
-  const showToast = useStore((store) => store.showToast);
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const [creatorSort, setCreatorSort] = useState('used');
+  const [heroIndex, setHeroIndex] = useState(0);
+
   const fetchTemplates = useStore((store) => store.fetchTemplates);
   const fetchCloudTemplates = useStore((store) => store.fetchCloudTemplates);
 
-  const [isInterrupted, setIsInterrupted] = useState(false);
-  const interruptTimeoutRef = useRef(null);
-
-  const handleInteraction = () => {
-    setIsInterrupted(true);
-    if (interruptTimeoutRef.current) {
-      clearTimeout(interruptTimeoutRef.current);
-    }
-    interruptTimeoutRef.current = setTimeout(() => {
-      setIsInterrupted(false);
-    }, 10000);
-  };
+  const locale = i18n.language?.startsWith('id') ? 'id-ID' : 'en-US';
+  const numberFmt = useMemo(() => new Intl.NumberFormat(locale), [locale]);
 
   useEffect(() => {
-    return () => {
-      if (interruptTimeoutRef.current) {
-        clearTimeout(interruptTimeoutRef.current);
-      }
-    };
+    if (KIOSK_HERO_IMAGES.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setHeroIndex((prev) => (prev + 1) % KIOSK_HERO_IMAGES.length);
+    }, 4500);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -190,581 +103,580 @@ export default function LandingScreen() {
 
   useEffect(() => {
     let active = true;
-    async function loadStats() {
+    async function loadRealTemplates() {
+      setIsLoadingTemplates(true);
       try {
         const res = isOnline ? await fetchCloudTemplates() : await fetchTemplates();
         if (!active) return;
-        if (res.success && res.data && res.data.length > 0) {
-          const templates = res.data;
-          setTemplatesList(templates);
-          const uniqueUsers = new Set(templates.map((t) => t.owner_id || 'local-user')).size;
-          setStats({
-            users: uniqueUsers,
-            templates: templates.length
-          });
+        if (res?.success && Array.isArray(res.data)) {
+          setTemplatesList(res.data);
         } else {
-          // Fallback to local storage if empty
           const localTemplates = JSON.parse(localStorage.getItem('templates') || '[]');
-          setTemplatesList(localTemplates);
-          const uniqueUsers = new Set(localTemplates.map((t) => t.owner_id || 'local-user')).size;
-          setStats({
-            users: uniqueUsers,
-            templates: localTemplates.length
-          });
+          setTemplatesList(Array.isArray(localTemplates) ? localTemplates : []);
         }
-      } catch (e) {
-        console.error('Failed to load stats', e);
+      } catch (err) {
+        console.error('Failed to load landing data:', err);
         if (!active) return;
-        // Fallback
         const localTemplates = JSON.parse(localStorage.getItem('templates') || '[]');
-        setTemplatesList(localTemplates);
-        const uniqueUsers = new Set(localTemplates.map((t) => t.owner_id || 'local-user')).size;
-        setStats({
-          users: uniqueUsers,
-          templates: localTemplates.length
-        });
+        setTemplatesList(Array.isArray(localTemplates) ? localTemplates : []);
+      } finally {
+        if (active) setIsLoadingTemplates(false);
       }
     }
-    loadStats();
+    loadRealTemplates();
     return () => {
       active = false;
     };
-  }, [fetchTemplates]);
+  }, [isOnline, fetchCloudTemplates, fetchTemplates]);
 
-  const [isWizardOpen, setIsWizardOpen] = useState(false);
-  const resetTemplate = useStore((store) => store.resetTemplate);
-  const setTemplate = useStore((store) => store.setTemplate);
+  const stats = useMemo(() => {
+    const ownerIds = new Set();
+    let totalUses = 0;
 
-  const handleOpenAdvanced = (initialTemplate) => {
-    if (initialTemplate) {
-      setTemplate(initialTemplate);
-    } else {
-      resetTemplate();
-    }
-    navigate('/editor', { state: { isExplicitEdit: true } });
-  };
-
-  const handleEditorClick = () => {
-    if (!isAuthenticated) {
-      showToast('You will need to login to access the editor', 'warning');
-      return;
-    }
-    setIsWizardOpen(true);
-  };
-
-  const handleBecomeCreatorClick = () => {
-    if (!isAuthenticated) {
-      navigate('/auth?view=register');
-      return;
-    }
-    setIsWizardOpen(true);
-  };
-
-  useEffect(() => {
-    const audio = new Audio(shutterSound);
-    audio.preload = 'auto';
-    shutterAudioRef.current = audio;
-
-    return () => {
-      audio.pause();
-      shutterAudioRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (isInterrupted) return;
-
-    const timer = setTimeout(() => {
-      if (!containerRef.current) return;
-      const { clientWidth } = containerRef.current;
-      const nextIndex = (activeSlide + 1) % 4; // Use 4 to reach the clone
-      containerRef.current.scrollTo({
-        left: nextIndex * clientWidth,
-        behavior: 'smooth'
-      });
-    }, 5000);
-
-    return () => clearTimeout(timer);
-  }, [activeSlide, isInterrupted]);
-
-  /*
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    let isScrolling = false;
-    let wheelTimeout;
-
-    const onWheel = (e) => {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        e.preventDefault();
-
-        if (isScrolling) return;
-
-        const direction = Math.sign(e.deltaY);
-        if (direction === 0) return;
-
-        isScrolling = true;
-        const currentIndex = Math.round(el.scrollLeft / el.clientWidth);
-        const nextIndex = Math.max(0, Math.min(2, currentIndex + direction));
-
-        el.scrollTo({
-          left: nextIndex * el.clientWidth,
-          behavior: 'smooth'
-        });
-
-        clearTimeout(wheelTimeout);
-        wheelTimeout = setTimeout(() => {
-          isScrolling = false;
-        }, 800);
+    templatesList.forEach((tpl) => {
+      const ownerId = tpl.owner_id || tpl.ownerId;
+      if (ownerId && ownerId !== 'local') {
+        ownerIds.add(ownerId);
       }
+      totalUses += Number(tpl.usage_count || 0);
+    });
+
+    return {
+      creators: ownerIds.size,
+      templates: templatesList.length,
+      uses: totalUses
     };
+  }, [templatesList]);
 
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      el.removeEventListener('wheel', onWheel);
-      clearTimeout(wheelTimeout);
-    };
-  }, []);
-  */
+  const topCreators = useMemo(() => {
+    const map = new Map();
 
-  const playShutterHover = () => {
-    if (!shutterAudioRef.current) {
-      return;
-    }
+    templatesList.forEach((tpl) => {
+      const ownerId = tpl.owner_id || tpl.ownerId;
+      if (!ownerId || ownerId === 'local') return;
 
-    shutterAudioRef.current.currentTime = 0;
-    shutterAudioRef.current.play().catch(() => { });
+      const rawName = tpl.creator_name || tpl.profiles?.display_name || '';
+      const name = rawName && rawName !== 'Unknown User' ? rawName : 'Creator';
+      const existing = map.get(ownerId) || {
+        id: ownerId,
+        name,
+        templateCount: 0,
+        usageCount: 0,
+        likeCount: 0
+      };
+
+      existing.templateCount += 1;
+      existing.usageCount += Number(tpl.usage_count || 0);
+      existing.likeCount += Number(tpl.like_count || 0);
+      if (existing.name === 'Creator' && name !== 'Creator') {
+        existing.name = name;
+      }
+
+      map.set(ownerId, existing);
+    });
+
+    const list = Array.from(map.values());
+    list.sort((a, b) => {
+      if (creatorSort === 'liked') {
+        return b.likeCount - a.likeCount || b.usageCount - a.usageCount || b.templateCount - a.templateCount;
+      }
+      if (creatorSort === 'count') {
+        return b.templateCount - a.templateCount || b.usageCount - a.usageCount || b.likeCount - a.likeCount;
+      }
+      return b.usageCount - a.usageCount || b.likeCount - a.likeCount || b.templateCount - a.templateCount;
+    });
+
+    return list.slice(0, 10);
+  }, [templatesList, creatorSort]);
+
+  const trendingTemplates = useMemo(() => {
+    return [...templatesList]
+      .sort((a, b) => {
+        const usageDiff = Number(b.usage_count || 0) - Number(a.usage_count || 0);
+        if (usageDiff !== 0) return usageDiff;
+        const likeDiff = Number(b.like_count || 0) - Number(a.like_count || 0);
+        if (likeDiff !== 0) return likeDiff;
+        return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+      })
+      .slice(0, 8);
+  }, [templatesList]);
+
+  const latestUpdates = useMemo(() => parseReleases(changelogText, 3), []);
+
+  const leftCreators = topCreators.slice(0, 5);
+  const rightCreators = topCreators.slice(5, 10);
+
+  const workflowSteps = [
+    { num: '01', icon: FrameCorners, title: t('home.wf1Title'), desc: t('home.wf1Desc') },
+    { num: '02', icon: Sliders, title: t('home.wf2Title'), desc: t('home.wf2Desc') },
+    { num: '03', icon: Camera, title: t('home.wf3Title'), desc: t('home.wf3Desc') },
+    { num: '04', icon: Printer, title: t('home.wf4Title'), desc: t('home.wf4Desc') }
+  ];
+
+  const platformHighlights = [
+    { icon: Globe, label: t('home.stripWeb') },
+    { icon: Laptop, label: t('home.stripMac') },
+    { icon: WindowsLogo, label: t('home.stripWin') },
+    { icon: WifiSlash, label: t('home.stripOffline') },
+    { icon: Code, label: t('home.stripOpenSource') }
+  ];
+
+  const landingMenu = (
+    <nav aria-label="Primary" className="dl-top-nav">
+      {[
+        { label: t('landingNav.home'), active: activeTab === 'home', onClick: () => navigate('/') },
+        { label: t('landingNav.products'), active: activeTab === 'products', onClick: () => navigate('/products') },
+        { label: t('landingNav.catalog'), active: false, onClick: () => navigate('/catalog') },
+        { label: t('landingNav.downloads'), active: false, onClick: () => navigate('/download') },
+        { label: t('landingNav.info'), active: activeTab === 'info', onClick: () => navigate('/info') }
+      ].map((item) => (
+        <button
+          key={item.label}
+          type="button"
+          onClick={item.onClick}
+          aria-current={item.active ? 'page' : undefined}
+          className={`dl-top-nav-btn${item.active ? ' is-active' : ''}`}
+        >
+          {item.label}
+        </button>
+      ))}
+    </nav>
+  );
+
+  const renderCreatorRow = (creator, rank) => {
+    const primaryMetric =
+      creatorSort === 'liked'
+        ? t('home.creatorsLikes', { count: numberFmt.format(creator.likeCount) })
+        : t('home.creatorsUses', { count: numberFmt.format(creator.usageCount) });
+
+    return (
+      <div key={creator.id} className="dl-home-creator-row">
+        <span className={`dl-home-rank${rank <= 3 ? ' is-top' : ''}`}>#{rank}</span>
+        <span
+          className="dl-home-creator-avatar"
+          style={{ background: getRandomColor(creator.name) }}
+          aria-hidden="true"
+        >
+          {getInitials(creator.name)}
+        </span>
+        <div className="dl-home-creator-info">
+          <span className="dl-home-creator-name">{creator.name}</span>
+          <span className="dl-home-creator-meta">
+            {t('home.creatorsTemplates', { count: numberFmt.format(creator.templateCount) })}
+            {' · '}
+            {primaryMetric}
+          </span>
+        </div>
+      </div>
+    );
   };
-
-  const menu = (
-    <div style={{ display: 'flex', gap: '8px' }}>
-      {/* <button className="menu-dropdown-button" onClick={() => navigate('/')}>Home</button> */}
-      <button className="menu-dropdown-button" onClick={() => navigate('/')} title="Return to Home" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><HomeIcon size={16} /><span>Home</span></button>
-      {/* <div className="menu-dropdown" onMouseLeave={() => setHelpMenuOpen(false)}>
-        <button className="menu-dropdown-button" onPointerDown={() => setHelpMenuOpen(!helpMenuOpen)}>Help</button>
-        {helpMenuOpen && (
-          <div className="menu-dropdown-content" onClick={() => setHelpMenuOpen(false)}>
-            <button className="menu-dropdown-item" onClick={() => setShowAboutModal(true)}>
-              About iBooth
-            </button>
-          </div>
-        )}
-      </div> */}
-    </div>
-  );
-
-  const actions = (
-    <>
-      {!isElectron() && (
-        <Button variant="ghost" onClick={() => navigate('/download')}>
-          Download App
-        </Button>
-      )}
-      {/* <Button variant="warning" onClick={() => navigate('/editor')}>Start</Button> */}
-    </>
-  );
-
-  const renderHeroPanel = (isClone = false) => (
-    <motion.section
-      key={isClone ? "hero-clone" : "hero-main"}
-      className="workspace landing-workspace"
-      style={{
-        flex: '0 0 100%',
-        scrollSnapAlign: 'start',
-        height: '100%',
-        boxSizing: 'border-box'
-      }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.2 }}
-    >
-      <motion.div style={{ x: isClone ? 0 : copyParallax, zIndex: 1 }}>
-        <motion.div
-          className="landing-copy"
-          initial={isClone ? { opacity: 1, x: 0 } : { opacity: 0, x: -28 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.55, ease: "easeOut" }}
-        >
-
-          <h1
-            key={headlineSequence}
-            className={`hero-title${headlineSequence ? ' sequence-active' : ''}`}
-            onClick={() => setHeadlineSequence((sequence) => sequence + 1)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                setHeadlineSequence((sequence) => sequence + 1);
-              }
-            }}
-            role="button"
-            tabIndex={0}
-          >
-            <span className="hero-word hero-word-make" aria-label="Make">
-              {'Make'.split('').map((letter, index) => (
-                <span key={letter + index} aria-hidden="true" style={{ '--letter-index': index }}>{letter}</span>
-              ))}
-            </span>{' '}
-            <span className="hero-word hero-word-the">the</span><br />
-            <span className="hero-word hero-word-moment">moment.</span><br />
-            <span className="landing-title-accent hero-word hero-word-proof hover-capture" onMouseEnter={playShutterHover}>Keep the proof.</span>
-          </h1>
-          <p>
-            A playful, free photo booth app for people who want their memories to look as good as they felt.
-          </p>
-          <div className="landing-actions">
-            <Button variant="primary" onClick={() => navigate('/catalog')}>Start a booth <ArrowUpRight size={18} /></Button>
-            <Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated}>Design a template</Button>
-          </div>
-
-        </motion.div>
-      </motion.div>
-
-      <motion.div style={{ x: isClone ? 0 : showcaseParallax, zIndex: 2 }}>
-        <motion.div
-          className="landing-showcase"
-          initial={isClone ? { opacity: 1, x: 0 } : { opacity: 0, x: 34 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.65, ease: "easeOut", delay: 0.08 }}
-          drag={!isClone}
-          dragMomentum={false}
-          whileDrag={!isClone ? { scale: 1.015, cursor: 'grabbing' } : undefined}
-        >
-          <div className="landing-booth-window">
-            <div className="landing-window-titlebar">
-              <div className="landing-window-controls" aria-hidden="true"><i /><i /><i /></div>
-              <span><Camera size={14} /> iBooth Camera</span>
-              <div />
-            </div>
-            <div className="landing-camera-view">
-              <img src={exampleImage} alt="Friends enjoying an iBooth session" draggable="false" />
-            </div>
-          </div>
-        </motion.div>
-      </motion.div>
-    </motion.section>
-  );
 
   return (
     <AppShell
       title="iBooth"
-      menu={menu}
-      actions={actions}
+      menu={landingMenu}
+      hideAuthButton
+      hideTutorial
+      hideBrandDivider
       statusLabel="Clear"
       statusBar={
         <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-          <button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>
-          <button onClick={() => navigate('/privacy')} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, textDecoration: 'underline', cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto' }}>Privacy Policy</button>
-          <button onClick={() => navigate('/terms')} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, textDecoration: 'underline', cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto' }}>Terms of Service</button>
+          <button
+            onClick={() => setShowAboutModal(true)}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'inherit',
+              padding: 0,
+              cursor: 'pointer',
+              boxShadow: 'none',
+              minHeight: 'auto',
+              minWidth: 'auto',
+              fontFamily: 'inherit',
+              fontSize: 'inherit'
+            }}
+          >
+            iBooth v{packageJson.version}
+          </button>
+          <button
+            onClick={() => navigate('/privacy')}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'inherit',
+              padding: 0,
+              textDecoration: 'underline',
+              cursor: 'pointer',
+              boxShadow: 'none',
+              minHeight: 'auto',
+              minWidth: 'auto'
+            }}
+          >
+            {t('home.footerPrivacy')}
+          </button>
+          <button
+            onClick={() => navigate('/terms')}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'inherit',
+              padding: 0,
+              textDecoration: 'underline',
+              cursor: 'pointer',
+              boxShadow: 'none',
+              minHeight: 'auto',
+              minWidth: 'auto'
+            }}
+          >
+            {t('home.footerTerms')}
+          </button>
         </div>
       }
-      statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
+      statusBarRight={
+        <div>
+          {t('home.footerPartOf')}{' '}
+          <a
+            href="https://arwndoprtma.space"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: 'inherit', textDecoration: 'none' }}
+          >
+            arwndoprtma.space
+          </a>
+        </div>
+      }
     >
-      <div
-        style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}
-        onPointerDown={handleInteraction}
-        onWheel={handleInteraction}
-        onKeyDown={handleInteraction}
-      >
-        <main
-          ref={containerRef}
-          onScroll={handleScroll}
-          className="landing-page"
-          style={{
-            display: 'flex',
-            flexDirection: 'row',
-            overflowX: 'auto',
-            scrollSnapType: 'x mandatory',
-            width: '100%',
-            height: '100%',
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none'
-          }}>
-          {renderHeroPanel(false)}
+      <div className="dl-page">
+        <InteractiveDots />
 
-          {/* Panel 2: How it works & Updates & Promotion */}
-          <section className="landing-details" style={{
-            flex: '0 0 100%',
-            scrollSnapAlign: 'start',
-            height: '100%',
-            padding: '2.5rem 3rem',
-            boxSizing: 'border-box',
-            display: 'flex',
-            flexDirection: 'row',
-            gap: '2.5rem',
-            textAlign: 'left',
-            overflow: 'hidden'
-          }}>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2.5rem', minWidth: 0, padding: '2.5rem 0 2.5rem 3rem' }}>
-              <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.3 }}
-                transition={{ duration: 0.6, ease: 'easeOut' }}
-              >
-                <h2 style={{ fontSize: '1.5rem', marginBottom: '1.5rem', fontWeight: 600 }}>How it works for Creator</h2>
-                <p style={{ marginBottom: '2rem' }}>We support transparency, simplicity, and flexibility. We provide the tools, you create the magic. Keep the memories!</p>
-                <div style={{
-                  display: 'flex',
-                  flexDirection: 'row',
-                  gap: '1.5rem',
-                  overflowX: 'auto',
-                  paddingBottom: '1rem',
-                  scrollbarWidth: 'thin',
-                  msOverflowStyle: 'none'
-                }}>
-                  {workflowItems.map((item, index) => (
-                    <motion.div
-                      key={item.value}
-                      initial={{ opacity: 0, x: 20 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 0.5, delay: index * 0.1 + 0.3, ease: 'easeOut' }}
-                      style={{
-                        display: 'flex',
-                        gap: '1rem',
-                        alignItems: 'baseline',
-                        flex: '0 0 260px',
-                        background: 'var(--code-bg)',
-                        padding: '1.25rem',
-                        borderRadius: '8px',
-                        border: '1px solid var(--border)'
-                      }}>
-                      <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent)', fontWeight: 'bold', fontSize: '1.2rem' }}>{item.value}</span>
-                      <div>
-                        <h3 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--text-h)' }}>{item.label}</h3>
-                        <p style={{ margin: '0.25rem 0 0', color: 'var(--text)', fontSize: '0.9rem', lineHeight: '1.4' }}>{item.detail}</p>
-                      </div>
-                    </motion.div>
-                  ))}
+        <div className="dl-scroll">
+          <div className="dl-container dl-home-container">
+            {/* 1. Centered Editorial Hero + Stats + Wide App Showcase */}
+            <section className="dl-home-hero-centered" aria-labelledby="home-hero-title">
+              <div className="dl-home-hero-copy">
+                <h1 id="home-hero-title">{t('home.heading')}</h1>
+                <p className="dl-home-subtitle">{t('home.subtitle')}</p>
+
+                <div className="dl-home-actions dl-home-actions-center">
+                  <button
+                    type="button"
+                    className="dl-btn dl-btn-primary dl-btn-lg"
+                    onClick={() => navigate('/catalog')}
+                  >
+                    <SquaresFour size={20} weight="bold" aria-hidden="true" />
+                    <span>{t('home.ctaPrimary')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="dl-btn dl-btn-secondary dl-btn-lg"
+                    onClick={() => navigate('/download')}
+                  >
+                    <DownloadSimple size={20} weight="bold" aria-hidden="true" />
+                    <span>{t('home.ctaSecondary')}</span>
+                  </button>
                 </div>
-              </motion.div>
 
-              {/* Jepreto-inspired Content (Stats and Steps) */}
-              <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.3 }}
-                transition={{ duration: 0.6, ease: 'easeOut', delay: 0.1 }}
-              >
-                <h2 style={{ fontSize: '1.5rem', marginBottom: '1.5rem', fontWeight: 600 }}>Step-by-step Experience</h2>
-                <div style={{
-                  display: 'flex',
-                  flexDirection: 'row',
-                  gap: '1.5rem',
-                  overflowX: 'auto',
-                  paddingBottom: '1rem',
-                  scrollbarWidth: 'thin',
-                  msOverflowStyle: 'none'
-                }}>
-                  {extendedWorkflowItems.map((item, index) => (
-                    <motion.div
-                      key={item.value}
-                      initial={{ opacity: 0, x: 20 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 0.5, delay: index * 0.1 + 0.4, ease: 'easeOut' }}
-                      style={{
-                        display: 'flex',
-                        gap: '1rem',
-                        alignItems: 'baseline',
-                        flex: '0 0 260px',
-                        background: 'var(--code-bg)',
-                        padding: '1.25rem',
-                        borderRadius: '8px',
-                        border: '1px solid var(--border)'
-                      }}>
-                      <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent)', fontWeight: 'bold', fontSize: '1.2rem' }}>{item.value}</span>
-                      <div>
-                        <h3 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--text-h)' }}>{item.label}</h3>
-                        <p style={{ margin: '0.25rem 0 0', color: 'var(--text)', fontSize: '0.9rem', lineHeight: '1.4' }}>{item.detail}</p>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </motion.div>
-
-              {isOnline && (
-                <motion.div
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.3 }}
-                  transition={{ duration: 0.6, ease: 'easeOut', delay: 0.2 }}
-                >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.5rem', alignItems: 'flex-start' }}>
-                    <h2 style={{ fontSize: '1.5rem', margin: 0, fontWeight: 600 }}>Community Stats</h2>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-                      <Button variant="primary" onClick={handleBecomeCreatorClick} style={{ flexShrink: 0 }}>Become a Creator <Sparkles size={16} style={{ marginLeft: '6px' }} /></Button>
-                      <p style={{ margin: 0, color: 'var(--text)', fontSize: '0.95rem', maxWidth: '500px', lineHeight: '1.5' }}>
-                        Join a growing community of creative minds! Start designing your first template today!
-                      </p>
-                    </div>
+                <dl className="dl-home-stats dl-home-stats-centered">
+                  <div className="dl-home-stat">
+                    <dt>{t('home.statCreators')}</dt>
+                    <dd>{isLoadingTemplates ? '...' : numberFmt.format(stats.creators)}</dd>
                   </div>
-                  <div style={{
-                    display: 'flex',
-                    flexDirection: 'row',
-                    gap: '1.5rem',
-                    overflowX: 'auto',
-                    paddingBottom: '1rem',
-                    scrollbarWidth: 'thin',
-                    msOverflowStyle: 'none'
-                  }}>
-                    {[
-                      { value: stats.users, label: 'Total creators' },
-                      { value: stats.templates, label: 'Templates created' }
-                    ].map((stat, i) => (
-                      <motion.div
-                        key={i}
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        whileInView={{ opacity: 1, scale: 1 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.5, delay: i * 0.1 + 0.5, ease: 'easeOut' }}
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '0.25rem',
-                          flex: '0 0 200px',
-                          background: 'var(--code-bg)',
-                          padding: '1.25rem',
-                          borderRadius: '8px',
-                          border: '1px solid var(--border)',
-                          alignItems: 'center',
-                          textAlign: 'center'
-                        }}>
-                        <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent)', fontWeight: 'bold', fontSize: '2rem' }}>{stat.value}</span>
-                        <span style={{ color: 'var(--text-h)', fontSize: '1rem', fontWeight: 500 }}>{stat.label}</span>
-                      </motion.div>
-                    ))}
+                  <div className="dl-home-stat">
+                    <dt>{t('home.statTemplates')}</dt>
+                    <dd>{isLoadingTemplates ? '...' : numberFmt.format(stats.templates)}</dd>
                   </div>
-                </motion.div>
-              )}
-            </div>
-
-            <div style={{ flex: '0 0 auto', display: 'flex', margin: '-2.5rem 0' }}>
-              <div style={{ height: 'calc(100% + 5rem)' }}>
-                <InfiniteSliderVertical />
+                  <div className="dl-home-stat">
+                    <dt>{t('home.statUses')}</dt>
+                    <dd>{isLoadingTemplates ? '...' : numberFmt.format(stats.uses)}</dd>
+                  </div>
+                </dl>
               </div>
-            </div>
-          </section>
 
-          {/* Panel 3: Latest Updates */}
-          <section className="landing-details" style={{
-            position: 'relative',
-            flex: '0 0 100%',
-            scrollSnapAlign: 'start',
-            height: '100%',
-            padding: '2.5rem 3rem',
-            boxSizing: 'border-box',
-            display: 'grid',
-            gridTemplateColumns: isOnline ? '1fr 1fr' : '1fr',
-            gap: '4rem',
-            textAlign: 'left',
-            overflow: 'hidden',
-            backgroundColor: 'var(--bg)'
-          }}>
-            <InteractiveDots />
-            <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative', zIndex: 1 }}>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: '1.5rem', fontWeight: 600, flexShrink: 0 }}>Latest Updates</h2>
-              <p style={{ color: 'var(--text)', fontSize: '0.95rem', marginBottom: '1.5rem' }}>Contribute to this project on <a href="https://github.com/anywindo/iBooth" style={{ color: 'var(--accent)', fontWeight: 'bold' }}>GitHub</a></p>
-              <div style={{ overflowY: 'auto', flex: 1, paddingRight: '1rem', paddingBottom: '2rem' }} className="custom-scrollbar">
-                {releases.map((release, i) => {
-                  const lines = release.split('\n');
-                  const title = lines[0].replace(/^##\s+/, '').trim();
-                  const content = lines.slice(1).join('\n');
+              <div className="dl-home-showcase-wide">
+                <div className="dl-home-showcase-card">
+                  <div className="dl-home-showcase-head">
+                    <span className="dl-home-showcase-badge">
+                      <Desktop size={15} weight="duotone" aria-hidden="true" />
+                      {t('home.showcaseLabel')}
+                    </span>
+                  </div>
+
+                  {KIOSK_HERO_IMAGES.length > 0 && (
+                    <div className="dl-home-showcase-media">
+                      {KIOSK_HERO_IMAGES.map((src, idx) => (
+                        <img
+                          key={src}
+                          src={src}
+                          alt={t('home.previewAlt')}
+                          className={`dl-home-showcase-img${idx === heroIndex ? ' is-active' : ''}`}
+                          loading={idx === 0 ? 'eager' : 'lazy'}
+                        />
+                      ))}
+                      {KIOSK_HERO_IMAGES.length > 1 && (
+                        <div className="dl-hero-dots dl-home-dots-start" role="tablist" aria-label={t('home.previewAlt')}>
+                          {KIOSK_HERO_IMAGES.map((_, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              role="tab"
+                              aria-selected={idx === heroIndex}
+                              aria-label={`${idx + 1} / ${KIOSK_HERO_IMAGES.length}`}
+                              className={`dl-hero-dot${idx === heroIndex ? ' is-active' : ''}`}
+                              onClick={() => setHeroIndex(idx)}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* 2. Most-Used Templates (Lead with real product proof) */}
+            <section className="dl-section" aria-labelledby="home-trending-title">
+              <div className="dl-home-split-header">
+                <h2 id="home-trending-title">{t('home.trendingTitle')}</h2>
+                <button
+                  type="button"
+                  className="dl-btn dl-btn-secondary dl-btn-sm"
+                  onClick={() => navigate('/catalog')}
+                >
+                  <span>{t('home.trendingMore')}</span>
+                  <ArrowRight size={15} weight="bold" aria-hidden="true" />
+                </button>
+              </div>
+
+              {isLoadingTemplates ? (
+                <div className="dl-group dl-home-state-box">
+                  <p className="dl-home-state-text">{t('home.loading')}</p>
+                </div>
+              ) : trendingTemplates.length === 0 ? (
+                <div className="dl-group dl-home-state-box">
+                  <p className="dl-home-state-text">
+                    {isOnline ? t('home.trendingEmpty') : t('home.trendingOffline')}
+                  </p>
+                </div>
+              ) : (
+                <div className="dl-home-trending-grid">
+                  {trendingTemplates.map((tpl) => {
+                    const creatorName =
+                      tpl.creator_name && tpl.creator_name !== 'Unknown User'
+                        ? tpl.creator_name
+                        : tpl.profiles?.display_name || '';
+
+                    return (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        className="dl-home-tpl-card"
+                        onClick={() => navigate('/catalog', { state: { selectedTemplateId: tpl.id } })}
+                      >
+                        <div className="dl-home-tpl-thumb">
+                          <TemplateThumbnail template={tpl} />
+                        </div>
+                        <div className="dl-home-tpl-body">
+                          <h3>{tpl.name}</h3>
+                          <p>
+                            {creatorName ? `${creatorName} · ` : ''}
+                            {t('home.trendingUses', { count: numberFmt.format(Number(tpl.usage_count || 0)) })}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* 3. B2B / Kiosk Callout + Platform Strip */}
+            <div className="dl-home-kiosk-band">
+              <section className="dl-home-b2b" aria-labelledby="home-b2b-title">
+                <div className="dl-home-b2b-copy">
+                  <span className="dl-home-b2b-eyebrow">{t('home.b2bEyebrow')}</span>
+                  <h2 id="home-b2b-title">{t('home.b2bTitle')}</h2>
+                  <p>{t('home.b2bDesc')}</p>
+                </div>
+                <div className="dl-home-b2b-actions">
+                  <button
+                    type="button"
+                    className="dl-btn dl-btn-primary dl-btn-sm"
+                    onClick={() => navigate('/download#kiosk-mode')}
+                  >
+                    {t('home.b2bPrimary')}
+                  </button>
+                  <a
+                    href={REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="dl-btn dl-btn-secondary dl-btn-sm"
+                  >
+                    <span>{t('home.b2bSecondary')}</span>
+                    <ArrowSquareOut size={15} weight="bold" aria-hidden="true" />
+                  </a>
+                </div>
+              </section>
+
+              <section className="dl-home-strip dl-group" aria-label={t('home.stripAria')}>
+                {platformHighlights.map((item) => {
+                  const Icon = item.icon;
                   return (
-                    <CollapsibleSection 
-                      key={title} 
-                      title={title} 
-                      defaultCollapsed={i !== 0}
-                      containerStyle={{ marginBottom: '1rem', background: 'var(--code-bg)', borderRadius: '8px', border: '1px solid var(--border)', overflow: 'hidden' }}
-                      headingClassName=""
-                    >
-                      <div style={{
-                        color: 'var(--text)',
-                        fontSize: '0.95rem',
-                        lineHeight: '1.6'
-                      }}>
-                        <ReactMarkdown
-                          components={{
-                            h1: ({ node, ...props }) => <h1 style={{ fontSize: '1.8rem', marginTop: 0, marginBottom: '1rem', color: 'var(--text-h)' }} {...props} />,
-                            h2: ({ node, ...props }) => <h2 style={{ fontSize: '1.4rem', marginTop: '1.5rem', marginBottom: '1rem', color: 'var(--text-h)', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }} {...props} />,
-                            h3: ({ node, ...props }) => <h3 style={{ fontSize: '1.1rem', marginTop: '1.5rem', marginBottom: '0.8rem', color: 'var(--text-h)', fontWeight: 600 }} {...props} />,
-                            ul: ({ node, ...props }) => <ul style={{ paddingLeft: '1.5rem', marginBottom: '1rem', listStyleType: 'disc' }} {...props} />,
-                            li: ({ node, ...props }) => <li style={{ marginBottom: '0.5rem' }} {...props} />,
-                            strong: ({ node, ...props }) => <strong style={{ color: 'var(--text-h)', fontWeight: 600 }} {...props} />,
-                            code: ({ node, ...props }) => <code style={{ background: 'rgba(255,255,255,0.1)', padding: '2px 4px', borderRadius: '4px', fontFamily: 'var(--mono)', fontSize: '0.9em', color: 'var(--accent)' }} {...props} />
-                          }}
-                        >
-                          {content}
-                        </ReactMarkdown>
-                      </div>
-                    </CollapsibleSection>
+                    <div key={item.label} className="dl-home-strip-item">
+                      <Icon size={19} weight="duotone" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </div>
+                  );
+                })}
+              </section>
+            </div>
+
+            {/* 4. How It Works (4 Steps) */}
+            <section className="dl-section" aria-labelledby="home-how-title">
+              <div className="dl-home-center-header">
+                <h2 id="home-how-title">{t('home.howTitle')}</h2>
+                <p className="dl-home-center-sub">{t('home.howSubtitle')}</p>
+              </div>
+
+              <div className="dl-home-steps-grid">
+                {workflowSteps.map((step) => {
+                  const Icon = step.icon;
+                  return (
+                    <article key={step.num} className="dl-home-step-card">
+                      <span className="dl-home-step-num">{step.num}</span>
+                      <span className="dl-home-step-icon" aria-hidden="true">
+                        <Icon size={24} weight="duotone" />
+                      </span>
+                      <h3>{step.title}</h3>
+                      <p>{step.desc}</p>
+                    </article>
                   );
                 })}
               </div>
-            </div>
-            {isOnline && (
-              <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative', zIndex: 1 }}>
-                <h2 style={{ fontSize: '1.5rem', marginBottom: '1.5rem', fontWeight: 600, flexShrink: 0 }}>Contributors</h2>
-                <div style={{ flex: 1, position: 'relative', minHeight: 0 }}>
-                  <CreditsSandbox templates={templatesList} />
+            </section>
+
+            {/* 5. Latest Releases (Real CHANGELOG.md) */}
+            <section className="dl-section" aria-labelledby="home-updates-title">
+              <div className="dl-home-split-header">
+                <div>
+                  <h2 id="home-updates-title">{t('home.updatesTitle')}</h2>
+                  <p>{t('home.updatesSubtitle')}</p>
+                </div>
+                <a
+                  href={RELEASES_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="dl-btn dl-btn-secondary dl-btn-sm"
+                >
+                  <span>{t('home.updatesMore')}</span>
+                  <ArrowSquareOut size={15} weight="bold" aria-hidden="true" />
+                </a>
+              </div>
+
+              {latestUpdates.length === 0 ? (
+                <div className="dl-group dl-home-state-box">
+                  <p className="dl-home-state-text">{t('home.updatesEmpty')}</p>
+                </div>
+              ) : (
+                <div className="dl-home-updates-grid">
+                  {latestUpdates.map((item) => (
+                    <a
+                      key={item.version}
+                      href={RELEASES_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="dl-home-update-card"
+                    >
+                      <p className="dl-home-update-meta">
+                        <span className="dl-home-update-version">v{item.version}</span>
+                        {item.date && <span className="dl-home-update-date"> · {item.date}</span>}
+                      </p>
+                      <h3>{item.title}</h3>
+                      {item.excerpt && <p>{item.excerpt}</p>}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* 6. Community Creators Leaderboard (Top 10) */}
+            <section className="dl-section" aria-labelledby="home-creators-title">
+              <div className="dl-home-split-header">
+                <h2 id="home-creators-title">{t('home.creatorsTitle')}</h2>
+
+                <div className="dl-home-tabs" role="tablist" aria-label={t('home.creatorsTitle')}>
+                  {[
+                    { id: 'used', label: t('home.creatorsTabUsed') },
+                    { id: 'liked', label: t('home.creatorsTabLiked') },
+                    { id: 'count', label: t('home.creatorsTabCount') }
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={creatorSort === tab.id}
+                      className={`dl-home-tab${creatorSort === tab.id ? ' is-active' : ''}`}
+                      onClick={() => setCreatorSort(tab.id)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
                 </div>
               </div>
-            )}
-            {/* <h2 style={{ fontSize: '1.5rem', marginBottom: '1.5rem', fontWeight: 600, flexShrink: 0 }}>Latest Updates</h2> */}
-          </section>
 
-          {/* Invisible clone of the first panel for seamless looping */}
-          {renderHeroPanel(true)}
-        </main>
+              <div className="dl-group dl-home-creators-card">
+                {isLoadingTemplates ? (
+                  <p className="dl-home-state-text">{t('home.loading')}</p>
+                ) : topCreators.length === 0 ? (
+                  <p className="dl-home-state-text">
+                    {isOnline ? t('home.creatorsEmpty') : t('home.creatorsOffline')}
+                  </p>
+                ) : (
+                  <div className="dl-home-creators-grid">
+                    <div className="dl-home-creators-col">
+                      {leftCreators.map((creator, idx) => renderCreatorRow(creator, idx + 1))}
+                    </div>
+                    {rightCreators.length > 0 && (
+                      <div className="dl-home-creators-col">
+                        {rightCreators.map((creator, idx) => renderCreatorRow(creator, idx + 6))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </section>
 
-        {/* Slide Indicators */}
-        <div style={{
-          position: 'absolute',
-          bottom: '24px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          display: 'flex',
-          gap: '12px',
-          zIndex: 10,
-          pointerEvents: 'auto'
-        }}>
-          {[0, 1, 2].map((index) => (
-            <button
-              key={index}
-              onClick={() => {
-                containerRef.current?.scrollTo({
-                  left: index * containerRef.current.clientWidth,
-                  behavior: 'smooth'
-                });
-              }}
-              style={{
-                width: '12px',
-                height: '12px',
-                borderRadius: '50%',
-                background: activeSlide === index ? 'var(--accent)' : 'rgba(150, 150, 150, 0.5)',
-                border: 'none',
-                padding: 0,
-                cursor: 'pointer',
-                transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-                transform: activeSlide === index ? 'scale(1.2)' : 'scale(1)',
-                boxShadow: 'none',
-                minHeight: 'auto',
-                minWidth: 'auto'
-              }}
-              title={`Go to panel ${index + 1}`}
-              aria-label={`Go to panel ${index + 1}`}
-            />
-          ))}
+            {/* 7. Final CTA Banner */}
+            <section className="dl-home-closing" aria-labelledby="home-closing-title">
+              <h2 id="home-closing-title">{t('home.closingTitle')}</h2>
+              <p className="dl-home-closing-sub">{t('home.closingSubtitle')}</p>
+              <div className="dl-home-actions dl-home-actions-center">
+                <button
+                  type="button"
+                  className="dl-btn dl-btn-primary dl-btn-lg"
+                  onClick={() => navigate('/catalog')}
+                >
+                  <SquaresFour size={20} weight="bold" aria-hidden="true" />
+                  <span>{t('home.closingCta')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="dl-btn dl-btn-secondary dl-btn-lg"
+                  onClick={() => navigate('/download')}
+                >
+                  <DownloadSimple size={20} weight="bold" aria-hidden="true" />
+                  <span>{t('home.closingSecondary')}</span>
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <SiteFooter variant="rich" />
         </div>
       </div>
 
-      {showAboutModal && <AboutModal onClose={() => setShowAboutModal(false)} />}
-      
-      <TemplateCreationWizard
-        isOpen={isWizardOpen}
-        onClose={() => setIsWizardOpen(false)}
-        onOpenAdvanced={handleOpenAdvanced}
-      />
+      {showAboutModal && (
+        <AboutModal onClose={() => setShowAboutModal(false)} />
+      )}
     </AppShell>
   );
 }

@@ -32,11 +32,12 @@ import { Sidebar, SidebarHeader, SidebarGroup, SidebarItem } from '../components
 import { CollapsibleSection } from '../components/ui/CollapsibleSection';
 import { HigSettingsPane, HigSettingsHeader, HigSettingsSection, HigSettingsRow, HigSwitch } from '../components/ui/HigSettings.jsx';
 import packageJson from '../../package.json';
+import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
 
 
 function ProfileTabHeader({ title, subtitle, backgroundImage = 'url(/mainsite_bg.jpg)', actions }) {
   return (
-    <div style={{
+    <div className="profile-tab-header" style={{
       marginBottom: '48px',
       borderBottom: '1px solid var(--border)',
       height: '220px',
@@ -74,6 +75,7 @@ function ProfileTabHeader({ title, subtitle, backgroundImage = 'url(/mainsite_bg
 
 export default function ProfileScreen({ navigate }) {
   const { t } = useTranslation();
+  const isMobilePortrait = useIsMobilePortrait();
   const location = useLocation();
   const { user, updateProfile, updatePassword } = useAuthStore();
   const [helpMenuOpen, setHelpMenuOpen] = useState(false);
@@ -221,6 +223,40 @@ export default function ProfileScreen({ navigate }) {
   const cameraTestVideoRef = useRef(null);
   const cameraTestStreamRef = useRef(null);
   const [kioskEnabled, setKioskEnabled] = useState(false);
+  const [isTogglingKiosk, setIsTogglingKiosk] = useState(false);
+  const [isPreviewingWelcome, setIsPreviewingWelcome] = useState(false);
+  const [isPreviewingTerms, setIsPreviewingTerms] = useState(false);
+  const [isPreviewingPayment, setIsPreviewingPayment] = useState(false);
+  const setIsKioskActive = useStore((s) => s.setIsKioskActive);
+  const kioskStep = useStore((s) => s.kioskStep);
+  const setKioskStep = useStore((s) => s.setKioskStep);
+  const startKioskSessionTimer = useStore((s) => s.startKioskSessionTimer);
+  const extendKioskSessionTimer = useStore((s) => s.extendKioskSessionTimer);
+  const clearKioskSessionTimer = useStore((s) => s.clearKioskSessionTimer);
+  const resetKioskSessionToStart = useStore((s) => s.resetKioskSessionToStart);
+
+  const handleKioskImageUpload = (event, field) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      useStore.getState().showToast('Please select a valid image file.', 'error');
+      return;
+    }
+    if (file.size > 2.5 * 1024 * 1024) {
+      useStore.getState().showToast('Image must be smaller than 2.5 MB.', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setKioskSettings({ ...kioskSettings, [field]: reader.result });
+      }
+    };
+    reader.readAsDataURL(file);
+    event.target.value = '';
+  };
+  const [printerOptionsList, setPrinterOptionsList] = useState([]);
+  const [isLoadingPrinterOptions, setIsLoadingPrinterOptions] = useState(false);
 
   const stopCameraTest = () => {
     if (cameraTestStreamRef.current) {
@@ -290,10 +326,12 @@ export default function ProfileScreen({ navigate }) {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+      // Border frame for alignment check
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 16;
       ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
 
+      // Color bars
       const colors = ['#6000ff', '#2563eb', '#059669', '#d97706', '#dc2626', '#0f172a'];
       const barW = (canvas.width - 160) / colors.length;
       colors.forEach((c, idx) => {
@@ -331,40 +369,6 @@ export default function ProfileScreen({ navigate }) {
       setIsTestingPrint(false);
     }
   };
-  const [isTogglingKiosk, setIsTogglingKiosk] = useState(false);
-  const [isPreviewingWelcome, setIsPreviewingWelcome] = useState(false);
-  const [isPreviewingTerms, setIsPreviewingTerms] = useState(false);
-  const [isPreviewingPayment, setIsPreviewingPayment] = useState(false);
-  const setIsKioskActive = useStore((s) => s.setIsKioskActive);
-  const kioskStep = useStore((s) => s.kioskStep);
-  const setKioskStep = useStore((s) => s.setKioskStep);
-  const startKioskSessionTimer = useStore((s) => s.startKioskSessionTimer);
-  const extendKioskSessionTimer = useStore((s) => s.extendKioskSessionTimer);
-  const clearKioskSessionTimer = useStore((s) => s.clearKioskSessionTimer);
-  const resetKioskSessionToStart = useStore((s) => s.resetKioskSessionToStart);
-
-  const handleKioskImageUpload = (event, field) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      useStore.getState().showToast('Please select a valid image file.', 'error');
-      return;
-    }
-    if (file.size > 2.5 * 1024 * 1024) {
-      useStore.getState().showToast('Image must be smaller than 2.5 MB.', 'error');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setKioskSettings({ ...kioskSettings, [field]: reader.result });
-      }
-    };
-    reader.readAsDataURL(file);
-    event.target.value = '';
-  };
-  const [printerOptionsList, setPrinterOptionsList] = useState([]);
-  const [isLoadingPrinterOptions, setIsLoadingPrinterOptions] = useState(false);
 
   const loadAvailableCameras = async (requestPermission = false) => {
     if (!navigator.mediaDevices?.enumerateDevices) return;
@@ -687,7 +691,7 @@ export default function ProfileScreen({ navigate }) {
           <div style={{ width: '100%' }}>
 
             {/* Dashboard Bento Section */}
-            <div style={{
+            <div className="profile-dashboard-bento" style={{
               display: 'grid',
               gridTemplateColumns: '1fr 2fr',
               gap: '24px',
@@ -768,7 +772,7 @@ export default function ProfileScreen({ navigate }) {
             title={t('profile.myStrips')}
             subtitle={t('profile.stripsCreated', { count: userStrips.length })}
             actions={
-              !isEditingDisabled ? (
+              !isEditingDisabled && !isMobilePortrait ? (
                 <Button variant="primary" onClick={() => setIsWizardOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Plus size={16} /> Create New Strip
                 </Button>
@@ -2302,7 +2306,7 @@ export default function ProfileScreen({ navigate }) {
       statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
-      <main className={`editor-layout ${isElectron() ? 'hig-settings-split' : ''}`} style={isElectron() ? undefined : { gridTemplateColumns: '300px 1fr' }}>
+      <main className={`editor-layout profile-layout ${isElectron() ? 'hig-settings-split' : ''}`}>
         <Sidebar className={isElectron() ? 'hig-settings-sidebar' : ''}>
           <SidebarHeader
             title={isElectronLocal ? t('common.settings') : t('profile.myAccount')}

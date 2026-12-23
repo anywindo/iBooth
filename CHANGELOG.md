@@ -1,3 +1,17 @@
+## [0.0.5] - 2026-12-23 - Website Pages, Mobile Portrait UI, Booth Filters & Catalog Fixes
+
+### Changelogs
+- Added new Products, Info, and Kiosk hero pages with shared navigation and refreshed website layout.
+- Relayouted the Download screen with Kiosk promo and Phosphor icons.
+- Added mobile portrait UI support across the app.
+- Added Vice LUT and customizable Duo Tone booth filters with in-app color picker, sticky presets panel, and disabled video PiP.
+- Added photo placeholder preview to catalog thumbnails and fixed catalog UI, dark mode button highlights, and realtime likes/ratings.
+- Improved editor slot rotation handle with inspector controls and refined auto-slot detection accuracy with 4px bleed.
+- Disabled text selection in the Electron desktop app.
+- Fixed Supabase session persistence in `localStorage` for Google OAuth, `display_name` sync to profiles, slot mirror flag handling, and preserving existing live clips on retake.
+- Switched project license to `AGPL-3.0-only`.
+- Updated release metadata and download links to `0.0.5`.
+
 ## [0.0.4] - 2026-12-19 - Tabbed Settings, Hardware Tests, Frameless Windows UI & Fixes
 
 ### Changelogs

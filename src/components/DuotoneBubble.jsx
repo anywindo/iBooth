@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeftRight, X } from 'lucide-react';
+import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
 
 const DUOTONE_PRESETS = [
   { name: 'Coral Night', shadow: '#1A1B4B', highlight: '#FF6B6B' },
@@ -77,6 +78,7 @@ export function DuotoneBubble({
   triggerRef,
   scrollContainerRef,
 }) {
+  const isMobilePortrait = useIsMobilePortrait();
   const [activeStop, setActiveStop] = useState('highlight');
   const activeHex = duotoneColors[activeStop];
   const [hsv, setHsv] = useState(() => hexToHsv(activeHex));
@@ -163,10 +165,10 @@ export function DuotoneBubble({
     <motion.div
       ref={panelRef}
       className="duotone-bubble"
-      initial={{ opacity: 0, x: -16 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -16 }}
-      transition={{ duration: 0.16, ease: 'easeOut' }}
+      initial={isMobilePortrait ? { opacity: 0, y: '100%' } : { opacity: 0, x: -16 }}
+      animate={isMobilePortrait ? { opacity: 1, y: 0 } : { opacity: 1, x: 0 }}
+      exit={isMobilePortrait ? { opacity: 0, y: '100%' } : { opacity: 0, x: -16 }}
+      transition={isMobilePortrait ? { type: 'spring', damping: 28, stiffness: 280 } : { duration: 0.16, ease: 'easeOut' }}
       role="dialog"
       aria-label="Duo Tone color controls"
     >

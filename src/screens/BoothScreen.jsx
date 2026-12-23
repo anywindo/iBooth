@@ -7,7 +7,7 @@ import { Button } from '../components/Button.jsx';
 import TemplateCanvas, { drawTemplateToCanvas } from '../components/TemplateCanvas.jsx';
 import Dialog from '../components/Dialog.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2, Maximize2, Minimize2, Repeat, Home } from 'lucide-react';
+import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2, Maximize2, Minimize2, Repeat, Home, SwitchCamera } from 'lucide-react';
 import rioImage from '../assets/rio.jpg';
 import shutterBeepSound from '../assets/SHUTTER BEEP.mp3';
 import shutterSound from '../assets/SHUTTER.mp3';
@@ -23,6 +23,7 @@ import { DuotoneBubble } from '../components/DuotoneBubble.jsx';
 import { createLiveRingBuffer } from '../core/liveCapture.js';
 import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
 import { Select } from '../components/ui/Select.jsx';
+import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
 
 
 
@@ -85,12 +86,37 @@ const EFFECTS = [
 function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, duotoneColors, cellRef, onSelect }) {
   const videoRef = useRef(null);
   const lutCanvasRef = useRef(null);
+  const nameWrapRef = useRef(null);
+  const nameTextRef = useRef(null);
   const duotoneColorsRef = useRef(duotoneColors);
+  const [marqueeOverflow, setMarqueeOverflow] = useState(0);
   const usesCanvas = Boolean(effect.lut || effect.duotone);
 
   useEffect(() => {
     duotoneColorsRef.current = duotoneColors;
   }, [duotoneColors]);
+
+  useEffect(() => {
+    const wrapEl = nameWrapRef.current;
+    const textEl = nameTextRef.current;
+    if (!wrapEl || !textEl) return;
+
+    const measure = () => {
+      const cs = window.getComputedStyle(wrapEl);
+      const innerWidth = wrapEl.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      const diff = Math.ceil(textEl.scrollWidth - innerWidth);
+      setMarqueeOverflow(diff > 1 ? diff : 0);
+    };
+
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (observer) observer.observe(wrapEl);
+    window.addEventListener('resize', measure);
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [effect.name]);
 
   useEffect(() => {
     if (!usesCanvas && videoRef.current && stream) {
@@ -194,13 +220,32 @@ function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, duot
           }} />
         )}
       </div>
-      <div className="effect-name">{effect.name}</div>
+      <div
+        ref={nameWrapRef}
+        className={`effect-name ${marqueeOverflow > 0 ? 'is-overflowing' : ''}`}
+      >
+        <span
+          ref={nameTextRef}
+          className={`effect-name-text ${marqueeOverflow > 0 ? 'is-marquee' : ''}`}
+          style={
+            marqueeOverflow > 0
+              ? {
+                  '--marquee-distance': `-${marqueeOverflow}px`,
+                  '--marquee-duration': `${Math.max(3.5, marqueeOverflow / 16 + 2.4).toFixed(2)}s`,
+                }
+              : undefined
+          }
+        >
+          {effect.name}
+        </span>
+      </div>
     </motion.button>
   );
 }
 
 export default function BoothScreen({ navigate }) {
   const { t } = useTranslation();
+  const isMobilePortrait = useIsMobilePortrait();
   const location = useLocation();
   const { templateId: routeTemplateId } = useParams();
   const returnTo = location.state?.returnTo || '/';
@@ -279,6 +324,7 @@ export default function BoothScreen({ navigate }) {
   const [autoMode, setAutoMode] = useState(false);
   const [timerDuration, setTimerDuration] = useState(3);
   const [isMirrored, setIsMirrored] = useState(true);
+  const [facingMode, setFacingMode] = useState('user');
   const [isPreviewMaximized, setIsPreviewMaximized] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
   const [previewedShotIndex, setPreviewedShotIndex] = useState(null);
@@ -533,6 +579,18 @@ export default function BoothScreen({ navigate }) {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [disableRetake]);
+  useEffect(() => {
+    if (hideEffects) {
+      setActiveEffect(EFFECTS[0]);
+      setIsDuotoneOpen(false);
+    }
+  }, [hideEffects]);
+
+  useEffect(() => {
+    if (hideAutoMode && autoMode) {
+      setAutoMode(false);
+    }
+  }, [hideAutoMode, autoMode]);
 
   useEffect(() => {
     if (hideEffects) {
@@ -547,27 +605,46 @@ export default function BoothScreen({ navigate }) {
     }
   }, [hideAutoMode, autoMode]);
 
-  async function startCamera(deviceIdParam) {
+  async function startCamera(deviceIdParam, facingOverride) {
     const deviceId = typeof deviceIdParam === 'string' ? deviceIdParam : selectedCameraId;
-    if (cameraStream && !deviceId) return;
+    const targetFacing = facingOverride || facingMode;
+    if (cameraStream && !deviceId && !facingOverride) return;
     if (cameraStream) stopCameraStream();
-    
+
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setCountdown(t('booth.noHttps'));
         return;
       }
-      const constraints = { video: { width: 1280, height: 720 }, audio: false };
+      const constraints = isMobilePortrait && !deviceId
+        ? { video: { facingMode: { ideal: targetFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }
+        : { video: { width: 1280, height: 720 }, audio: false };
       if (deviceId) {
         constraints.video.deviceId = { exact: deviceId };
       }
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (firstErr) {
+        if (isMobilePortrait && !deviceId) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: targetFacing }, audio: false });
+        } else {
+          throw firstErr;
+        }
+      }
       setCameraStream(stream);
       if (videoRef.current) videoRef.current.srcObject = stream;
     } catch {
       setCountdown(t('booth.cameraBlocked'));
       setTimeout(() => setCountdown(null), 1400);
     }
+  }
+
+  function handleToggleFacingMode() {
+    const nextFacing = facingMode === 'user' ? 'environment' : 'user';
+    setFacingMode(nextFacing);
+    setIsMirrored(nextFacing === 'user');
+    startCamera('', nextFacing);
   }
 
   function updateSession(updates) {
@@ -977,6 +1054,7 @@ export default function BoothScreen({ navigate }) {
                 {isAutoCapturing ? <><Square size={20} /> {t('booth.stop')}</> : <><Camera size={22} /> {t('booth.capture')}</>}
               </button>
               <div className="camera-overlay-left" data-tour="booth-controls">
+                {!isMobilePortrait && (
                 <button
                   type="button"
                   className="camera-maximize-btn"
@@ -986,7 +1064,19 @@ export default function BoothScreen({ navigate }) {
                 >
                   {isPreviewMaximized ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
                 </button>
+                )}
 
+                {isMobilePortrait && !hideCameraSelect && (
+                <button
+                  type="button"
+                  className="camera-overlay-btn"
+                  onClick={handleToggleFacingMode}
+                  title={t('booth.flipCamera')}
+                  aria-label={t('booth.flipCamera')}
+                >
+                  <SwitchCamera size={18} />
+                </button>
+                )}
                 {!hideMirrorToggle && (
                 <button
                   type="button"
@@ -1027,7 +1117,7 @@ export default function BoothScreen({ navigate }) {
                 </button>
                 )}
               </div>
-              {!hideCameraSelect && availableCameras.length > 0 && (
+              {!isMobilePortrait && !hideCameraSelect && availableCameras.length > 0 && (
                 <Select variant="camera" className="camera-select" value={selectedCameraId} onChange={handleCameraChange}>
                   {availableCameras.map(cam => (
                     <option key={cam.deviceId} value={cam.deviceId}>

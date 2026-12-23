@@ -7,8 +7,10 @@ import { Button } from '../components/Button.jsx';
 import { useAuthStore } from '../store/authStore';
 import { useStore } from '../core/useStore';
 import { Turnstile } from '@marsidev/react-turnstile';
+import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
 
 export default function AuthScreen({ navigate }) {
+  const isMobilePortrait = useIsMobilePortrait();
   const location = useLocation();
   const [view, setView] = useState(() => {
     const searchParams = new URLSearchParams(location.search);
@@ -38,8 +40,12 @@ export default function AuthScreen({ navigate }) {
     turnstileRef.current?.reset();
   };
 
+  const prevViewRef = useRef(view);
   useEffect(() => {
-    resetCaptcha();
+    if (prevViewRef.current !== view) {
+      prevViewRef.current = view;
+      resetCaptcha();
+    }
   }, [view]);
 
   const handleSubmit = async (e) => {
@@ -262,9 +268,9 @@ export default function AuthScreen({ navigate }) {
         </div>
       }
     >
-      <main>
+      <main className="auth-main">
         <section
-          className="workspace"
+          className="workspace auth-workspace"
           style={{
             padding: '2rem',
             overflowY: 'auto',
@@ -304,8 +310,21 @@ export default function AuthScreen({ navigate }) {
               </AnimatePresence>
               
               {(view === 'login' || view === 'register') && siteKey && (
-                <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem' }}>
-                  <Turnstile 
+                <div
+                  className="auth-turnstile-wrap"
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    width: '100%',
+                    minHeight: '65px',
+                    marginTop: '1rem',
+                    position: 'relative',
+                    zIndex: 2,
+                  }}
+                >
+                  <Turnstile
+                    key={isMobilePortrait ? 'portrait' : 'default'}
                     ref={turnstileRef}
                     siteKey={siteKey}
                     onSuccess={(token) => setCaptchaToken(token)}
@@ -314,6 +333,7 @@ export default function AuthScreen({ navigate }) {
                     options={{
                       theme: 'auto',
                       refreshExpired: 'auto',
+                      ...(isMobilePortrait ? { size: 'flexible' } : {}),
                     }}
                   />
                 </div>

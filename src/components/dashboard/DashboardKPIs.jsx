@@ -4,7 +4,7 @@ import { Card, CardContent } from '../ui/Card';
 
 export default function DashboardKPIs({ totalStrips, totalLikes, totalUses }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div className="dashboard-kpis-grid" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <Card style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
         <CardContent style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1, justifyContent: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--muted)' }}>

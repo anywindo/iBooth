@@ -6,6 +6,7 @@ import { getLocalMediaUrl } from '../core/platform';
 import { useStore } from '../core/useStore.js';
 import { Button } from './Button.jsx';
 import i18n from '../i18n.js';
+import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
 
 export const formatTemplateDate = (dateString) => {
   if (!dateString) return 'Unknown';
@@ -17,6 +18,7 @@ export const formatTemplateDate = (dateString) => {
 };
 
 export const InteractivePreview = ({ template, style }) => {
+  const isMobilePortrait = useIsMobilePortrait();
   const [rotation, setRotation] = useState({ x: 0, y: 0 });
   const [scale, setScale] = useState(1);
   const isDragging = useRef(false);
@@ -63,7 +65,22 @@ export const InteractivePreview = ({ template, style }) => {
 
   return (
     <div
-      style={{ perspective: 1000, backgroundColor: 'var(--panel)', backgroundImage: 'radial-gradient(var(--border) 1px, transparent 1px)', backgroundSize: '24px 24px', display: 'flex', justifyContent: 'center', alignItems: 'center', cursor: isDragging.current ? 'grabbing' : 'grab', position: 'relative', overflow: 'hidden', minHeight: '400px', touchAction: 'none', ...style }}
+      style={{
+        perspective: 1000,
+        backgroundColor: 'var(--panel)',
+        backgroundImage: 'radial-gradient(var(--border) 1px, transparent 1px)',
+        backgroundSize: '24px 24px',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        cursor: isDragging.current ? 'grabbing' : 'grab',
+        position: 'relative',
+        overflow: 'hidden',
+        minHeight: isMobilePortrait ? 0 : '400px',
+        padding: isMobilePortrait ? '12px 12px 54px' : undefined,
+        touchAction: 'none',
+        ...style
+      }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -76,9 +93,9 @@ export const InteractivePreview = ({ template, style }) => {
         style={{
           transformStyle: "preserve-3d",
           position: "relative",
-          width: '100%',
-          maxHeight: '75vh',
-          maxWidth: `min(85%, calc(75vh * ${aspectRatio}))`,
+          width: isMobilePortrait ? `min(88%, calc((38dvh - 68px) * ${aspectRatio}))` : '100%',
+          maxHeight: isMobilePortrait ? '100%' : '75vh',
+          maxWidth: isMobilePortrait ? '88%' : `min(85%, calc(75vh * ${aspectRatio}))`,
           aspectRatio: aspectRatio,
         }}
       >
@@ -158,7 +175,7 @@ export const InteractivePreview = ({ template, style }) => {
       <div 
         onPointerDown={(e) => e.stopPropagation()} 
         onWheel={(e) => e.stopPropagation()} 
-        style={{ position: 'absolute', bottom: '16px', display: 'flex', gap: '8px', background: 'var(--panel)', padding: '6px', borderRadius: '12px', border: '1px solid var(--line)', zIndex: 10 }}
+        style={{ position: 'absolute', bottom: isMobilePortrait ? '8px' : '16px', display: 'flex', gap: '8px', background: 'var(--panel)', padding: '6px', borderRadius: '12px', border: '1px solid var(--line)', zIndex: 10 }}
       >
         <button onClick={handleZoomIn} style={{ background: 'transparent', border: 'none', color: 'var(--text)', cursor: 'pointer', padding: '6px', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Zoom In">
           <ZoomIn size={18} />
@@ -177,6 +194,7 @@ export const InteractivePreview = ({ template, style }) => {
 
 export const TemplateDrawer = ({ template, user, isAuthenticated, hideSocial = false, onClose, onStart, onEdit, onUpload, onTemplateUpdate }) => {
   const { t } = useTranslation();
+  const isMobilePortrait = useIsMobilePortrait();
   const [hoveredStar, setHoveredStar] = useState(0);
   const [localStats, setLocalStats] = useState(null);
   const userRatings = useStore(state => state.userRatings);
@@ -257,7 +275,7 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, hideSocial = f
   return (
     <AnimatePresence>
       {template && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', justifyContent: 'flex-end' }}>
+        <div className="template-drawer-backdrop">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -266,23 +284,19 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, hideSocial = f
             style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}
           />
           <motion.div
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
+            className="template-drawer-panel"
+            initial={isMobilePortrait ? { y: '100%' } : { x: '100%' }}
+            animate={isMobilePortrait ? { y: 0 } : { x: 0 }}
+            exit={isMobilePortrait ? { y: '100%' } : { x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            style={{ 
-              position: 'relative', width: '1000px', maxWidth: '100vw', background: 'var(--bg)', 
-              borderLeft: '1px solid var(--line)', boxShadow: 'none',
-              display: 'flex', flexDirection: 'row', padding: '24px', gap: '24px'
-            }}
           >
             {/* Left Column: 3D Viewer */}
-            <div style={{ flex: 2, border: '1px solid var(--border)', borderRadius: '12px', background: 'var(--code-bg)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div className="template-drawer-preview">
               <InteractivePreview template={template} style={{ flex: 1, border: 'none', borderRadius: 0 }} />
             </div>
 
             {/* Right Column: Details */}
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: '320px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '12px', overflow: 'hidden' }}>
+            <div className="template-drawer-details">
               {/* Header */}
               <div style={{ padding: '24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: 'var(--text-h)' }}>{t('drawer.templateDetails')}</h2>
@@ -409,7 +423,7 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, hideSocial = f
                 )}
                 <div style={{ display: 'flex', gap: '12px' }}>
                   <Button variant="primary" style={{ flex: 2 }} onClick={onStart}>{t('drawer.startSession')}</Button>
-                  {(onEdit && isAuthenticated && (user?.role === 'super_admin' || user?.id === template.owner_id || template.owner_id === 'local')) && (
+                  {(onEdit && !isMobilePortrait && isAuthenticated && (user?.role === 'super_admin' || user?.id === template.owner_id || template.owner_id === 'local')) && (
                     <Button style={{ flex: 1 }} onClick={onEdit}>Edit</Button>
                   )}
                   {onUpload && (
