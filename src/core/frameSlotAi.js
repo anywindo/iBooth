@@ -2,6 +2,9 @@ import { uid } from "./useStore.js";
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 const MAX_DETECTED_SLOTS = 24;
+const SLOT_BLEED_PX = 4;
+const ALPHA_CUTOUT_THRESHOLD = 128;
+const MIN_SLOT_SIZE = 60;
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -44,100 +47,218 @@ function luminance(r, g, b) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function buildOpenMask(data, width, height, cell) {
-  const cols = Math.floor(width / cell);
-  const rows = Math.floor(height / cell);
-  const open = new Uint8Array(cols * rows);
+function hasMeaningfulTransparency(data, width, height) {
+  const stride = Math.max(1, Math.floor(Math.sqrt((width * height) / 40000)));
+  let transparent = 0;
+  let total = 0;
 
-  for (let y = 0; y < rows; y += 1) {
-    for (let x = 0; x < cols; x += 1) {
-      let transparent = 0;
-      let bright = 0;
-      let lowSaturationBright = 0;
-      let total = 0;
-
-      for (let yy = 1; yy < cell; yy += 2) {
-        for (let xx = 1; xx < cell; xx += 2) {
-          const px = x * cell + xx;
-          const py = y * cell + yy;
-          const index = (py * width + px) * 4;
-          const r = data[index];
-          const g = data[index + 1];
-          const b = data[index + 2];
-          const a = data[index + 3];
-          const luma = luminance(r, g, b);
-          const saturation = Math.max(r, g, b) - Math.min(r, g, b);
-          if (a < 72) transparent += 1;
-          if (luma > 240) bright += 1;
-          if (luma > 216 && saturation < 24) lowSaturationBright += 1;
-          total += 1;
-        }
+  for (let y = 0; y < height; y += stride) {
+    for (let x = 0; x < width; x += stride) {
+      if (data[(y * width + x) * 4 + 3] < ALPHA_CUTOUT_THRESHOLD) {
+        transparent += 1;
       }
-
-      const transparentRatio = transparent / total;
-      const brightRatio = bright / total;
-      const neutralBrightRatio = lowSaturationBright / total;
-      open[y * cols + x] = transparentRatio > 0.18 || brightRatio > 0.72 || neutralBrightRatio > 0.84 ? 1 : 0;
+      total += 1;
     }
   }
 
-  return { open, cols, rows };
+  const ratio = total ? transparent / total : 0;
+  return ratio >= 0.005 && ratio <= 0.96;
 }
 
-function collectBoxes(mask, template, cell) {
-  const { open, cols, rows } = mask;
+function isAlphaOpen(data, index) {
+  return data[index + 3] < ALPHA_CUTOUT_THRESHOLD;
+}
+
+function isBrightOpen(data, index) {
+  const r = data[index];
+  const g = data[index + 1];
+  const b = data[index + 2];
+  const luma = luminance(r, g, b);
+  const saturation = Math.max(r, g, b) - Math.min(r, g, b);
+  return luma > 246 && saturation < 16;
+}
+
+function buildPixelMask(data, width, height, step, predicate) {
+  const cols = Math.ceil(width / step);
+  const rows = Math.ceil(height / step);
+  const open = new Uint8Array(cols * rows);
+
+  for (let gy = 0; gy < rows; gy += 1) {
+    const py = Math.min(height - 1, gy * step);
+    const rowOffset = py * width;
+    const maskRowOffset = gy * cols;
+    for (let gx = 0; gx < cols; gx += 1) {
+      const px = Math.min(width - 1, gx * step);
+      open[maskRowOffset + gx] = predicate(data, (rowOffset + px) * 4) ? 1 : 0;
+    }
+  }
+
+  return { open, cols, rows, step };
+}
+
+function refineBoxEdges(box, data, width, height, predicate, searchRadius) {
+  const x0 = Math.max(0, box.x - searchRadius);
+  const y0 = Math.max(0, box.y - searchRadius);
+  const x1 = Math.min(width - 1, box.x + box.width - 1 + searchRadius);
+  const y1 = Math.min(height - 1, box.y + box.height - 1 + searchRadius);
+
+  const rowHasOpen = (py, fromX, toX) => {
+    const rowOffset = py * width;
+    for (let px = fromX; px <= toX; px += 1) {
+      if (predicate(data, (rowOffset + px) * 4)) return true;
+    }
+    return false;
+  };
+
+  const colHasOpen = (px, fromY, toY) => {
+    for (let py = fromY; py <= toY; py += 1) {
+      if (predicate(data, (py * width + px) * 4)) return true;
+    }
+    return false;
+  };
+
+  const innerX0 = Math.max(0, box.x);
+  const innerX1 = Math.min(width - 1, box.x + box.width - 1);
+  const innerY0 = Math.max(0, box.y);
+  const innerY1 = Math.min(height - 1, box.y + box.height - 1);
+
+  let top = innerY0;
+  for (let py = y0; py <= innerY1; py += 1) {
+    if (rowHasOpen(py, innerX0, innerX1)) {
+      top = py;
+      break;
+    }
+  }
+
+  let bottom = innerY1;
+  for (let py = y1; py >= top; py -= 1) {
+    if (rowHasOpen(py, innerX0, innerX1)) {
+      bottom = py;
+      break;
+    }
+  }
+
+  let left = innerX0;
+  for (let px = x0; px <= innerX1; px += 1) {
+    if (colHasOpen(px, top, bottom)) {
+      left = px;
+      break;
+    }
+  }
+
+  let right = innerX1;
+  for (let px = x1; px >= left; px -= 1) {
+    if (colHasOpen(px, top, bottom)) {
+      right = px;
+      break;
+    }
+  }
+
+  return {
+    ...box,
+    x: left,
+    y: top,
+    width: Math.max(1, right - left + 1),
+    height: Math.max(1, bottom - top + 1)
+  };
+}
+
+function collectBoxes(mask, template, { minFillRatio = 0.45 } = {}) {
+  const { open, cols, rows, step } = mask;
   const seen = new Uint8Array(cols * rows);
+  const queue = new Int32Array(cols * rows);
   const boxes = [];
   const minArea = template.width * template.height * 0.01;
   const maxArea = template.width * template.height * 0.78;
+  const minWidth = template.width * 0.1;
+  const minHeight = template.height * 0.045;
 
-  for (let y = 1; y < rows - 1; y += 1) {
-    for (let x = 1; x < cols - 1; x += 1) {
-      const start = y * cols + x;
+  for (let sy = 1; sy < rows - 1; sy += 1) {
+    const rowOffset = sy * cols;
+    for (let sx = 1; sx < cols - 1; sx += 1) {
+      const start = rowOffset + sx;
       if (!open[start] || seen[start]) continue;
 
-      const queue = [[x, y]];
+      let head = 0;
+      let tail = 0;
+      queue[tail++] = start;
       seen[start] = 1;
-      let minX = x;
-      let maxX = x;
-      let minY = y;
-      let maxY = y;
-      let count = 0;
 
-      while (queue.length) {
-        const [cx, cy] = queue.pop();
+      let minX = sx;
+      let maxX = sx;
+      let minY = sy;
+      let maxY = sy;
+      let count = 0;
+      let touchesEdge = false;
+
+      while (head < tail) {
+        const current = queue[head++];
+        const cx = current % cols;
+        const cy = (current - cx) / cols;
         count += 1;
-        minX = Math.min(minX, cx);
-        maxX = Math.max(maxX, cx);
-        minY = Math.min(minY, cy);
-        maxY = Math.max(maxY, cy);
-        for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
-          if (nx <= 0 || ny <= 0 || nx >= cols - 1 || ny >= rows - 1) continue;
-          const next = ny * cols + nx;
-          if (!open[next] || seen[next]) continue;
-          seen[next] = 1;
-          queue.push([nx, ny]);
+
+        if (cx < minX) minX = cx;
+        if (cx > maxX) maxX = cx;
+        if (cy < minY) minY = cy;
+        if (cy > maxY) maxY = cy;
+        if (cx === 0 || cy === 0 || cx === cols - 1 || cy === rows - 1) {
+          touchesEdge = true;
+        }
+
+        if (cx + 1 < cols) {
+          const right = current + 1;
+          if (open[right] && !seen[right]) {
+            seen[right] = 1;
+            queue[tail++] = right;
+          }
+        }
+        if (cx - 1 >= 0) {
+          const left = current - 1;
+          if (open[left] && !seen[left]) {
+            seen[left] = 1;
+            queue[tail++] = left;
+          }
+        }
+        if (cy + 1 < rows) {
+          const down = current + cols;
+          if (open[down] && !seen[down]) {
+            seen[down] = 1;
+            queue[tail++] = down;
+          }
+        }
+        if (cy - 1 >= 0) {
+          const up = current - cols;
+          if (open[up] && !seen[up]) {
+            seen[up] = 1;
+            queue[tail++] = up;
+          }
         }
       }
 
-      const width = (maxX - minX + 1) * cell;
-      const height = (maxY - minY + 1) * cell;
-      const area = count * cell * cell;
-      const fillRatio = area / (width * height);
-      const aspect = width / height;
+      const x = minX * step;
+      const y = minY * step;
+      const width = Math.min(template.width - x, (maxX - minX + 1) * step);
+      const height = Math.min(template.height - y, (maxY - minY + 1) * step);
+      const area = count * step * step;
+      const fillRatio = area / Math.max(1, width * height);
+      const aspect = width / Math.max(1, height);
+
+      if (touchesEdge && (fillRatio < 0.72 || area > template.width * template.height * 0.5)) {
+        continue;
+      }
 
       if (
         area >= minArea &&
         area <= maxArea &&
-        width >= template.width * 0.1 &&
-        height >= template.height * 0.045 &&
+        width >= minWidth &&
+        height >= minHeight &&
         aspect >= 0.4 &&
         aspect <= 2.8 &&
-        fillRatio >= 0.42
+        fillRatio >= minFillRatio
       ) {
         boxes.push({
-          x: minX * cell,
-          y: minY * cell,
+          x,
+          y,
           width,
           height,
           area,
@@ -173,7 +294,7 @@ function mergeCandidates(candidates) {
   return merged;
 }
 
-function sortBoxesForSlotPattern(boxes, template) {
+function sortBoxesForSlotPattern(boxes) {
   if (boxes.length <= 1) return [...boxes];
 
   const avgHeight = boxes.reduce((sum, box) => sum + box.height, 0) / boxes.length;
@@ -212,28 +333,61 @@ function sortBoxesForSlotPattern(boxes, template) {
   });
 }
 
-const SLOT_BLEED_PX = 4;
-
 function boxesToSlots(boxes, template) {
-  return sortBoxesForSlotPattern(boxes, template)
-    .map((box, index) => {
-      const x = clamp(Math.round(box.x - SLOT_BLEED_PX), 0, template.width - 60);
-      const y = clamp(Math.round(box.y - SLOT_BLEED_PX), 0, template.height - 60);
-      const width = clamp(Math.round(box.width + SLOT_BLEED_PX * 2), 60, template.width - x);
-      const height = clamp(Math.round(box.height + SLOT_BLEED_PX * 2), 60, template.height - y);
-      return {
-        id: uid(),
-        name: `Slot ${index + 1}`,
-        x,
-        y,
-        width,
-        height,
-        rotation: 0,
-        radius: 0,
-        fit: "cover",
-        mirror: true
-      };
-    });
+  return sortBoxesForSlotPattern(boxes).map((box, index) => {
+    const x = clamp(Math.round(box.x - SLOT_BLEED_PX), 0, Math.max(0, template.width - MIN_SLOT_SIZE));
+    const y = clamp(Math.round(box.y - SLOT_BLEED_PX), 0, Math.max(0, template.height - MIN_SLOT_SIZE));
+    const right = clamp(Math.round(box.x + box.width + SLOT_BLEED_PX), Math.min(template.width, x + MIN_SLOT_SIZE), template.width);
+    const bottom = clamp(Math.round(box.y + box.height + SLOT_BLEED_PX), Math.min(template.height, y + MIN_SLOT_SIZE), template.height);
+    return {
+      id: uid(),
+      name: `Slot ${index + 1}`,
+      x,
+      y,
+      width: right - x,
+      height: bottom - y,
+      rotation: 0,
+      radius: 0,
+      fit: "cover",
+      mirror: true
+    };
+  });
+}
+
+export function detectFrameSlotsFromImageData(data, width, height) {
+  const template = { width, height };
+  const maxDim = Math.max(width, height);
+  const step = maxDim <= 1800 ? 1 : Math.ceil(maxDim / 1800);
+
+  let boxes = [];
+
+  // Pass 1: exact alpha cutouts (ignores white/light frame paper & thin lines completely)
+  if (hasMeaningfulTransparency(data, width, height)) {
+    const alphaMask = buildPixelMask(data, width, height, step, isAlphaOpen);
+    const alphaBoxes = collectBoxes(alphaMask, template, { minFillRatio: 0.45 });
+    if (alphaBoxes.length > 0) {
+      const refined = step > 1
+        ? alphaBoxes.map((box) => refineBoxEdges(box, data, width, height, isAlphaOpen, step))
+        : alphaBoxes;
+      boxes = mergeCandidates(refined);
+    }
+  }
+
+  // Pass 2: opaque fallback (fine-resolution pure-white/neutral window detection)
+  if (boxes.length === 0) {
+    const brightMask = buildPixelMask(data, width, height, step, isBrightOpen);
+    const brightBoxes = collectBoxes(brightMask, template, { minFillRatio: 0.55 });
+    if (brightBoxes.length > 0) {
+      const refined = step > 1
+        ? brightBoxes.map((box) => refineBoxEdges(box, data, width, height, isBrightOpen, step))
+        : brightBoxes;
+      boxes = mergeCandidates(refined);
+    }
+  }
+
+  return boxes
+    .sort((a, b) => b.score - a.score)
+    .slice(0, MAX_DETECTED_SLOTS);
 }
 
 export async function analyzeFrameSlots(frameImage, template) {
@@ -254,15 +408,7 @@ export async function analyzeFrameSlots(frameImage, template) {
   context.drawImage(image, 0, 0, template.width, template.height);
   const { data } = context.getImageData(0, 0, template.width, template.height);
 
-  const candidates = [];
-  for (const cell of [6, 8, 10, 12]) {
-    const mask = buildOpenMask(data, template.width, template.height, cell);
-    candidates.push(...collectBoxes(mask, template, cell));
-  }
-
-  const boxes = mergeCandidates(candidates)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, MAX_DETECTED_SLOTS);
+  const boxes = detectFrameSlotsFromImageData(data, template.width, template.height);
 
   if (boxes.length < 1) {
     return {

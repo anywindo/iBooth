@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useStore, getFirstKioskGate } from '../core/useStore';
-import { Sun, Moon, RefreshCcw, Languages, HelpCircle, Clock } from 'lucide-react';
+import { Sun, Moon, RefreshCcw, Languages, HelpCircle, Clock, ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toggleLanguage } from '../i18n.js';
 import { useTutorialStore, getTutorialStageForPath } from '../store/tutorialStore';
@@ -16,7 +16,7 @@ import { Button } from './Button.jsx';
 
 let furthestHistoryIndex = null;
 
-export function AppShell({ title, subtitle, actions, rightActions, menu, statusBar, statusBarRight, statusLabel = 'Clear', children, showBackButton = false, onBack, onLogoClick, onNavigateAttempt, hideAuthButton = false, hideAppearance = false }) {
+export function AppShell({ title, subtitle, actions, rightActions, menu, statusBar, statusBarRight, statusLabel = 'Clear', children, showBackButton = false, onBack, onLogoClick, onNavigateAttempt, hideAuthButton = false, hideAppearance = false, hideTutorial = false, hideBrandDivider = false }) {
   const { user, logout } = useAuthStore();
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -134,8 +134,8 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
 
   return (
     <div className="app-shell">
-      <header className="topbar" style={{ paddingLeft: getPlatform() === 'darwin' ? '72px' : undefined, paddingRight: getPlatform() === 'win32' && !isKioskActive ? '140px' : undefined, WebkitAppRegion: isElectron() ? 'drag' : 'auto' }}>
-        <div className="brand" style={{ WebkitAppRegion: 'no-drag', width: isElectron() ? '228px' : undefined, boxSizing: isElectron() ? 'border-box' : undefined, paddingRight: isElectron() ? '16px' : undefined }}>
+      <header className="topbar" style={{ position: 'relative', paddingLeft: getPlatform() === 'darwin' ? '72px' : undefined, paddingRight: getPlatform() === 'win32' && !isKioskActive ? '140px' : undefined, WebkitAppRegion: isElectron() ? 'drag' : 'auto' }}>
+        <div className="brand" style={{ WebkitAppRegion: 'no-drag', width: isElectron() ? '228px' : undefined, boxSizing: isElectron() ? 'border-box' : undefined, paddingRight: isElectron() ? '16px' : undefined, borderRight: hideBrandDivider ? 'none' : undefined }}>
           {isKioskActive ? (
             <div
               style={{
@@ -153,9 +153,9 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
                 <img src={iconLogo} alt={customBrandName || 'iBooth Icon'} style={{ width: '30px', height: '30px', borderRadius: '8px', objectFit: 'contain' }} />
               )}
               {customBrandName ? (
-                <span style={{ fontSize: '16px', fontWeight: 800, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>{customBrandName}</span>
+                <span className="topbar-brand-wordmark" style={{ fontSize: '16px', fontWeight: 800, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>{customBrandName}</span>
               ) : !customLogo ? (
-                <img src={theme === 'dark' ? whiteLogo : defaultLogo} alt="iBooth Branding" style={{ width: 'auto', height: '24px', objectFit: 'contain' }} />
+                <img className="topbar-brand-wordmark" src={theme === 'dark' ? whiteLogo : defaultLogo} alt="iBooth Branding" style={{ width: 'auto', height: '24px', objectFit: 'contain' }} />
               ) : null}
             </div>
           ) : (
@@ -181,9 +181,9 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
                 <img src={iconLogo} alt={customBrandName || 'iBooth Icon'} style={{ width: '30px', height: '30px', borderRadius: '8px', objectFit: 'contain' }} />
               )}
               {customBrandName ? (
-                <span style={{ fontSize: '16px', fontWeight: 800, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>{customBrandName}</span>
+                <span className="topbar-brand-wordmark" style={{ fontSize: '16px', fontWeight: 800, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>{customBrandName}</span>
               ) : !customLogo ? (
-                <img src={theme === 'dark' ? whiteLogo : defaultLogo} alt="iBooth Branding" style={{ width: 'auto', height: '24px', objectFit: 'contain' }} />
+                <img className="topbar-brand-wordmark" src={theme === 'dark' ? whiteLogo : defaultLogo} alt="iBooth Branding" style={{ width: 'auto', height: '24px', objectFit: 'contain' }} />
               ) : null}
             </button>
           )}
@@ -196,6 +196,30 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
           >
             v{packageJson.version}
           </a> */}
+          {!isElectron() && !hideAuthButton && (
+            <button
+              type="button"
+              onClick={() => attemptNavigation(() => navigate('/'))}
+              title={t('common.goHome')}
+              aria-label={t('common.goHome')}
+              style={{
+                marginLeft: 'auto',
+                marginRight: '14px',
+                minHeight: '34px',
+                height: '34px',
+                padding: '0 10px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                borderRadius: '8px',
+                fontSize: '13px',
+                fontWeight: 500
+              }}
+            >
+              <ArrowLeft size={15} />
+              <span>{t('landingNav.home')}</span>
+            </button>
+          )}
         </div>
         <div className="menu-bar" style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, paddingLeft: '14px' }}>
           {!hideAuthButton && !hideKioskLogin && (
@@ -322,7 +346,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
                 touchAction: 'manipulation'
               }}
             >
-              <Languages size={16} />
+              <Languages className="topbar-lang-icon" size={16} />
               <span>{i18n.language === 'id' ? 'ID' : 'EN'}</span>
             </button>
           )}
@@ -349,7 +373,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
           )}
-          {tutorialStage && !hideKioskTutorial && (
+          {tutorialStage && !hideTutorial && !hideKioskTutorial && (
             <button
               type="button"
               className="menu-dropdown-button icon"
@@ -376,6 +400,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
           )}
           {!isKioskActive && (
             <a
+              className="topbar-github-link"
               href="https://github.com/anywindo/iBooth"
               target="_blank"
               rel="noopener noreferrer"

@@ -114,7 +114,9 @@ export function CreditsSandbox({ templates = [] }) {
         });
       }
     });
-    return Array.from(map.values());
+    return Array.from(map.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
   }, [templates]);
 
   // 3. Monitor container size

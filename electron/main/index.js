@@ -278,7 +278,6 @@ function createWindow() {
       event.preventDefault();
     }
   });
-
   mainWindow.webContents.on('console-message', (event, level, message, line, sourceId) => {
     console.log(`[Renderer Console] ${message} (at ${sourceId}:${line})`);
   });
