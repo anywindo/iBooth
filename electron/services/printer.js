@@ -1,10 +1,22 @@
-import { BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { BrowserWindow, dialog, ipcMain, nativeImage, shell } from 'electron';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import path from 'path';
-import sharp from 'sharp';
 import fs from 'fs';
 import os from 'os';
+
+let cachedSharp = undefined;
+async function getSharp() {
+  if (cachedSharp !== undefined) return cachedSharp;
+  try {
+    const mod = await import('sharp');
+    cachedSharp = mod.default || mod;
+  } catch (err) {
+    console.warn('[Printer] Optional sharp module unavailable, falling back to nativeImage/RGB:', err?.message || err);
+    cachedSharp = null;
+  }
+  return cachedSharp;
+}
 
 const execFileAsync = promisify(execFile);
 
@@ -229,6 +241,11 @@ function createHiddenPrintWindow(imagePath, copies, onSuccess, onError) {
  * which applies gamut mapping so printed colours are more accurate.
  */
 export async function convertToCmyk(dataUrl) {
+  const sharp = await getSharp();
+  if (!sharp) {
+    return dataUrl;
+  }
+
   const base64Data = dataUrl.replace(/^data:image\/\w+;base64,/, '');
   const inputBuffer = Buffer.from(base64Data, 'base64');
 
@@ -271,8 +288,20 @@ export async function printImage({ imagePath, copies = 1, silent = false, device
         const trimmedDeviceName = typeof deviceName === 'string' ? deviceName.trim() : '';
 
         const base64Data = imagePath.replace(/^data:image\/\w+;base64,/, '');
-        const meta = await sharp(Buffer.from(base64Data, 'base64')).metadata();
-        const isLandscape = (meta.width || 0) > (meta.height || 0);
+        const imgBuffer = Buffer.from(base64Data, 'base64');
+        const sharp = await getSharp();
+        let width = 0;
+        let height = 0;
+        if (sharp) {
+          const meta = await sharp(imgBuffer).metadata();
+          width = meta.width || 0;
+          height = meta.height || 0;
+        } else {
+          const size = nativeImage.createFromBuffer(imgBuffer).getSize();
+          width = size.width || 0;
+          height = size.height || 0;
+        }
+        const isLandscape = width > height;
 
         if (trimmedDeviceName === 'Save as PDF') {
           const pdfBuffer = await printWindow.webContents.printToPDF({

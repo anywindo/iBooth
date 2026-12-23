@@ -51,7 +51,12 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --include=optional
+
+      - name: Verify native sharp module (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: node -e "const s=require('sharp'); console.log('sharp loaded OK:', s.versions)"
 
       - name: Ensure ffmpeg-static binary
         shell: bash

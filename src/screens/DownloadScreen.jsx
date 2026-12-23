@@ -16,6 +16,7 @@ import {
   DownloadSimple,
   Desktop,
   Laptop,
+  LinuxLogo,
   Sparkle,
   Printer,
   Palette,
@@ -55,6 +56,32 @@ const DOWNLOAD_ASSETS = {
       labelKey: 'download.verWinArm',
       noteKey: 'download.verWinArmNote',
       size: '150 MB'
+    }
+  },
+  linux: {
+    x64: {
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.0.6/iBooth-0.0.6-linux-x86_64.AppImage',
+      labelKey: 'download.verLinuxAppImageX64',
+      noteKey: 'download.verLinuxAppImageX64Note',
+      size: '223 MB'
+    },
+    x64Deb: {
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.0.6/iBooth-0.0.6-linux-amd64.deb',
+      labelKey: 'download.verLinuxDebX64',
+      noteKey: 'download.verLinuxDebX64Note',
+      size: '175 MB'
+    },
+    arm64: {
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.0.6/iBooth-0.0.6-linux-arm64.AppImage',
+      labelKey: 'download.verLinuxAppImageArm64',
+      noteKey: 'download.verLinuxAppImageArm64Note',
+      size: '224 MB'
+    },
+    arm64Deb: {
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.0.6/iBooth-0.0.6-linux-arm64.deb',
+      labelKey: 'download.verLinuxDebArm64',
+      noteKey: 'download.verLinuxDebArm64Note',
+      size: '175 MB'
     }
   }
 };
@@ -105,6 +132,8 @@ export default function DownloadScreen() {
           }
         } else if (os === 'windows') {
           arch = ua.indexOf('ARM') !== -1 ? 'arm64' : 'x64';
+        } else if (os === 'linux') {
+          arch = /aarch64|arm64/i.test(ua) ? 'arm64' : 'x64';
         }
       }
 
@@ -121,13 +150,19 @@ export default function DownloadScreen() {
       ? 'macOS'
       : osInfo.os === 'windows'
         ? 'Windows'
-        : '';
+        : osInfo.os === 'linux'
+          ? 'Linux'
+          : '';
 
   const versions = [
     { key: 'mac-arm64', os: 'mac', arch: 'arm64', ...DOWNLOAD_ASSETS.mac.arm64 },
     { key: 'mac-x64', os: 'mac', arch: 'x64', ...DOWNLOAD_ASSETS.mac.x64 },
     { key: 'win-x64', os: 'windows', arch: 'x64', ...DOWNLOAD_ASSETS.windows.x64 },
-    { key: 'win-arm64', os: 'windows', arch: 'arm64', ...DOWNLOAD_ASSETS.windows.arm64 }
+    { key: 'win-arm64', os: 'windows', arch: 'arm64', ...DOWNLOAD_ASSETS.windows.arm64 },
+    { key: 'linux-x64-appimage', os: 'linux', arch: 'x64', ...DOWNLOAD_ASSETS.linux.x64 },
+    { key: 'linux-x64-deb', os: 'linux', arch: 'x64', ...DOWNLOAD_ASSETS.linux.x64Deb },
+    { key: 'linux-arm64-appimage', os: 'linux', arch: 'arm64', ...DOWNLOAD_ASSETS.linux.arm64 },
+    { key: 'linux-arm64-deb', os: 'linux', arch: 'arm64', ...DOWNLOAD_ASSETS.linux.arm64Deb }
   ];
 
   const benefits = [
@@ -302,7 +337,11 @@ export default function DownloadScreen() {
                   >
                     <div className="dl-version-info">
                       <span className="dl-platform-icon" aria-hidden="true">
-                        {ver.os === 'mac' ? <Laptop size={20} weight="duotone" /> : <Desktop size={20} weight="duotone" />}
+                        {ver.os === 'mac'
+                          ? <Laptop size={20} weight="duotone" />
+                          : ver.os === 'linux'
+                            ? <LinuxLogo size={20} weight="duotone" />
+                            : <Desktop size={20} weight="duotone" />}
                       </span>
                       <div>
                         <h3>{t(ver.labelKey)}</h3>
