@@ -1,3 +1,14 @@
+## [0.0.6] - 2026-12-23 - HIG Settings, Linux Build Support & UI Polish
+
+### Changelogs
+- Ported the Apple HIG Settings design system (`NavigationSplitView` sidebar, inset-grouped lists, and toggle switches) to Electron Settings (`Hardware & Export` and `Security`).
+- Added Linux Electron packaging support (`AppImage` and `deb` for `x64`) in `electron-builder.yml`, `package.json` (`electron:dist:linux`), and GitHub Actions release workflow.
+- Scoped frameless `titleBarStyle`/`titleBarOverlay` to Windows so Linux uses a native window frame with `autoHideMenuBar`.
+- Aligned the Kiosk promo container on the Download screen with the main content grid.
+- Matched the topbar **Beranda** button size with the account/login button.
+- Fixed the Help (`?`) button to appear on `/catalog` and only in Catalog.
+- Updated release metadata and download links to `0.0.6`.
+
 ## [0.0.5] - 2026-12-23 - Website Pages, Mobile Portrait UI, Booth Filters & Catalog Fixes
 
 ### Changelogs

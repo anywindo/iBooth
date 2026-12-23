@@ -281,14 +281,14 @@
   inline-size: 100%;
   background: #111116;
   color: #b8b8c8;
-  padding-inline: clamp(1rem, 3.5vw, 2.5rem);
   padding-block: clamp(2.75rem, 5vw, 4.5rem);
   container-type: inline-size;
 }
 
 .dl-kiosk-top {
-  max-inline-size: 1320px;
+  max-inline-size: 1080px;
   margin-inline: auto;
+  padding-inline: clamp(1rem, 3.5vw, 2rem);
   display: grid;
   gap: 2.5rem;
   align-items: center;
@@ -296,12 +296,12 @@
 
 @container (inline-size > 760px) {
   .dl-kiosk-top {
-    grid-template-columns: 0.8fr 1.2fr;
+    grid-template-columns: 1fr 1fr;
     gap: 3rem;
   }
 
   .dl-promo-media {
-    order: 0;
+    order: -1;
   }
 }
 
