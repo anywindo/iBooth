@@ -27,6 +27,7 @@ import { Select } from '../components/ui/Select';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table';
 import { Sidebar, SidebarHeader, SidebarGroup, SidebarItem } from '../components/ui/Sidebar';
 import { CollapsibleSection } from '../components/ui/CollapsibleSection';
+import { HigSettingsPane, HigSettingsHeader, HigSettingsSection, HigSettingsRow, HigSwitch } from '../components/ui/HigSettings.jsx';
 import packageJson from '../../package.json';
 import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
 
@@ -99,6 +100,11 @@ export default function ProfileScreen({ navigate }) {
     : (new URLSearchParams(location.search).get('tab') || 'profile');
   const [activeTab, setActiveTab] = useState(defaultTab);
   const [settingsSubTab, setSettingsSubTab] = useState('hardware');
+
+  const settingsCategories = [
+    { id: 'hardware', label: t('settingsTabs.hardware'), icon: Printer },
+    { id: 'security', label: t('settingsTabs.security'), icon: Lock }
+  ];
 
   useEffect(() => {
     if (isElectronLocal) {
@@ -1019,23 +1025,9 @@ export default function ProfileScreen({ navigate }) {
           className="profile-page profile-settings-page"
           style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
         >
-          {/* Settings Sub-Tab Bar */}
-          <div
-            role="tablist"
-            aria-label="Settings sections"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              borderBottom: '1px solid var(--border)',
-              flexWrap: 'wrap',
-              overflow: 'visible'
-            }}
-          >
-            {[
-              { id: 'hardware', label: t('settingsTabs.hardware'), icon: Printer },
-              { id: 'security', label: t('settingsTabs.security'), icon: Lock }
-            ].map((tab) => {
+          {/* Compact screen pill bar (visible when sidebar collapses <= 820px) */}
+          <div className="hig-mobile-tabs" role="tablist" aria-label="Settings sections">
+            {settingsCategories.map((tab) => {
               const Icon = tab.icon;
               const isActive = settingsSubTab === tab.id;
               return (
@@ -1044,28 +1036,10 @@ export default function ProfileScreen({ navigate }) {
                   type="button"
                   role="tab"
                   aria-selected={isActive}
+                  className={`hig-mobile-tab-btn ${isActive ? 'is-active' : ''}`}
                   onClick={() => setSettingsSubTab(tab.id)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '12px 18px',
-                    minHeight: 'auto',
-                    minWidth: 'auto',
-                    border: 'none',
-                    borderBottom: isActive ? '2px solid var(--accent)' : '2px solid transparent',
-                    borderRadius: 0,
-                    background: 'transparent',
-                    boxShadow: 'none',
-                    color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
-                    fontSize: '14px',
-                    fontWeight: isActive ? 700 : 600,
-                    whiteSpace: 'nowrap',
-                    cursor: 'pointer',
-                    marginBottom: '-1px'
-                  }}
                 >
-                  <Icon size={16} />
+                  <Icon size={15} />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -1073,162 +1047,133 @@ export default function ProfileScreen({ navigate }) {
           </div>
 
           {settingsSubTab === 'hardware' && (
-          <>
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <Printer size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.printerTitle')}
-                </CardTitle>
-                <CardDescription>
-                  {t('settingsTabs.printerDesc')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="profile-settings-form">
-                <div className="profile-field" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    id="printer-enabled"
-                    checked={printerSettings?.enabled || false}
-                    onChange={(e) => setPrinterSettings({ ...printerSettings, enabled: e.target.checked })}
-                    style={{ width: 'auto', margin: 0 }}
-                  />
-                  <Label htmlFor="printer-enabled" style={{ margin: 0, fontWeight: 'normal', cursor: 'pointer' }}>{t('settingsTabs.enableAutoPrint')}</Label>
-                </div>
+          <HigSettingsPane>
+            <HigSettingsHeader
+              icon={<Printer size={20} />}
+              title={t('settingsTabs.hardware')}
+            />
 
-                {printerSettings?.enabled && (
-                  <>
-                    <div className="profile-field">
-                      <Label>{t('settingsTabs.selectPrinter')}</Label>
-                      <Select
-                        value={printerSettings?.deviceName || ''}
-                        onChange={(e) => setPrinterSettings({ ...printerSettings, deviceName: e.target.value })}
-                        style={{ width: '100%' }}
-                      >
-                        <option value="">-- Select a Printer --</option>
-                        {availablePrinters.map((printer) => (
-                          <option key={printer.name} value={printer.name}>
-                            {printer.name} {printer.isDefault ? '(Default)' : ''}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
+            <HigSettingsSection
+              title={t('settingsTabs.printerTitle')}
+              footer={t('settingsTabs.printerDesc')}
+            >
+              <HigSettingsRow
+                label={t('settingsTabs.enableAutoPrint')}
+                htmlFor="printer-enabled"
+              >
+                <HigSwitch
+                  id="printer-enabled"
+                  checked={printerSettings?.enabled || false}
+                  onChange={(checked) => setPrinterSettings({ ...printerSettings, enabled: checked })}
+                />
+              </HigSettingsRow>
 
-                    {printerSettings?.deviceName && (
-                      <div style={{ marginTop: '12px', paddingTop: '16px', borderTop: '1px solid var(--border)' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                            {t('settingsTabs.driverOptions')}
-                          </span>
-                          {Object.keys(printerSettings?.optionsByPrinter?.[printerSettings.deviceName] || {}).length > 0 && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={handleResetPrinterOptions}
-                            >
-                              {t('profile.resetDefaults')}
-                            </Button>
-                          )}
-                        </div>
+              {printerSettings?.enabled && (
+                <HigSettingsRow label={t('settingsTabs.selectPrinter')}>
+                  <div className="hig-row-control--compact">
+                    <Select
+                      value={printerSettings?.deviceName || ''}
+                      onChange={(e) => setPrinterSettings({ ...printerSettings, deviceName: e.target.value })}
+                      style={{ width: '100%' }}
+                    >
+                      <option value="">-- Select a Printer --</option>
+                      {availablePrinters.map((printer) => (
+                        <option key={printer.name} value={printer.name}>
+                          {printer.name} {printer.isDefault ? '(Default)' : ''}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </HigSettingsRow>
+              )}
 
-                        {isLoadingPrinterOptions ? (
-                          <div style={{ fontSize: '13px', color: 'var(--text-secondary)', padding: '8px 0' }}>
-                            {t('settingsTabs.loadingOptions')}
-                          </div>
-                        ) : printerOptionsList.length > 0 ? (
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
-                            {printerOptionsList.map((opt) => {
-                              const currentValue =
-                                printerSettings?.optionsByPrinter?.[printerSettings.deviceName]?.[opt.key] || '';
-                              const defaultChoice = opt.choices.find((c) => c.value === opt.defaultValue);
-                              const defaultLabel = defaultChoice ? defaultChoice.label : opt.defaultValue;
-                              return (
-                                <div className="profile-field" key={opt.key} style={{ marginBottom: 0, minWidth: 0 }}>
-                                  <Label htmlFor={`printer-opt-${opt.key}`}>{opt.label}</Label>
-                                  <Select
-                                    id={`printer-opt-${opt.key}`}
-                                    value={currentValue}
-                                    onChange={(e) => handlePrinterOptionChange(opt.key, e.target.value)}
-                                    style={{ width: '100%', minWidth: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}
-                                  >
-                                    <option value="">
-                                      {defaultLabel ? `Default (${defaultLabel})` : 'Printer Default'}
-                                    </option>
-                                    {opt.choices.map((choice) => (
-                                      <option key={choice.value} value={choice.value}>
-                                        {choice.label}
-                                      </option>
-                                    ))}
-                                  </Select>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <div style={{ fontSize: '13px', color: 'var(--text-secondary)', padding: '4px 0' }}>
-                            {t('settingsTabs.noDriverOptions')}
-                          </div>
-                        )}
+              {printerSettings?.enabled && printerSettings?.deviceName && (
+                <HigSettingsRow
+                  label={t('settingsTabs.driverOptions')}
+                  stacked
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
+                    {Object.keys(printerSettings?.optionsByPrinter?.[printerSettings.deviceName] || {}).length > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleResetPrinterOptions}
+                        >
+                          {t('profile.resetDefaults')}
+                        </Button>
                       </div>
                     )}
-                  </>
-                )}
-
-                <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end' }}>
-                  <Button
-                    variant="secondary"
-                    onClick={handleTestPrint}
-                    disabled={isTestingPrint}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
-                  >
-                    <Printer size={16} />
-                    {isTestingPrint ? t('settingsTabs.testingPrint') : t('settingsTabs.testPrint')}
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <Camera size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.cameraTitle')}
-                </CardTitle>
-                <CardDescription>
-                  {t('settingsTabs.cameraDesc')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="profile-settings-form">
-                <div className="profile-field" style={{ marginBottom: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <Label htmlFor="default-camera-select" style={{ margin: 0 }}>{t('settingsTabs.selectCamera')}</Label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => loadAvailableCameras(true)}
-                        disabled={isLoadingCameras}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                      >
-                        <RefreshCw size={14} />
-                        {isLoadingCameras ? t('settingsTabs.refreshing') : t('settingsTabs.refreshCameras')}
-                      </Button>
-                      <Button
-                        variant={isTestingCamera ? 'danger' : 'secondary'}
-                        size="sm"
-                        onClick={handleToggleCameraTest}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                      >
-                        <Camera size={14} />
-                        {isTestingCamera ? t('settingsTabs.stopCameraTest') : t('settingsTabs.testCamera')}
-                      </Button>
-                    </div>
+                    {isLoadingPrinterOptions ? (
+                      <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                        {t('settingsTabs.loadingOptions')}
+                      </div>
+                    ) : printerOptionsList.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
+                        {printerOptionsList.map((opt) => {
+                          const currentValue =
+                            printerSettings?.optionsByPrinter?.[printerSettings.deviceName]?.[opt.key] || '';
+                          const defaultChoice = opt.choices.find((c) => c.value === opt.defaultValue);
+                          const defaultLabel = defaultChoice ? defaultChoice.label : opt.defaultValue;
+                          return (
+                            <div className="profile-field" key={opt.key} style={{ marginBottom: 0, minWidth: 0 }}>
+                              <Label htmlFor={`printer-opt-${opt.key}`}>{opt.label}</Label>
+                              <Select
+                                id={`printer-opt-${opt.key}`}
+                                value={currentValue}
+                                onChange={(e) => handlePrinterOptionChange(opt.key, e.target.value)}
+                                style={{ width: '100%', minWidth: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                              >
+                                <option value="">
+                                  {defaultLabel ? `Default (${defaultLabel})` : 'Printer Default'}
+                                </option>
+                                {opt.choices.map((choice) => (
+                                  <option key={choice.value} value={choice.value}>
+                                    {choice.label}
+                                  </option>
+                                ))}
+                              </Select>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                        {t('settingsTabs.noDriverOptions')}
+                      </div>
+                    )}
                   </div>
+                </HigSettingsRow>
+              )}
+
+              <HigSettingsRow label={t('settingsTabs.testPrint')}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleTestPrint}
+                  disabled={isTestingPrint}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Printer size={14} />
+                  {isTestingPrint ? t('settingsTabs.testingPrint') : t('settingsTabs.testPrint')}
+                </Button>
+              </HigSettingsRow>
+            </HigSettingsSection>
+
+            <HigSettingsSection
+              title={t('settingsTabs.cameraTitle')}
+              footer={t('settingsTabs.cameraDesc')}
+            >
+              <HigSettingsRow
+                label={t('settingsTabs.selectCamera')}
+                htmlFor="default-camera-select"
+                description={
+                  availableCameras.length > 0 && availableCameras.every((cam) => !cam.label)
+                    ? t('settingsTabs.cameraPermissionHint')
+                    : undefined
+                }
+              >
+                <div className="hig-row-control--compact">
                   <Select
                     id="default-camera-select"
                     value={cameraSettings?.deviceId || ''}
@@ -1257,191 +1202,198 @@ export default function ProfileScreen({ navigate }) {
                       </option>
                     ))}
                   </Select>
-                  {availableCameras.length > 0 && availableCameras.every((cam) => !cam.label) && (
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '6px' }}>
-                      {t('settingsTabs.cameraPermissionHint')}
-                    </div>
-                  )}
-                  {cameraTestError && (
-                    <div style={{ fontSize: '12px', color: '#dc2626', marginTop: '8px' }}>
-                      {cameraTestError}
-                    </div>
-                  )}
-                  {isTestingCamera && (
-                    <div
-                      style={{
-                        marginTop: '12px',
-                        borderRadius: '12px',
-                        overflow: 'hidden',
-                        border: '1px solid var(--border)',
-                        background: '#0f172a',
-                        maxWidth: '480px',
-                        aspectRatio: '16 / 9'
-                      }}
-                    >
-                      <video
-                        ref={cameraTestVideoRef}
-                        autoPlay
-                        playsInline
-                        muted
-                        style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
-                      />
-                    </div>
-                  )}
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </HigSettingsRow>
 
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <SlidersHorizontal size={20} style={{ color: 'var(--accent)' }} /> {t('settingsTabs.exportTitle')}
-                </CardTitle>
-                <CardDescription>
-                  {t('settingsTabs.exportDesc')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="profile-settings-form">
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px' }}>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="export-default-format">Format</Label>
-                    <Select
-                      id="export-default-format"
-                      value={exportSettings?.format || 'png'}
-                      onChange={(e) => setExportSettings({ ...exportSettings, format: e.target.value })}
-                      style={{ width: '100%' }}
-                    >
-                      <option value="png">PNG</option>
-                      <option value="jpeg">JPEG</option>
-                    </Select>
-                  </div>
-
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="export-default-ppi">Quality (PPI)</Label>
-                    <Select
-                      id="export-default-ppi"
-                      value={exportSettings?.ppi || 300}
-                      onChange={(e) => setExportSettings({ ...exportSettings, ppi: Number(e.target.value) })}
-                      style={{ width: '100%' }}
-                    >
-                      <option value={150}>150 PPI</option>
-                      <option value={300}>300 PPI</option>
-                      <option value={600}>600 PPI</option>
-                    </Select>
-                  </div>
-
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="export-default-colormode">Color Mode</Label>
-                    <Select
-                      id="export-default-colormode"
-                      value={exportSettings?.colorMode || 'rgb'}
-                      onChange={(e) => setExportSettings({ ...exportSettings, colorMode: e.target.value })}
-                      style={{ width: '100%' }}
-                    >
-                      <option value="rgb">RGB (Digital)</option>
-                      <option value="cmyk">CMYK (Print)</option>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="profile-field" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', marginTop: '4px' }}>
-                  <input
-                    type="checkbox"
-                    id="export-default-bleed-enabled"
-                    checked={Boolean(exportSettings?.includeBleed)}
-                    onChange={(e) => setExportSettings({ ...exportSettings, includeBleed: e.target.checked })}
-                    style={{ width: 'auto', margin: 0 }}
-                  />
-                  <Label htmlFor="export-default-bleed-enabled" style={{ margin: 0, fontWeight: 'normal', cursor: 'pointer' }}>
-                    Include Print Bleed by Default
-                  </Label>
-                </div>
-
-                {exportSettings?.includeBleed && (
-                  <>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px' }}>
-                      <div className="profile-field" style={{ marginBottom: 0 }}>
-                        <Label htmlFor="export-default-bleed-mm">{t('preview.bleedMm')}</Label>
-                        <Input
-                          id="export-default-bleed-mm"
-                          type="number"
-                          min="0"
-                          max="25"
-                          step="0.5"
-                          value={exportSettings?.bleed ?? 2}
-                          onChange={(e) => setExportSettings({ ...exportSettings, bleed: Math.max(0, Number(e.target.value) || 0) })}
-                        />
-                      </div>
-                      <div className="profile-field" style={{ marginBottom: 0 }}>
-                        <Label htmlFor="export-default-bleed-color">{t('preview.bleedColor')}</Label>
-                        <Input
-                          id="export-default-bleed-color"
-                          type="color"
-                          value={exportSettings?.bleedColor || '#ffffff'}
-                          onChange={(e) => setExportSettings({ ...exportSettings, bleedColor: e.target.value })}
-                          style={{ padding: '4px', height: '42px', cursor: 'pointer' }}
-                        />
-                      </div>
-                    </div>
-                    <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5, color: 'var(--muted)' }}>
-                      {t('profile.bleedLongHint')}
-                    </p>
-                  </>
-                )}
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '4px' }}>
+              <HigSettingsRow
+                label={t('settingsTabs.testCamera')}
+                description={cameraTestError ? <span style={{ color: '#dc2626' }}>{cameraTestError}</span> : undefined}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <Button
-                    type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => setExportSettings({ ...DEFAULT_EXPORT_SETTINGS })}
+                    onClick={() => loadAvailableCameras(true)}
+                    disabled={isLoadingCameras}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   >
-                    {t('profile.resetDefaults')}
+                    <RefreshCw size={14} />
+                    {isLoadingCameras ? t('settingsTabs.refreshing') : t('settingsTabs.refreshCameras')}
+                  </Button>
+                  <Button
+                    variant={isTestingCamera ? 'danger' : 'secondary'}
+                    size="sm"
+                    onClick={handleToggleCameraTest}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <Camera size={14} />
+                    {isTestingCamera ? t('settingsTabs.stopCameraTest') : t('settingsTabs.testCamera')}
                   </Button>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-          </>
+              </HigSettingsRow>
+
+              {isTestingCamera && (
+                <HigSettingsRow stacked>
+                  <div
+                    style={{
+                      borderRadius: '10px',
+                      overflow: 'hidden',
+                      border: '1px solid var(--border)',
+                      background: '#0f172a',
+                      maxWidth: '480px',
+                      aspectRatio: '16 / 9'
+                    }}
+                  >
+                    <video
+                      ref={cameraTestVideoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
+                    />
+                  </div>
+                </HigSettingsRow>
+              )}
+            </HigSettingsSection>
+
+            <HigSettingsSection
+              title={t('settingsTabs.exportTitle')}
+              action={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setExportSettings({ ...DEFAULT_EXPORT_SETTINGS })}
+                >
+                  {t('profile.resetDefaults')}
+                </Button>
+              }
+              footer={exportSettings?.includeBleed ? t('profile.bleedLongHint') : t('settingsTabs.exportDesc')}
+            >
+              <HigSettingsRow label="Format" htmlFor="export-default-format">
+                <div className="hig-row-control--compact">
+                  <Select
+                    id="export-default-format"
+                    value={exportSettings?.format || 'png'}
+                    onChange={(e) => setExportSettings({ ...exportSettings, format: e.target.value })}
+                    style={{ width: '100%' }}
+                  >
+                    <option value="png">PNG</option>
+                    <option value="jpeg">JPEG</option>
+                  </Select>
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow label="Quality (PPI)" htmlFor="export-default-ppi">
+                <div className="hig-row-control--compact">
+                  <Select
+                    id="export-default-ppi"
+                    value={exportSettings?.ppi || 300}
+                    onChange={(e) => setExportSettings({ ...exportSettings, ppi: Number(e.target.value) })}
+                    style={{ width: '100%' }}
+                  >
+                    <option value={150}>150 PPI</option>
+                    <option value={300}>300 PPI</option>
+                    <option value={600}>600 PPI</option>
+                  </Select>
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow label="Color Mode" htmlFor="export-default-colormode">
+                <div className="hig-row-control--compact">
+                  <Select
+                    id="export-default-colormode"
+                    value={exportSettings?.colorMode || 'rgb'}
+                    onChange={(e) => setExportSettings({ ...exportSettings, colorMode: e.target.value })}
+                    style={{ width: '100%' }}
+                  >
+                    <option value="rgb">RGB (Digital)</option>
+                    <option value="cmyk">CMYK (Print)</option>
+                  </Select>
+                </div>
+              </HigSettingsRow>
+
+              <HigSettingsRow
+                label="Include Print Bleed by Default"
+                htmlFor="export-default-bleed-enabled"
+              >
+                <HigSwitch
+                  id="export-default-bleed-enabled"
+                  checked={Boolean(exportSettings?.includeBleed)}
+                  onChange={(checked) => setExportSettings({ ...exportSettings, includeBleed: checked })}
+                />
+              </HigSettingsRow>
+
+              {exportSettings?.includeBleed && (
+                <>
+                  <HigSettingsRow label={t('preview.bleedMm')} htmlFor="export-default-bleed-mm">
+                    <div className="hig-row-control--number">
+                      <Input
+                        id="export-default-bleed-mm"
+                        type="number"
+                        min="0"
+                        max="25"
+                        step="0.5"
+                        value={exportSettings?.bleed ?? 2}
+                        onChange={(e) => setExportSettings({ ...exportSettings, bleed: Math.max(0, Number(e.target.value) || 0) })}
+                      />
+                    </div>
+                  </HigSettingsRow>
+                  <HigSettingsRow label={t('preview.bleedColor')} htmlFor="export-default-bleed-color">
+                    <div className="hig-row-control--color">
+                      <input
+                        id="export-default-bleed-color"
+                        type="color"
+                        className="hig-color-swatch"
+                        value={exportSettings?.bleedColor || '#ffffff'}
+                        onChange={(e) => setExportSettings({ ...exportSettings, bleedColor: e.target.value })}
+                      />
+                      <Input
+                        type="text"
+                        value={exportSettings?.bleedColor || '#ffffff'}
+                        onChange={(e) => setExportSettings({ ...exportSettings, bleedColor: e.target.value })}
+                        style={{ flex: 1, minWidth: 0 }}
+                      />
+                    </div>
+                  </HigSettingsRow>
+                </>
+              )}
+            </HigSettingsSection>
+          </HigSettingsPane>
           )}
 
           {settingsSubTab === 'security' && (
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <Key size={20} style={{ color: 'var(--accent)' }} /> {t('profile.pinLockTitle')}
-                </CardTitle>
-                <CardDescription>
-                  {t('profile.pinLockDesc')}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleChangePinSubmit} className="profile-settings-form">
-                <div className="profile-field">
-                  <Label htmlFor="settings-pin-current">{t('profile.currentPin')}</Label>
-                  <Input
-                    id="settings-pin-current"
-                    type="password"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={8}
-                    placeholder={t('profile.enterCurrentPin')}
-                    value={currentPin}
-                    onChange={(e) => {
-                      setCurrentPin(e.target.value.replace(/\D/g, ''));
-                      if (changePinStatus) setChangePinStatus(null);
-                    }}
-                  />
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="settings-pin-new">{t('profile.newPin')}</Label>
+          <HigSettingsPane>
+            <HigSettingsHeader
+              icon={<Key size={20} />}
+              title={t('settingsTabs.security')}
+            />
+
+            <form onSubmit={handleChangePinSubmit}>
+              <HigSettingsSection
+                title={t('profile.pinLockTitle')}
+                footer={t('profile.pinLockDesc')}
+              >
+                <HigSettingsRow label={t('profile.currentPin')} htmlFor="settings-pin-current">
+                  <div className="hig-row-control--compact">
+                    <Input
+                      id="settings-pin-current"
+                      type="password"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={8}
+                      placeholder={t('profile.enterCurrentPin')}
+                      value={currentPin}
+                      onChange={(e) => {
+                        setCurrentPin(e.target.value.replace(/\D/g, ''));
+                        if (changePinStatus) setChangePinStatus(null);
+                      }}
+                    />
+                  </div>
+                </HigSettingsRow>
+
+                <HigSettingsRow label={t('profile.newPin')} htmlFor="settings-pin-new">
+                  <div className="hig-row-control--compact">
                     <Input
                       id="settings-pin-new"
                       type="password"
@@ -1456,8 +1408,10 @@ export default function ProfileScreen({ navigate }) {
                       }}
                     />
                   </div>
-                  <div className="profile-field" style={{ marginBottom: 0 }}>
-                    <Label htmlFor="settings-pin-confirm">{t('profile.confirmNewPin')}</Label>
+                </HigSettingsRow>
+
+                <HigSettingsRow label={t('profile.confirmNewPin')} htmlFor="settings-pin-confirm">
+                  <div className="hig-row-control--compact">
                     <Input
                       id="settings-pin-confirm"
                       type="password"
@@ -1472,23 +1426,29 @@ export default function ProfileScreen({ navigate }) {
                       }}
                     />
                   </div>
-                </div>
+                </HigSettingsRow>
+
                 {changePinStatus && (
-                  <div className={`status-banner ${changePinStatus.type}`} style={{ marginTop: '4px' }}>
-                    {changePinStatus.message}
-                  </div>
+                  <HigSettingsRow stacked>
+                    <div className={`status-banner ${changePinStatus.type}`}>
+                      {changePinStatus.message}
+                    </div>
+                  </HigSettingsRow>
                 )}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
-                  <Button type="button" variant="secondary" onClick={handleLockSettings}>
-                    <Lock size={14} style={{ marginRight: '6px' }} /> {t('profile.lockNow')}
-                  </Button>
-                  <Button type="submit" variant="primary" disabled={isChangingPin || !currentPin || newPin.length < 4}>
-                    {isChangingPin ? 'Updating...' : 'Change PIN'}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+
+                <HigSettingsRow>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', width: '100%' }}>
+                    <Button type="button" variant="secondary" onClick={handleLockSettings}>
+                      <Lock size={14} style={{ marginRight: '6px' }} /> {t('profile.lockNow')}
+                    </Button>
+                    <Button type="submit" variant="primary" disabled={isChangingPin || !currentPin || newPin.length < 4}>
+                      {isChangingPin ? 'Updating...' : 'Change PIN'}
+                    </Button>
+                  </div>
+                </HigSettingsRow>
+              </HigSettingsSection>
+            </form>
+          </HigSettingsPane>
           )}
         </motion.div>
       );
@@ -1504,59 +1464,81 @@ export default function ProfileScreen({ navigate }) {
       statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
-      <main className="editor-layout profile-layout">
-        <Sidebar>
+      <main className={`editor-layout profile-layout ${isElectron() ? 'hig-settings-split' : ''}`}>
+        <Sidebar className={isElectron() ? 'hig-settings-sidebar' : ''}>
           <SidebarHeader
             title={isElectronLocal ? t('common.settings') : t('profile.myAccount')}
             description={isElectronLocal ? t('profile.settingsDescLocal') : t('profile.myAccountDesc')}
           />
           {!isElectronLocal ? (
-            <SidebarGroup title={t('profile.groupAccount')}>
-              <SidebarItem
-                icon={<User size={16} />}
-                title={t('profile.creatorDashboard')}
-                description={t('profile.creatorDesc')}
-                active={activeTab === 'profile'}
-                onClick={() => setActiveTab('profile')}
-              />
-              <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
-              <SidebarItem
-                icon={<ImageIcon size={16} />}
-                title={t('profile.myStrips')}
-                description={t('profile.myStripsDesc')}
-                active={activeTab === 'strips'}
-                onClick={() => setActiveTab('strips')}
-              />
-              <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
-              <SidebarItem
-                icon={<Shield size={16} />}
-                title={t('profile.accountSettings')}
-                description={t('profile.accountSettingsDesc')}
-                active={activeTab === 'settings'}
-                onClick={() => setActiveTab('settings')}
-              />
+            <>
+              <SidebarGroup title={t('profile.groupAccount')}>
+                <SidebarItem
+                  icon={<User size={isElectron() ? 20 : 16} />}
+                  title={t('profile.creatorDashboard')}
+                  description={t('profile.creatorDesc')}
+                  size={isElectron() ? 'lg' : 'default'}
+                  active={activeTab === 'profile'}
+                  onClick={() => setActiveTab('profile')}
+                />
+                <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
+                <SidebarItem
+                  icon={<ImageIcon size={isElectron() ? 20 : 16} />}
+                  title={t('profile.myStrips')}
+                  description={t('profile.myStripsDesc')}
+                  size={isElectron() ? 'lg' : 'default'}
+                  active={activeTab === 'strips'}
+                  onClick={() => setActiveTab('strips')}
+                />
+                <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
+                <SidebarItem
+                  icon={<Shield size={isElectron() ? 20 : 16} />}
+                  title={t('profile.accountSettings')}
+                  description={t('profile.accountSettingsDesc')}
+                  size={isElectron() ? 'lg' : 'default'}
+                  active={activeTab === 'settings'}
+                  onClick={() => setActiveTab('settings')}
+                />
+              </SidebarGroup>
               {isElectron() && (
-                <>
-                  <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
-                  <SidebarItem
-                    icon={<Settings size={16} />}
-                    title={t('common.settings')}
-                    description={t('profile.printerPinDesc')}
-                    active={activeTab === 'printer'}
-                    onClick={() => setActiveTab('printer')}
-                  />
-                </>
+                <SidebarGroup title={t('common.settings')}>
+                  {settingsCategories.map((cat) => {
+                    const Icon = cat.icon;
+                    return (
+                      <SidebarItem
+                        key={cat.id}
+                        icon={<Icon size={20} />}
+                        title={cat.label}
+                        size="lg"
+                        active={activeTab === 'printer' && settingsSubTab === cat.id}
+                        onClick={() => {
+                          setActiveTab('printer');
+                          setSettingsSubTab(cat.id);
+                        }}
+                      />
+                    );
+                  })}
+                </SidebarGroup>
               )}
-            </SidebarGroup>
+            </>
           ) : (
             <SidebarGroup title={t('profile.groupSettings')}>
-              <SidebarItem
-                icon={<Settings size={16} />}
-                title={t('common.settings')}
-                description={t('profile.printerPinDesc')}
-                active={activeTab === 'printer'}
-                onClick={() => setActiveTab('printer')}
-              />
+              {settingsCategories.map((cat) => {
+                const Icon = cat.icon;
+                return (
+                  <SidebarItem
+                    key={cat.id}
+                    icon={<Icon size={20} />}
+                    title={cat.label}
+                    size="lg"
+                    active={settingsSubTab === cat.id}
+                    onClick={() => {
+                      setActiveTab('printer');
+                      setSettingsSubTab(cat.id);
+                    }}
+                  />
+                );
+              })}
             </SidebarGroup>
           )}
         </Sidebar>

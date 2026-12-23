@@ -103,21 +103,16 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
           {!isElectron() && !hideAuthButton && (
             <button
               type="button"
+              className="auth-button"
               onClick={() => attemptNavigation(() => navigate('/'))}
               title={t('common.goHome')}
               aria-label={t('common.goHome')}
               style={{
                 marginLeft: 'auto',
                 marginRight: '14px',
-                minHeight: '34px',
-                height: '34px',
-                padding: '0 10px',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                borderRadius: '8px',
-                fontSize: '13px',
-                fontWeight: 500
+                gap: '6px'
               }}
             >
               <ArrowLeft size={15} />
@@ -256,7 +251,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
           )}
-          {!hideTutorial && tutorialStage && (
+          {!hideTutorial && tutorialStage === 'catalog' && (
             <button
               type="button"
               className="menu-dropdown-button icon"
