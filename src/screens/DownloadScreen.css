@@ -42,6 +42,12 @@
   scroll-behavior: smooth;
 }
 
+.dl-page-transition {
+  min-block-size: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
 @media (prefers-color-scheme: dark) {
   .app-shell:has(.dl-page) .topbar .brand {
   border-right: none;
@@ -874,7 +880,7 @@
    InfoScreen 2-Column Split Layout
    ========================================================================== */
 .dl-info-page-wrap {
-  min-block-size: 100%;
+  flex: 1;
   display: flex;
   flex-direction: column;
 }
@@ -882,21 +888,20 @@
 .dl-info-split {
   position: relative;
   z-index: 1;
-  flex: 1;
+  max-inline-size: 1180px;
+  inline-size: 100%;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3.5vw, 2rem);
+  padding-block: clamp(2rem, 5vw, 3.5rem) 4rem;
   display: grid;
   grid-template-columns: 1fr;
+  gap: clamp(2rem, 4vw, 3.25rem);
+  align-items: start;
 }
 
 @media (min-width: 960px) {
-  .dl-info-page-wrap {
-    block-size: 100%;
-    overflow: hidden;
-  }
-
   .dl-info-split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    min-block-size: 0;
-    overflow: hidden;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   }
 }
 
@@ -909,22 +914,10 @@
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-  padding-inline: clamp(1rem, 4vw, 3rem);
-  padding-block: clamp(1.5rem, 5vw, 3.5rem);
-}
-
-@media (min-width: 960px) {
-  .dl-info-left {
-    block-size: 100%;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-  }
 }
 
 .dl-info-content {
-  max-inline-size: 560px;
   inline-size: 100%;
-  margin-inline: auto;
   display: grid;
   gap: 2.25rem;
   text-align: start;
@@ -951,24 +944,54 @@
   color: var(--text);
 }
 
+.dl-info-meta {
+  margin: 0.15rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dl-info-contribute-row {
+  background: var(--accent-bg);
+}
+
+.dl-info-contribute-row .dl-platform-icon {
+  color: var(--accent);
+}
+
 .dl-info-right {
   position: relative;
   min-inline-size: 0;
-  min-block-size: 420px;
   display: flex;
   flex-direction: column;
-  padding: clamp(1rem, 3vw, 2.25rem);
+  gap: 0.75rem;
 }
 
 @media (min-width: 960px) {
   .dl-info-right {
-    block-size: 100%;
-    min-block-size: 0;
+    position: sticky;
+    inset-block-start: 1.75rem;
+    block-size: min(640px, calc(100dvh - 120px));
+  }
+
+  .dl-info-canvas {
+    flex: 1;
+    block-size: auto;
   }
 }
 
+.dl-info-canvas-head {
+  display: grid;
+  gap: 0.25rem;
+}
+
 .dl-info-canvas-title {
-  margin: 0 0 0.25rem;
+  margin: 0;
   font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -976,39 +999,80 @@
 }
 
 .dl-info-canvas-notice {
-  margin: 0 0 0.75rem;
-  font-size: 0.86rem;
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
   color: var(--text);
 }
 
 .dl-info-canvas {
   position: relative;
-  flex: 1;
+  display: flex;
+  flex-direction: column;
+  block-size: 420px;
   min-block-size: 360px;
   border-radius: 16px;
-  border: 1px solid var(--line);
   background: var(--panel);
   overflow: hidden;
 }
 
+.dl-info-canvas > * {
+  flex: 1;
+  min-block-size: 0;
+}
+
+@media (max-width: 639px) {
+  .dl-info-page-wrap .dl-list-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+
+  .dl-info-page-wrap .dl-list-row > .dl-btn {
+    inline-size: 100%;
+    justify-content: center;
+  }
+}
+
 /* ==========================================================================
-   Shared Topbar Navigation (Sub-header at Top on Mobile, Centered on Desktop)
+   Shared Topbar Navigation (Floating Bottom Pill on Mobile, Centered on Desktop)
    ========================================================================== */
 .dl-top-nav {
   position: fixed;
-  inset-block-start: 60px;
-  inset-inline: 0;
+  inset-block-start: auto;
+  inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 50;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
-  justify-content: space-around;
   gap: 2px;
-  block-size: 44px;
-  padding-inline: 8px;
-  background: var(--panel);
-  border-block-end: 1px solid var(--line);
-  overflow-x: auto;
+  inline-size: min(376px, calc(100% - 20px));
+  block-size: 56px;
+  padding: 0 8px;
+  overflow: visible;
   scrollbar-width: none;
+  filter: drop-shadow(0 0 0.75px var(--line-strong)) drop-shadow(0 10px 24px rgb(0 0 0 / 0.12)) drop-shadow(0 2px 6px rgb(0 0 0 / 0.06));
+}
+
+.dl-top-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 376 56' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M28 0H134C150 0 154 35 188 35C222 35 226 0 242 0H348A28 28 0 0 1 348 56H28A28 28 0 0 1 28 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 376 56' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M28 0H134C150 0 154 35 188 35C222 35 226 0 242 0H348A28 28 0 0 1 348 56H28A28 28 0 0 1 28 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+:root[data-theme="dark"] .dl-top-nav {
+  filter: drop-shadow(0 0 0.75px var(--line-strong)) drop-shadow(0 12px 28px rgb(0 0 0 / 0.5)) drop-shadow(0 2px 8px rgb(0 0 0 / 0.3));
 }
 
 .dl-top-nav::-webkit-scrollbar {
@@ -1016,20 +1080,36 @@
 }
 
 .dl-top-nav-btn {
-  flex: 1;
-  min-inline-size: max-content;
-  min-height: 36px;
-  height: 36px;
-  padding: 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-inline-size: 0;
+  min-height: 44px;
+  height: 44px;
+  padding: 2px 4px;
   border: none;
-  border-radius: 8px;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
   box-shadow: none;
   cursor: pointer;
+}
+
+.dl-top-nav-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
+.dl-top-nav-label {
+  font-size: 10px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .dl-top-nav-btn.is-active {
@@ -1037,34 +1117,147 @@
   font-weight: 600;
 }
 
+.dl-top-nav-btn.is-featured {
+  justify-self: center;
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 56px;
+  block-size: 56px;
+  min-height: 56px;
+  padding: 0;
+  margin-block: -28px 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  border: none;
+  font-weight: 700;
+  font-size: 12px;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.18);
+  transition: filter 150ms ease, translate 150ms ease, scale 150ms ease;
+}
+
+.dl-top-nav-btn.is-featured .dl-top-nav-featured-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.dl-top-nav-btn.is-featured:hover {
+  filter: brightness(1.08);
+  translate: 0 -1px;
+}
+
+.dl-top-nav-btn.is-featured:active {
+  scale: 0.97;
+}
+
+.dl-top-nav-btn.is-featured .dl-top-nav-launch {
+  transition: translate 150ms ease;
+}
+
+.dl-top-nav-btn.is-featured:hover .dl-top-nav-launch {
+  translate: 1.5px -1.5px;
+}
+
 @media (max-width: 859px) {
+  .dl-top-nav-btn.is-featured .dl-top-nav-label,
+  .dl-top-nav-btn.is-featured .dl-top-nav-launch {
+    display: none;
+  }
+
   .dl-scroll {
-    padding-block-start: 44px;
+    padding-block-end: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-top-nav-btn.is-featured,
+  .dl-top-nav-btn.is-featured .dl-top-nav-launch {
+    transition: none;
+    translate: none;
+    scale: none;
   }
 }
 
 @media (min-width: 860px) {
   .dl-top-nav {
     position: absolute;
+    inset-block-end: auto;
     inset-block-start: 50%;
     inset-inline: auto;
     left: 50%;
     transform: translate(-50%, -50%);
+    display: flex;
+    inline-size: auto;
+    max-inline-size: none;
     justify-content: center;
     gap: 4px;
     block-size: auto;
     padding: 0;
+    border: none;
+    border-radius: 0;
     background: transparent;
-    border-block-end: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+    filter: none;
     overflow: visible;
+  }
+
+  .dl-top-nav::before {
+    display: none;
+  }
+
+  :root[data-theme="dark"] .dl-top-nav {
+    box-shadow: none;
+    filter: none;
   }
 
   .dl-top-nav-btn {
     flex: 0 0 auto;
+    flex-direction: row;
+    gap: 0;
     min-height: 36px;
     height: 36px;
     padding: 0 12px;
+    border-radius: 8px;
     font-size: 14px;
+  }
+
+  .dl-top-nav-icon {
+    display: none;
+  }
+
+  .dl-top-nav-label {
+    font-size: 14px;
+    line-height: normal;
+    font-weight: inherit;
+    letter-spacing: normal;
+  }
+
+  .dl-top-nav-btn.is-featured {
+    align-self: center;
+    inline-size: auto;
+    block-size: 34px;
+    min-height: 34px;
+    padding: 0 14px;
+    margin: 0 4px;
+    border: none;
+    box-shadow: none;
+    flex-direction: row;
+    gap: 6px;
+    border-radius: 999px;
+  }
+
+  .dl-top-nav-btn.is-featured .dl-top-nav-featured-icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  .dl-top-nav-btn.is-featured .dl-top-nav-label {
+    font-size: 13.5px;
+    font-weight: 700;
   }
 }
 
@@ -1377,6 +1570,12 @@
   margin-block-start: 0.6rem;
 }
 
+@media (max-width: 767px) {
+  .dl-home-cta-desktop {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .dl-home-hero-copy .dl-home-actions .dl-btn {
     transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, scale 150ms ease, color 150ms ease, translate 200ms ease;
@@ -1420,12 +1619,14 @@
   inline-size: 100%;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
   gap: 1.5rem;
 }
 
 .dl-home-stat {
   display: flex;
   flex-direction: column-reverse;
+  justify-content: flex-end;
   gap: 0.2rem;
 }
 

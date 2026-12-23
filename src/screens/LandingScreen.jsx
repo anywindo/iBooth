@@ -1,15 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   ArrowSquareOut,
+  ArrowUpRight,
   Camera,
   Code,
+  Cube,
   Desktop,
   DownloadSimple,
   FrameCorners,
   Globe,
+  House,
+  Info,
   Laptop,
   LinuxLogo,
   Printer,
@@ -96,6 +101,7 @@ function CountUp({ value, start, format }) {
 export default function LandingScreen({ activeTab = 'home' }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
 
   const [showAboutModal, setShowAboutModal] = useState(false);
   const [templatesList, setTemplatesList] = useState([]);
@@ -300,22 +306,36 @@ export default function LandingScreen({ activeTab = 'home' }) {
   const landingMenu = (
     <nav aria-label="Primary" className="dl-top-nav">
       {[
-        { label: t('landingNav.home'), active: activeTab === 'home', onClick: () => navigate('/') },
-        { label: t('landingNav.products'), active: activeTab === 'products', onClick: () => navigate('/products') },
-        { label: t('landingNav.catalog'), active: false, onClick: () => navigate('/catalog') },
-        { label: t('landingNav.downloads'), active: false, onClick: () => navigate('/download') },
-        { label: t('landingNav.info'), active: activeTab === 'info', onClick: () => navigate('/info') }
-      ].map((item) => (
-        <button
-          key={item.label}
-          type="button"
-          onClick={item.onClick}
-          aria-current={item.active ? 'page' : undefined}
-          className={`dl-top-nav-btn${item.active ? ' is-active' : ''}`}
-        >
-          {item.label}
-        </button>
-      ))}
+        { label: t('landingNav.home'), icon: House, active: activeTab === 'home', onClick: () => navigate('/') },
+        { label: t('landingNav.products'), icon: Cube, active: activeTab === 'products', onClick: () => navigate('/products') },
+        { label: t('landingNav.catalog'), icon: SquaresFour, active: false, featured: true, onClick: () => navigate('/catalog') },
+        { label: t('landingNav.downloads'), icon: DownloadSimple, active: false, onClick: () => navigate('/download') },
+        { label: t('landingNav.info'), icon: Info, active: activeTab === 'info', onClick: () => navigate('/info') }
+      ].map((item) => {
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.label}
+            type="button"
+            onClick={item.onClick}
+            aria-label={item.label}
+            title={item.featured ? item.label : undefined}
+            aria-current={item.active ? 'page' : undefined}
+            className={`dl-top-nav-btn${item.active ? ' is-active' : ''}${item.featured ? ' is-featured' : ''}`}
+          >
+            <Icon
+              size={item.featured ? 20 : 19}
+              weight={item.featured || item.active ? 'fill' : 'regular'}
+              className={item.featured ? 'dl-top-nav-featured-icon' : 'dl-top-nav-icon'}
+              aria-hidden="true"
+            />
+            <span className="dl-top-nav-label">{item.label}</span>
+            {item.featured && (
+              <ArrowUpRight size={13} weight="bold" className="dl-top-nav-launch" aria-hidden="true" />
+            )}
+          </button>
+        );
+      })}
     </nav>
   );
 
@@ -426,6 +446,12 @@ export default function LandingScreen({ activeTab = 'home' }) {
         <InteractiveDots />
 
         <div className="dl-scroll" ref={scrollRef}>
+          <motion.div
+            className="dl-page-transition"
+            initial={{ opacity: 0, y: reduceMotion ? 0 : 10 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: reduceMotion ? 0.12 : 0.22, ease: [0.22, 1, 0.36, 1] } }}
+            exit={{ opacity: 0, y: reduceMotion ? 0 : -6, transition: { duration: reduceMotion ? 0.08 : 0.14, ease: [0.4, 0, 1, 1] } }}
+          >
           <div className="dl-container dl-home-container">
             {/* 1. Centered Editorial Hero + Stats + Wide App Showcase */}
             <section className="dl-home-hero-centered" aria-labelledby="home-hero-title">
@@ -444,7 +470,7 @@ export default function LandingScreen({ activeTab = 'home' }) {
                   </button>
                   <button
                     type="button"
-                    className="dl-btn dl-btn-secondary dl-btn-lg"
+                    className="dl-btn dl-btn-secondary dl-btn-lg dl-home-cta-desktop"
                     onClick={() => navigate('/download')}
                   >
                     <DownloadSimple size={20} weight="bold" aria-hidden="true" />
@@ -630,7 +656,7 @@ export default function LandingScreen({ activeTab = 'home' }) {
                         key={tpl.id}
                         type="button"
                         className="dl-home-tpl-card"
-                        onClick={() => navigate('/catalog', { state: { selectedTemplateId: tpl.id } })}
+                        onClick={() => navigate(`/catalog?t=${encodeURIComponent(tpl.id)}`)}
                       >
                         <div className="dl-home-tpl-thumb">
                           <TemplateThumbnail template={tpl} />
@@ -766,6 +792,7 @@ export default function LandingScreen({ activeTab = 'home' }) {
           </div>
 
           <SiteFooter variant="rich" />
+          </motion.div>
         </div>
       </div>
 

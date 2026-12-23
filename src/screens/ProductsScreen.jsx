@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   FrameCorners,
   FilmStrip,
@@ -12,7 +13,12 @@ import {
   Desktop,
   Storefront,
   ChartLineUp,
-  ArrowRight
+  ArrowRight,
+  ArrowUpRight,
+  Cube,
+  DownloadSimple,
+  House,
+  Info
 } from '@phosphor-icons/react';
 import { AppShell } from '../components/AppShell.jsx';
 import { InteractiveDots } from '../components/InteractiveDots.jsx';
@@ -22,26 +28,41 @@ import './DownloadScreen.css';
 export default function ProductsScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
 
   const productsMenu = (
     <nav aria-label="Primary" className="dl-top-nav">
       {[
-        { label: t('landingNav.home'), active: false, onClick: () => navigate('/') },
-        { label: t('landingNav.products'), active: true, onClick: () => navigate('/products') },
-        { label: t('landingNav.catalog'), active: false, onClick: () => navigate('/catalog') },
-        { label: t('landingNav.downloads'), active: false, onClick: () => navigate('/download') },
-        { label: t('landingNav.info'), active: false, onClick: () => navigate('/info') }
-      ].map((item) => (
-        <button
-          key={item.label}
-          type="button"
-          onClick={item.onClick}
-          aria-current={item.active ? 'page' : undefined}
-          className={`dl-top-nav-btn${item.active ? ' is-active' : ''}`}
-        >
-          {item.label}
-        </button>
-      ))}
+        { label: t('landingNav.home'), icon: House, active: false, onClick: () => navigate('/') },
+        { label: t('landingNav.products'), icon: Cube, active: true, onClick: () => navigate('/products') },
+        { label: t('landingNav.catalog'), icon: SquaresFour, active: false, featured: true, onClick: () => navigate('/catalog') },
+        { label: t('landingNav.downloads'), icon: DownloadSimple, active: false, onClick: () => navigate('/download') },
+        { label: t('landingNav.info'), icon: Info, active: false, onClick: () => navigate('/info') }
+      ].map((item) => {
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.label}
+            type="button"
+            onClick={item.onClick}
+            aria-label={item.label}
+            title={item.featured ? item.label : undefined}
+            aria-current={item.active ? 'page' : undefined}
+            className={`dl-top-nav-btn${item.active ? ' is-active' : ''}${item.featured ? ' is-featured' : ''}`}
+          >
+            <Icon
+              size={item.featured ? 20 : 19}
+              weight={item.featured || item.active ? 'fill' : 'regular'}
+              className={item.featured ? 'dl-top-nav-featured-icon' : 'dl-top-nav-icon'}
+              aria-hidden="true"
+            />
+            <span className="dl-top-nav-label">{item.label}</span>
+            {item.featured && (
+              <ArrowUpRight size={13} weight="bold" className="dl-top-nav-launch" aria-hidden="true" />
+            )}
+          </button>
+        );
+      })}
     </nav>
   );
 
@@ -110,6 +131,12 @@ export default function ProductsScreen() {
         <InteractiveDots />
 
         <div className="dl-scroll">
+          <motion.div
+            className="dl-page-transition"
+            initial={{ opacity: 0, y: reduceMotion ? 0 : 10 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: reduceMotion ? 0.12 : 0.22, ease: [0.22, 1, 0.36, 1] } }}
+            exit={{ opacity: 0, y: reduceMotion ? 0 : -6, transition: { duration: reduceMotion ? 0.08 : 0.14, ease: [0.4, 0, 1, 1] } }}
+          >
           <div className="dl-container">
             <section className="dl-hero" aria-labelledby="products-hero-title">
               <h1 id="products-hero-title">{t('products.heading')}</h1>
@@ -207,6 +234,7 @@ export default function ProductsScreen() {
             </section>
           </div>
           <SiteFooter variant="rich" />
+          </motion.div>
         </div>
       </div>
     </AppShell>
