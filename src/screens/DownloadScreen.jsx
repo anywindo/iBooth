@@ -24,20 +24,20 @@ import {
 } from '@phosphor-icons/react';
 import './DownloadScreen.css';
 
-const RELEASE_TAG = 'v0.0.4';
+const RELEASE_TAG = 'v0.0.5';
 const RELEASE_URL = `https://github.com/anywindo/iBooth/releases/tag/${RELEASE_TAG}`;
 const RELEASES_URL = 'https://github.com/anywindo/iBooth/releases';
 
 const DOWNLOAD_ASSETS = {
   mac: {
     arm64: {
-      url: 'https://github.com/anywindo/iBooth/releases/download/v0.0.4/iBooth-0.0.4-mac-arm64.dmg',
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.0.5/iBooth-0.0.5-mac-arm64.dmg',
       labelKey: 'download.verMacSilicon',
       noteKey: 'download.verMacSiliconNote',
       size: '171 MB'
     },
     x64: {
-      url: 'https://github.com/anywindo/iBooth/releases/download/v0.0.4/iBooth-0.0.4-mac-x64.dmg',
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.0.5/iBooth-0.0.5-mac-x64.dmg',
       labelKey: 'download.verMacIntel',
       noteKey: 'download.verMacIntelNote',
       size: '177 MB'
@@ -45,13 +45,13 @@ const DOWNLOAD_ASSETS = {
   },
   windows: {
     x64: {
-      url: 'https://github.com/anywindo/iBooth/releases/download/v0.0.4/iBooth-0.0.4-win-x64.exe',
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.0.5/iBooth-0.0.5-win-x64.exe',
       labelKey: 'download.verWin64',
       noteKey: 'download.verWin64Note',
       size: '~155 MB'
     },
     arm64: {
-      url: 'https://github.com/anywindo/iBooth/releases/download/v0.0.4/iBooth-0.0.4-win-arm64.exe',
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.0.5/iBooth-0.0.5-win-arm64.exe',
       labelKey: 'download.verWinArm',
       noteKey: 'download.verWinArmNote',
       size: '150 MB'
