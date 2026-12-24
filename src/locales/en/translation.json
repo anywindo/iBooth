@@ -671,7 +671,8 @@
     },
     "print": {
       "printing": "Printing...",
-      "printed": "Printed"
+      "printed": "Printed",
+      "reprint": "Reprint"
     }
   },
   "settingsTabs": {

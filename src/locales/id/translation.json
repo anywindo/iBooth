@@ -681,7 +681,8 @@
     },
     "print": {
       "printing": "Mencetak...",
-      "printed": "Sudah Dicetak"
+      "printed": "Sudah Dicetak",
+      "reprint": "Cetak Ulang"
     }
   },
   "settingsTabs": {
