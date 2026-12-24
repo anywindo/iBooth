@@ -559,29 +559,83 @@ export default function BoothScreen({ navigate }) {
     return () => observer.disconnect();
   }, [template.width, template.height, isPreviewMaximized]);
 
+  const keydownHandlerRef = useRef(null);
+
   useEffect(() => {
-    const handler = (event) => {
+    keydownHandlerRef.current = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (pendingNavigation) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          setPendingNavigation(null);
+        }
+        return;
+      }
+
+      if (event.key === 'Escape') {
+        stopAutoCapture();
+        return;
+      }
+
+      if (isAutoCapturing || countdown) return;
+
+      const currentSession = sessionRef.current;
+
       if (event.code === 'Space') {
         event.preventDefault();
-        setIsAutoCapturing(true);
+        if (autoMode && !hideAutoMode) {
+          if (!hasAllRequiredCaptures(currentSession, template)) {
+            setIsAutoCapturing(true);
+          }
+        } else if (!currentSession.captures[currentSession.currentIndex]) {
+          captureWithCountdown();
+        }
+        return;
       }
-      if (event.key.toLowerCase() === 'r' && !disableRetake) retakeCurrent();
-      if (event.key === 'ArrowLeft') moveSlot(-1);
-      if (event.key === 'ArrowRight') moveSlot(1);
+
+      if (event.key.toLowerCase() === 'r' && !disableRetake) {
+        retakeCurrent();
+        return;
+      }
+
+      if (event.key === 'ArrowLeft') {
+        moveSlot(-1);
+        return;
+      }
+
+      if (event.key === 'ArrowRight') {
+        moveSlot(1);
+        return;
+      }
+
       if (event.key === 'Enter') {
-        if (hasAllRequiredCaptures(sessionRef.current, template)) finishSession();
-        else if (sessionRef.current.captures[sessionRef.current.currentIndex]) moveSlot(1);
-      }
-      if (event.key === 'Escape') {
-        setCountdown(null);
-        setIsAutoCapturing(false);
-        clearCountdownInterval();
-        clearAutoCaptureTimeout();
+        event.preventDefault();
+        if (hasAllRequiredCaptures(currentSession, template)) {
+          finishSession();
+        } else if (currentSession.captures[currentSession.currentIndex]) {
+          moveSlot(1);
+        }
       }
     };
+  });
+
+  useEffect(() => {
+    const handler = (event) => keydownHandlerRef.current?.(event);
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [disableRetake]);
+  }, []);
 
   useEffect(() => {
     if (hideEffects) {
@@ -645,26 +699,33 @@ export default function BoothScreen({ navigate }) {
   }
 
   function moveSlot(direction) {
-    const nextIndex = clamp(session.currentIndex + direction, 0, template.slots.length - 1);
+    const current = sessionRef.current;
+    const total = template.slots.length;
+    if (total <= 0) return;
+    const nextIndex = clamp(current.currentIndex + direction, 0, total - 1);
     updateSession({ currentIndex: nextIndex });
-    setPreviewedShotIndex(sessionRef.current.captures[nextIndex] ? nextIndex : null);
+    setPreviewedShotIndex(current.captures[nextIndex] ? nextIndex : null);
   }
 
   function selectSlot(index) {
-    const nextIndex = clamp(index, 0, template.slots.length - 1);
+    const current = sessionRef.current;
+    const total = template.slots.length;
+    if (total <= 0) return;
+    const nextIndex = clamp(index, 0, total - 1);
     updateSession({ currentIndex: nextIndex });
-    setPreviewedShotIndex(sessionRef.current.captures[nextIndex] ? nextIndex : null);
+    setPreviewedShotIndex(current.captures[nextIndex] ? nextIndex : null);
   }
 
   function retakeCurrent() {
-    const captures = [...session.captures];
-    captures[session.currentIndex] = null;
+    const current = sessionRef.current;
+    const idx = current.currentIndex;
+    if (!current.captures[idx]) return;
+    const captures = [...current.captures];
+    captures[idx] = null;
     if (liveClipPromisesRef.current) {
-      liveClipPromisesRef.current[session.currentIndex] = null;
+      liveClipPromisesRef.current[idx] = null;
     }
-    if (previewedShotIndex === session.currentIndex) {
-      setPreviewedShotIndex(null);
-    }
+    setPreviewedShotIndex((prev) => (prev === idx ? null : prev));
     updateSession({ captures });
   }
 
