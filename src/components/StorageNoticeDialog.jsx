@@ -4,7 +4,7 @@ import { Button } from './Button';
 import Dialog from './Dialog';
 import { isElectron } from '../core/platform.js';
 
-export function CookieConsent() {
+export function StorageNoticeDialog() {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
