@@ -89,6 +89,16 @@ export function KioskPaymentScreen({
     setPhase(nextPhase);
   }, []);
 
+  const showPaidThenContinue = useCallback((attemptId) => {
+    if (attemptRef.current !== attemptId) return;
+    updatePhase('paid');
+    setTimeout(() => {
+      if (attemptRef.current === attemptId) {
+        onPaid?.();
+      }
+    }, 1500);
+  }, [onPaid, updatePhase]);
+
   const renderQrFromPayload = useCallback(async (payload, fallbackUrl, attemptId) => {
     if (payload) {
       try {
@@ -217,12 +227,7 @@ export function KioskPaymentScreen({
                 if (res?.paid) {
                   activeOrderIdRef.current = null;
                   updatePhase('confirming');
-                  setTimeout(() => {
-                    if (attemptRef.current === attemptId) {
-                      updatePhase('paid');
-                      onPaid?.();
-                    }
-                  }, 3000);
+                  setTimeout(() => showPaidThenContinue(attemptId), 3000);
                 } else {
                   activeOrderIdRef.current = null;
                   cancelQrisTransaction(orderId).catch(() => {});
@@ -245,7 +250,7 @@ export function KioskPaymentScreen({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isOpen, isPreview, phase, onPaid, updatePhase]);
+  }, [isOpen, isPreview, phase, showPaidThenContinue, updatePhase]);
 
   // Live mode: Poll status every 3 seconds while pending
   useEffect(() => {
@@ -265,12 +270,7 @@ export function KioskPaymentScreen({
         if (res?.paid) {
           activeOrderIdRef.current = null;
           updatePhase('confirming');
-          setTimeout(() => {
-            if (attemptRef.current === attemptId) {
-              updatePhase('paid');
-              onPaid?.();
-            }
-          }, 3000);
+          setTimeout(() => showPaidThenContinue(attemptId), 3000);
         } else if (['expire', 'cancel', 'deny'].includes(res?.status)) {
           activeOrderIdRef.current = null;
           updatePhase('expired');
@@ -284,7 +284,7 @@ export function KioskPaymentScreen({
 
     const interval = setInterval(poll, 3000);
     return () => clearInterval(interval);
-  }, [isOpen, isPreview, phase, charge?.orderId, onPaid, updatePhase]);
+  }, [isOpen, isPreview, phase, charge?.orderId, showPaidThenContinue, updatePhase]);
 
   const handleSimulatePaid = () => {
     if (isConfirming) return;
@@ -292,11 +292,8 @@ export function KioskPaymentScreen({
     const attemptId = attemptRef.current;
     updatePhase('confirming');
     setTimeout(() => {
-      if (attemptRef.current === attemptId) {
-        updatePhase('paid');
-        onPaid?.();
-      }
       setIsConfirming(false);
+      showPaidThenContinue(attemptId);
     }, 3000);
   };
 

@@ -672,7 +672,8 @@
     "print": {
       "printing": "Printing...",
       "printed": "Printed",
-      "reprint": "Reprint"
+      "reprint": "Reprint",
+      "reprintNotice": "Reprint costs {{price}}"
     }
   },
   "settingsTabs": {
