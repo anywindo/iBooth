@@ -825,5 +825,24 @@
     "sendingToPrinter": "Sending to printer...",
     "printedSuccess": "Printed successfully!",
     "printFailed": "Print failed: {{error}}"
+  },
+  "update": {
+    "title": "Update Available",
+    "description": "iBooth {{version}} is available. You have version {{current}}.",
+    "hint": "Open the GitHub release page to download the new version, then install it to update iBooth.",
+    "later": "Later",
+    "openGithub": "Open GitHub",
+    "upToDate": "You are using the latest version of iBooth.",
+    "checkFailed": "Could not check for updates. Check your internet connection and try again.",
+    "checkButton": "Check for Updates",
+    "settingsDesc": "iBooth checks GitHub for a newer release when it starts and every 6 hours.",
+    "currentVersion": "Current version: v{{version}}",
+    "sidebarTitle": "Updates",
+    "paneTitle": "Updates & Changelog",
+    "checkSectionTitle": "Software Update",
+    "changelogTitle": "Changelog",
+    "changelogDesc": "Release notes from CHANGELOG.md in the iBooth repository.",
+    "noChangelog": "No changelog entries yet.",
+    "versionLabel": "Version"
   }
 }

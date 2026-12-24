@@ -40,10 +40,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
     }
   },
   updater: {
-    onUpdateAvailable: (callback) => ipcRenderer.on('update-available', (_, info) => callback(info)),
-    onUpdateDownloaded: (callback) => ipcRenderer.on('update-downloaded', (_, info) => callback(info)),
-    onUpdateError: (callback) => ipcRenderer.on('update-error', (_, err) => callback(err)),
-    installUpdate: () => ipcRenderer.invoke('updater:install')
+    getState: () => ipcRenderer.invoke('updater:getState'),
+    check: () => ipcRenderer.invoke('updater:check'),
+    openRelease: () => ipcRenderer.invoke('updater:openRelease'),
+    onUpdateAvailable: (callback) => {
+      const handler = (_, info) => callback(info);
+      ipcRenderer.on('update-available', handler);
+      return () => ipcRenderer.off('update-available', handler);
+    }
   },
   kiosk: {
     set: (enabled) => ipcRenderer.invoke('kiosk:set', enabled),
