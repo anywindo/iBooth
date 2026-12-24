@@ -117,7 +117,12 @@
     "cameraBlocked": "Camera blocked",
     "shotPreviewLabel": "Photo {{number}}",
     "shotPreviewEmpty": "Photo preview",
-    "flipCamera": "Switch camera"
+    "flipCamera": "Switch camera",
+    "upload": "Upload",
+    "uploadTitle": "Use your own photo for the selected slot",
+    "uploadInvalidType": "Choose a JPEG, PNG, or WebP photo.",
+    "uploadTooLarge": "The photo is too large. The maximum size is 15 MB.",
+    "uploadDecodeFailed": "Could not read this photo. Try another file."
   },
   "viewport": {
     "mobileTitle": "Unavailable on Mobile",

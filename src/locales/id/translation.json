@@ -117,7 +117,12 @@
     "cameraBlocked": "Kamera diblokir",
     "shotPreviewLabel": "Foto {{number}}",
     "shotPreviewEmpty": "Pratinjau foto",
-    "flipCamera": "Ganti kamera"
+    "flipCamera": "Ganti kamera",
+    "upload": "Unggah",
+    "uploadTitle": "Pakai foto sendiri untuk slot yang dipilih",
+    "uploadInvalidType": "Pilih foto JPEG, PNG, atau WebP.",
+    "uploadTooLarge": "Foto terlalu besar. Ukuran maksimal 15 MB.",
+    "uploadDecodeFailed": "Foto tidak bisa dibaca. Coba file lain."
   },
   "viewport": {
     "mobileTitle": "Tidak Tersedia di Ponsel",

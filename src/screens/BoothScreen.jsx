@@ -7,7 +7,8 @@ import { Button } from '../components/Button.jsx';
 import TemplateCanvas, { drawTemplateToCanvas } from '../components/TemplateCanvas.jsx';
 import Dialog from '../components/Dialog.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2, Maximize2, Minimize2, Repeat, Home, SwitchCamera } from 'lucide-react';
+import { LogOut, Camera, Square, RotateCcw, Timer, FlipHorizontal, Check, Trash2, Maximize2, Minimize2, Repeat, Home, SwitchCamera, Upload } from 'lucide-react';
+import { fileToPhotoDataUrl, ACCEPTED_PHOTO_TYPES } from '../core/uploadPhoto.js';
 import rioImage from '../assets/rio.jpg';
 import shutterBeepSound from '../assets/SHUTTER BEEP.mp3';
 import shutterSound from '../assets/SHUTTER.mp3';
@@ -271,6 +272,7 @@ export default function BoothScreen({ navigate }) {
   const booth = useStore((store) => store.booth);
   const setBooth = useStore((store) => store.setBooth);
   const clearSessionMedia = useStore((store) => store.clearSessionMedia);
+  const showToast = useStore((store) => store.showToast);
   const incrementUsage = useStore((store) => store.incrementUsage);
   const stopCameraStream = useStore((store) => store.stopCameraStream);
   const startStageIfFirstVisit = useTutorialStore((s) => s.startStageIfFirstVisit);
@@ -342,6 +344,7 @@ export default function BoothScreen({ navigate }) {
   const shutterAudioRef = useRef(new Audio(shutterSound));
   const isCountdownRunningRef = useRef(false);
   const newSessionRef = useRef(null);
+  const uploadInputRef = useRef(null);
   if (!newSessionRef.current || !sessionMatchesTemplate(newSessionRef.current, template)) {
     newSessionRef.current = createSession(template);
   }
@@ -679,6 +682,44 @@ export default function BoothScreen({ navigate }) {
     setCountdown(null);
     clearCountdownInterval();
     clearAutoCaptureTimeout();
+  }
+
+  function handleUploadClick() {
+    uploadInputRef.current?.click();
+  }
+
+  async function handleUploadChange(event) {
+    const input = event.target;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    const result = await fileToPhotoDataUrl(file);
+    if (!result.ok) {
+      const messageKey = result.code === 'type'
+        ? 'booth.uploadInvalidType'
+        : result.code === 'size'
+          ? 'booth.uploadTooLarge'
+          : 'booth.uploadDecodeFailed';
+      showToast(t(messageKey), 'error');
+      return;
+    }
+
+    stopAutoCapture();
+    const currentSession = sessionRef.current;
+    const slotIndex = clamp(currentSession.currentIndex, 0, template.slots.length - 1);
+    const captures = [...currentSession.captures];
+    captures[slotIndex] = result.dataUrl;
+    if (Array.isArray(liveClipPromisesRef.current)) {
+      liveClipPromisesRef.current[slotIndex] = null;
+    }
+    let nextIndex = slotIndex;
+    const nextAfter = captures.findIndex((capture, index) => index > slotIndex && !capture);
+    const firstEmpty = captures.findIndex((capture) => !capture);
+    if (nextAfter !== -1) nextIndex = nextAfter;
+    else if (firstEmpty !== -1) nextIndex = firstEmpty;
+    setPreviewedShotIndex(slotIndex);
+    updateSession({ captures, currentIndex: nextIndex });
   }
 
   function handleCaptureClick() {
@@ -1188,8 +1229,9 @@ export default function BoothScreen({ navigate }) {
                 <span>{t('booth.finish')}</span>
               </button>
 
-              {!disableRetake && (
+              {(!disableRetake || !isMobilePortrait) && (
               <div className="strip-pane-secondary-row">
+                {!disableRetake && (
                 <button
                   type="button"
                   className="booth-secondary-action"
@@ -1200,7 +1242,21 @@ export default function BoothScreen({ navigate }) {
                   <RotateCcw size={18} />
                   <span>{t('booth.retake')}</span>
                 </button>
+                )}
 
+                {!isMobilePortrait && (
+                <button
+                  type="button"
+                  className="booth-secondary-action"
+                  onClick={handleUploadClick}
+                  title={t('booth.uploadTitle')}
+                >
+                  <Upload size={18} />
+                  <span>{t('booth.upload')}</span>
+                </button>
+                )}
+
+                {!disableRetake && (
                 <button
                   type="button"
                   className="booth-secondary-action booth-danger-text"
@@ -1211,6 +1267,17 @@ export default function BoothScreen({ navigate }) {
                   <Trash2 size={18} />
                   <span>{t('booth.resetAll')}</span>
                 </button>
+                )}
+
+                {!isMobilePortrait && (
+                <input
+                  ref={uploadInputRef}
+                  type="file"
+                  accept={ACCEPTED_PHOTO_TYPES}
+                  onChange={handleUploadChange}
+                  style={{ display: 'none' }}
+                />
+                )}
               </div>
               )}
             </div>
