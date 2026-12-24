@@ -791,5 +791,24 @@
     "cameraTestError": "Gagal membuka kamera. Periksa izin kamera atau pilih perangkat lain.",
     "exportTitle": "Setelan Ekspor Default",
     "exportDesc": "Atur format, kualitas, mode warna, dan margin bleed default yang diterapkan otomatis pada setiap sesi foto."
+  },
+  "update": {
+    "title": "Pembaruan Tersedia",
+    "description": "iBooth {{version}} sudah tersedia. Kamu memakai versi {{current}}.",
+    "hint": "Buka halaman rilis GitHub untuk mengunduh versi baru, lalu pasang untuk memperbarui iBooth.",
+    "later": "Nanti",
+    "openGithub": "Buka GitHub",
+    "upToDate": "Kamu memakai versi terbaru iBooth.",
+    "checkFailed": "Tidak bisa memeriksa pembaruan. Periksa koneksi internet dan coba lagi.",
+    "checkButton": "Periksa Pembaruan",
+    "settingsDesc": "iBooth memeriksa rilis baru di GitHub saat mulai dan setiap 6 jam.",
+    "currentVersion": "Versi saat ini: v{{version}}",
+    "sidebarTitle": "Pembaruan",
+    "paneTitle": "Pembaruan & Changelog",
+    "checkSectionTitle": "Pembaruan Perangkat Lunak",
+    "changelogTitle": "Changelog",
+    "changelogDesc": "Catatan rilis dari CHANGELOG.md di repositori iBooth.",
+    "noChangelog": "Belum ada catatan rilis.",
+    "versionLabel": "Versi"
   }
 }
