@@ -59,6 +59,7 @@ export function KioskPaymentScreen({
   onPaid,
   onCancel,
   isPreview = false,
+  amount,
 }) {
   const { t, i18n } = useTranslation();
   const cfg = { ...DEFAULT_KIOSK_SETTINGS, ...(settings || {}) };
@@ -68,6 +69,7 @@ export function KioskPaymentScreen({
   const displayInstructions = !cfg.paymentSubtitle || cfg.paymentSubtitle === DEFAULT_KIOSK_SETTINGS.paymentSubtitle
     ? t('kiosk.payment.instructions')
     : cfg.paymentSubtitle;
+  const payableAmount = amount != null ? (Number(amount) || 0) : (Number(cfg.paymentAmountIdr) || 0);
 
   const [phase, setPhase] = useState('loading'); // loading | pending | paid | expired | error
   const [qrDataUrl, setQrDataUrl] = useState('');
@@ -119,7 +121,9 @@ export function KioskPaymentScreen({
 
     try {
       const result = await createQrisCharge({
-        amount: Math.max(1000, Math.round(Number(cfg.paymentAmountIdr) || 25000)),
+        amount: amount != null
+          ? Math.max(1000, Math.round(payableAmount))
+          : Math.max(1000, Math.round(Number(cfg.paymentAmountIdr) || 25000)),
         merchantName: cfg.paymentMerchantName || 'iBooth Studio',
         acquirer: cfg.paymentAcquirer || 'gopay',
         itemName: 'iBooth Photo Session',
@@ -146,6 +150,8 @@ export function KioskPaymentScreen({
       updatePhase('error');
     }
   }, [
+    amount,
+    payableAmount,
     cfg.paymentAmountIdr,
     cfg.paymentMerchantName,
     cfg.paymentAcquirer,
@@ -175,7 +181,7 @@ export function KioskPaymentScreen({
       setErrorMessage('');
       setSecondsLeft(timeoutSec);
       updatePhase('pending');
-      const mockPayload = `QRIS-MOCK|MERCHANT:${cfg.paymentMerchantName || 'iBooth Studio'}|AMOUNT:${Number(cfg.paymentAmountIdr) || 0}|TS:${Date.now()}`;
+      const mockPayload = `QRIS-MOCK|MERCHANT:${cfg.paymentMerchantName || 'iBooth Studio'}|AMOUNT:${payableAmount}|TS:${Date.now()}`;
       renderQrFromPayload(mockPayload, '', attemptId);
       return undefined;
     }
@@ -186,7 +192,7 @@ export function KioskPaymentScreen({
     isOpen,
     isPreview,
     cfg.paymentMerchantName,
-    cfg.paymentAmountIdr,
+    payableAmount,
     timeoutSec,
     renderQrFromPayload,
     startLiveCharge,
@@ -459,7 +465,7 @@ export function KioskPaymentScreen({
                     color: '#0f172a',
                   }}
                 >
-                  {formatIdr(cfg.paymentAmountIdr)}
+                  {formatIdr(payableAmount)}
                 </div>
 
                 {displayInstructions && (

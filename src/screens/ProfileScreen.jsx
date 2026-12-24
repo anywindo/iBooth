@@ -1858,6 +1858,19 @@ export default function ProfileScreen({ navigate }) {
                     </div>
                   </HigSettingsRow>
 
+                  <HigSettingsRow label={t('settingsTabs.reprintPriceIdr')} htmlFor="kiosk-payment-reprint-amount">
+                    <div className="hig-row-control--number" style={{ width: '140px' }}>
+                      <Input
+                        id="kiosk-payment-reprint-amount"
+                        type="number"
+                        min={0}
+                        step={1000}
+                        value={kioskSettings?.paymentReprintAmountIdr ?? 15000}
+                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentReprintAmountIdr: Math.max(0, Number(e.target.value) || 0) })}
+                      />
+                    </div>
+                  </HigSettingsRow>
+
                   <HigSettingsRow
                     label={t('settingsTabs.paymentInstructions')}
                     htmlFor="kiosk-payment-subtitle"
