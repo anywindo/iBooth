@@ -231,6 +231,14 @@ export default function PreviewScreen({ navigate }) {
   const [printState, setPrintState] = useState('idle'); // 'idle' | 'printing' | 'printed'
   const [showReprintPayment, setShowReprintPayment] = useState(false);
   const kioskReprintPaymentRequired = Boolean(isKioskActive && kioskSettings?.paymentEnabled);
+  const kioskReprintAmount = Number(kioskSettings?.paymentReprintAmountIdr ?? 15000) || 0;
+  const kioskReprintPrice = (() => {
+    try {
+      return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(kioskReprintAmount);
+    } catch {
+      return `Rp ${kioskReprintAmount.toLocaleString('id-ID')}`;
+    }
+  })();
   const kioskPrintLocked = Boolean(isKioskActive && printState === 'printed' && !kioskReprintPaymentRequired);
   const isBackToBoothLocked = isKioskActive && printState !== 'idle';
   const configuredMaxCopies = isKioskActive ? (Number(kioskSettings?.maxPrintCopies) || 0) : 0;
@@ -1261,6 +1269,11 @@ export default function PreviewScreen({ navigate }) {
                           : t('preview.printPhoto')}
                   </span>
                 </button>
+                {kioskReprintPaymentRequired && kioskReprintAmount > 0 && (
+                  <p className="preview-reprint-notice">
+                    {t('kiosk.print.reprintNotice', { price: kioskReprintPrice })}
+                  </p>
+                )}
               </>
             )}
             {isElectron() && !disableQrShare && (

@@ -3824,6 +3824,18 @@ video {
   font-weight: 700;
 }
 
+.preview-reprint-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
 .touch-action-secondary {
   min-height: 56px;
   background: var(--panel-2);

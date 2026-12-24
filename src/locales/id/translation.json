@@ -682,7 +682,8 @@
     "print": {
       "printing": "Mencetak...",
       "printed": "Sudah Dicetak",
-      "reprint": "Cetak Ulang"
+      "reprint": "Cetak Ulang",
+      "reprintNotice": "Cetak ulang dikenakan biaya {{price}}"
     }
   },
   "settingsTabs": {
