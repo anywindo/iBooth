@@ -203,6 +203,16 @@ export function getRouteSeoConfig(pathname) {
     };
   }
 
+  if (normalized === '/cookies' || normalized === '/id/cookies') {
+    return {
+      lang: 'id',
+      title: 'Kebijakan Cookie – iBooth',
+      description: 'Pelajari cookie dan penyimpanan lokal yang dipakai iBooth dan cara mengelola pilihan Anda.',
+      canonical: buildUrl(normalized),
+      robots: 'index, follow',
+    };
+  }
+
   // Private, auth, session share, or app-only routes -> noindex
   return {
     lang: 'id',

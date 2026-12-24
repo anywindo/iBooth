@@ -186,6 +186,19 @@
   text-decoration-color: var(--accent);
 }
 
+.dl-consent-note {
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  color: var(--text-muted, var(--text));
+  opacity: 0.85;
+  text-align: center;
+}
+
+.dl-consent-note a {
+  color: inherit;
+  font-weight: 600;
+}
+
 /* ==========================================================================
    Buttons & Links
    ========================================================================== */

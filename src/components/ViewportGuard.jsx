@@ -24,7 +24,7 @@ function detectMobileDevice() {
 
 function isMobileExemptPath(pathname = '') {
   const path = pathname || (typeof window !== 'undefined' ? window.location.pathname : '');
-  return path.startsWith('/s/') || path === '/download' || path === '/id/download' || path === '/privacy' || path === '/terms';
+  return path.startsWith('/s/') || path === '/download' || path === '/id/download' || path === '/privacy' || path === '/terms' || path === '/cookies' || path === '/id/cookies';
 }
 
 function isDesktopOnlyPath(pathname = '') {

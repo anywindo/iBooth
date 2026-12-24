@@ -214,6 +214,30 @@ export default function DownloadScreen() {
     </nav>
   );
 
+  const consentLink = (path, label) => (
+    <a
+      href={path}
+      onClick={(e) => {
+        e.preventDefault();
+        navigate(path);
+      }}
+    >
+      {label}
+    </a>
+  );
+
+  const consentNote = (
+    <p className="dl-hero-note dl-consent-note">
+      <span>
+        {t('download.consentPrefix')}{' '}
+        {consentLink('/terms', t('download.consentTerms'))},{' '}
+        {consentLink('/privacy', t('download.consentPrivacy'))},{' '}
+        {t('download.consentAnd')}{' '}
+        {consentLink('/cookies', t('download.consentCookies'))}.
+      </span>
+    </p>
+  );
+
   return (
     <AppShell title={t('download.title')} hideAuthButton menu={downloadMenu}>
       <div className="dl-page">
@@ -296,6 +320,7 @@ export default function DownloadScreen() {
                   <span aria-hidden="true">·</span>
                   <a href="#versions">{t('download.otherVersions')}</a>
                 </p>
+                {consentNote}
               </div>
             ) : (
               <div className="dl-hero-cta">
@@ -312,6 +337,7 @@ export default function DownloadScreen() {
                   </a>
                 </div>
                 <p className="dl-hero-note">{t('download.noBuild')}</p>
+                {consentNote}
               </div>
             )}
           </section>
@@ -387,6 +413,8 @@ export default function DownloadScreen() {
                 );
               })}
             </div>
+
+            {consentNote}
           </section>
 
           {/* Web vs Desktop Comparison */}

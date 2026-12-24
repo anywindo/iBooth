@@ -6,6 +6,7 @@ import {
   ArrowSquareOut,
   ArrowUpRight,
   Code,
+  Cookie,
   Cube,
   DownloadSimple,
   FileText,
@@ -236,6 +237,26 @@ export default function InfoScreen() {
                           type="button"
                           className="dl-btn dl-btn-secondary dl-btn-sm"
                           onClick={() => navigate('/terms')}
+                        >
+                          <span>{t('info.openBtn')}</span>
+                        </button>
+                      </div>
+
+                      <div className="dl-list-row">
+                        <div className="dl-version-info">
+                          <span className="dl-platform-icon" aria-hidden="true">
+                            <Cookie size={20} weight="duotone" />
+                          </span>
+                          <div>
+                            <h3>{t('info.cookieName')}</h3>
+                            <p>{t('info.cookieDesc')}</p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="dl-btn dl-btn-secondary dl-btn-sm"
+                          onClick={() => navigate('/cookies')}
                         >
                           <span>{t('info.openBtn')}</span>
                         </button>

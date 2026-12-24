@@ -59,6 +59,7 @@ export function SiteFooter({ className = '', variant = 'compact' }) {
               <li><a href={RELEASES_URL} target="_blank" rel="noopener noreferrer">{t('download.footerReleases')}</a></li>
               <li><button type="button" onClick={() => navigate('/privacy')}>{t('home.footerPrivacy')}</button></li>
               <li><button type="button" onClick={() => navigate('/terms')}>{t('home.footerTerms')}</button></li>
+              <li><button type="button" onClick={() => navigate('/cookies')}>{t('home.footerCookies')}</button></li>
             </ul>
           </div>
         </div>

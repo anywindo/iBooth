@@ -12,6 +12,7 @@ import ResetPasswordScreen from './screens/ResetPasswordScreen.jsx';
 import AuthScreen from './screens/AuthScreen.jsx';
 import PrivacyScreen from './screens/PrivacyScreen.jsx';
 import TermsScreen from './screens/TermsScreen.jsx';
+import CookieScreen from './screens/CookieScreen.jsx';
 import DownloadScreen from './screens/DownloadScreen.jsx';
 import InfoScreen from './screens/InfoScreen.jsx';
 import ProductsScreen from './screens/ProductsScreen.jsx';
@@ -134,6 +135,8 @@ function AppContent() {
         <Route path="/reset-password" element={<ResetPasswordScreen navigate={navigate} />} />
         <Route path="/privacy" element={<PrivacyScreen />} />
         <Route path="/terms" element={<TermsScreen />} />
+        <Route path="/cookies" element={<CookieScreen />} />
+        <Route path="/id/cookies" element={<CookieScreen />} />
       </Routes>
     </AnimatePresence>
   );

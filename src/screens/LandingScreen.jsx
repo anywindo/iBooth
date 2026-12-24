@@ -426,6 +426,22 @@ export default function LandingScreen({ activeTab = 'home' }) {
           >
             {t('home.footerTerms')}
           </button>
+          <button
+            onClick={() => navigate('/cookies')}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'inherit',
+              padding: 0,
+              textDecoration: 'underline',
+              cursor: 'pointer',
+              boxShadow: 'none',
+              minHeight: 'auto',
+              minWidth: 'auto'
+            }}
+          >
+            {t('home.footerCookies')}
+          </button>
         </div>
       }
       statusBarRight={

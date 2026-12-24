@@ -2,11 +2,19 @@ import React, { useState, useEffect } from 'react';
 import { Cookie } from 'lucide-react';
 import { Button } from './Button';
 import Dialog from './Dialog';
+import { isElectron } from '../core/platform.js';
 
 export function CookieConsent() {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
+    // Desktop app: consent is confirmed by default and the dialog is not shown.
+    if (isElectron()) {
+      window.localStorage.setItem('ibooth-cookie-consent', 'true');
+      window.dispatchEvent(new CustomEvent('ibooth:cookie-consent-resolved'));
+      return;
+    }
+
     const hasConsented = window.localStorage.getItem('ibooth-cookie-consent');
     if (!hasConsented) {
       const timer = setTimeout(() => setIsVisible(true), 1500);
