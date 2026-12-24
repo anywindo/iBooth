@@ -3,7 +3,7 @@ import { Cookie } from 'lucide-react';
 import { Button } from './Button';
 import Dialog from './Dialog';
 
-export function CookieConsent() {
+export function StorageNoticeDialog() {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
