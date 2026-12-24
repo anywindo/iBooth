@@ -107,10 +107,10 @@ export function KioskTermsScreen({
             }}
           >
             <div style={{ textAlign: 'left' }}>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#0f172a' }}>
+              <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, color: '#0f172a' }}>
                 {displayTitle}
               </h1>
-              <p style={{ margin: '2px 0 0', fontSize: 13, color: '#64748b' }}>
+              <p style={{ margin: '2px 0 0', fontSize: 16, color: '#64748b' }}>
                 {isPreview
                   ? t('kiosk.terms.preview')
                   : t('kiosk.terms.subtitle')}
@@ -126,8 +126,8 @@ export function KioskTermsScreen({
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 6,
-                  padding: '8px 10px',
+                  gap: 8,
+                  padding: '12px 14px',
                   minHeight: 'auto',
                   minWidth: 'auto',
                   border: 'none',
@@ -135,12 +135,12 @@ export function KioskTermsScreen({
                   background: 'transparent',
                   boxShadow: 'none',
                   color: '#334155',
-                  fontSize: 13,
+                  fontSize: 16,
                   fontWeight: 700,
                   cursor: 'pointer'
                 }}
               >
-                <Languages size={16} />
+                <Languages size={22} />
                 <span>{i18n.language === 'id' ? 'ID' : 'EN'}</span>
               </button>
               {onBack && (
@@ -150,18 +150,18 @@ export function KioskTermsScreen({
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 6,
-                    padding: '10px 16px',
-                    borderRadius: 10,
+                    gap: 8,
+                    padding: '14px 22px',
+                    borderRadius: 12,
                     border: '1px solid #cbd5e1',
                     background: '#ffffff',
                     color: '#334155',
-                    fontSize: 14,
+                    fontSize: 18,
                     fontWeight: 600,
                     cursor: 'pointer'
                   }}
                 >
-                  <ArrowLeft size={16} /> {t('kiosk.terms.back')}
+                  <ArrowLeft size={20} /> {t('kiosk.terms.back')}
                 </button>
               )}
             </div>
@@ -179,16 +179,24 @@ export function KioskTermsScreen({
             }}
           >
             <div
+              className="kiosk-terms-content"
               style={{
-                maxWidth: 820,
+                maxWidth: 1040,
                 margin: '0 auto',
-                fontSize: 15,
+                fontSize: 20,
                 lineHeight: 1.75,
                 color: '#1e293b',
                 textAlign: 'left'
               }}
             >
-              <ReactMarkdown>{combinedMarkdown}</ReactMarkdown>
+              <ReactMarkdown
+                components={{
+                  // Block links on the kiosk: render link text only, with no clickable target
+                  a: ({ children }) => <span>{children}</span>,
+                }}
+              >
+                {combinedMarkdown}
+              </ReactMarkdown>
             </div>
           </div>
 
@@ -220,16 +228,16 @@ export function KioskTermsScreen({
                   border: 'none',
                   background: 'transparent',
                   color: '#475569',
-                  fontSize: 14,
+                  fontSize: 18,
                   fontWeight: 600,
                   cursor: 'pointer'
                 }}
               >
-                <ArrowDown size={16} /> {t('kiosk.terms.scrollHint')}
+                <ArrowDown size={20} /> {t('kiosk.terms.scrollHint')}
               </button>
             ) : (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, color: '#059669' }}>
-                <CheckCircle2 size={18} /> {t('kiosk.terms.ready')}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 18, fontWeight: 600, color: '#059669' }}>
+                <CheckCircle2 size={22} /> {t('kiosk.terms.ready')}
               </span>
             )}
 
@@ -238,12 +246,12 @@ export function KioskTermsScreen({
               disabled={!hasScrolledToBottom}
               onClick={() => onAccept?.()}
               style={{
-                padding: '14px 34px',
+                padding: '16px 40px',
                 borderRadius: 999,
                 border: 'none',
                 backgroundColor: hasScrolledToBottom ? accent : '#cbd5e1',
                 color: hasScrolledToBottom ? buttonTextColor : '#64748b',
-                fontSize: 16,
+                fontSize: 18,
                 fontWeight: 700,
                 cursor: hasScrolledToBottom ? 'pointer' : 'not-allowed',
                 transition: 'background-color 0.2s ease'

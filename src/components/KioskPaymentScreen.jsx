@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   Languages,
+  Loader2,
   RefreshCw,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -47,6 +48,7 @@ const POLL_INTERVAL_MS = 3000;
 export function KioskPaymentScreen({
   isOpen,
   settings,
+  amount,
   onPaid,
   onCancel,
   isPreview = false
@@ -55,16 +57,30 @@ export function KioskPaymentScreen({
   const cfg = { ...DEFAULT_KIOSK_SETTINGS, ...(settings || {}) };
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [payment, setPayment] = useState(null);
-  const [status, setStatus] = useState('idle'); // 'idle' | 'loading' | 'pending' | 'paid' | 'expired' | 'failed' | 'mock'
+  const [status, setStatus] = useState('idle'); // 'idle' | 'loading' | 'pending' | 'confirming' | 'paid' | 'expired' | 'failed' | 'mock'
   const [errorMsg, setErrorMsg] = useState('');
   const [isConfirming, setIsConfirming] = useState(false);
   const [attemptKey, setAttemptKey] = useState(0);
   const paidTriggeredRef = useRef(false);
   const onPaidRef = useRef(onPaid);
   const paymentRef = useRef(payment);
+  const confirmTimerRef = useRef(null);
+  const paidTimerRef = useRef(null);
+
+  const clearTimers = useCallback(() => {
+    if (confirmTimerRef.current) {
+      clearTimeout(confirmTimerRef.current);
+      confirmTimerRef.current = null;
+    }
+    if (paidTimerRef.current) {
+      clearTimeout(paidTimerRef.current);
+      paidTimerRef.current = null;
+    }
+  }, []);
 
   useEffect(() => { onPaidRef.current = onPaid; }, [onPaid]);
   useEffect(() => { paymentRef.current = payment; }, [payment]);
+  useEffect(() => () => clearTimers(), [clearTimers]);
 
   const accent = cfg.welcomeAccentColor || '#6d28d9';
   const buttonTextColor = getContrastTextColor(accent);
@@ -73,12 +89,12 @@ export function KioskPaymentScreen({
     : cfg.paymentSubtitle;
 
   const merchantName = cfg.paymentMerchantName || 'iBooth Studio';
-  const amountIdr = Number(cfg.paymentAmountIdr) || 0;
+  const amountIdr = amount !== undefined ? (Number(amount) || 0) : (Number(cfg.paymentAmountIdr) || 0);
 
   const renderQr = useCallback(async (payload) => {
     const url = await QRCode.toDataURL(payload, {
-      width: 320,
-      margin: 2,
+      width: 760,
+      margin: 0,
       color: {
         dark: '#0f172a',
         light: '#ffffff'
@@ -87,11 +103,22 @@ export function KioskPaymentScreen({
     return url;
   }, []);
 
+  const showPaidThenContinue = useCallback(() => {
+    setStatus('paid');
+    paidTimerRef.current = setTimeout(() => {
+      onPaidRef.current?.(paymentRef.current);
+    }, 1500);
+  }, []);
+
   // Create payment & generate QR code when opened
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      clearTimers();
+      return;
+    }
 
     let cancelled = false;
+    clearTimers();
     paidTriggeredRef.current = false;
     setIsConfirming(false);
     setErrorMsg('');
@@ -136,10 +163,11 @@ export function KioskPaymentScreen({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, isPreview, merchantName, amountIdr, attemptKey, renderQr]);
+  }, [isOpen, isPreview, merchantName, amountIdr, attemptKey, renderQr, clearTimers]);
 
   // Cancel pending QRIS when user backs out or screen closes
   const handleCancel = useCallback(() => {
+    clearTimers();
     const activePayment = paymentRef.current;
     if (activePayment?.referenceNo && status === 'pending') {
       cancelDokuQris({
@@ -149,16 +177,7 @@ export function KioskPaymentScreen({
       }).catch(() => {});
     }
     onCancel?.();
-  }, [status, onCancel]);
-
-  // Advance cleanly to next kiosk step once payment is confirmed
-  useEffect(() => {
-    if (!isOpen || status !== 'paid') return;
-    const timer = setTimeout(() => {
-      onPaidRef.current?.(paymentRef.current);
-    }, 650);
-    return () => clearTimeout(timer);
-  }, [isOpen, status]);
+  }, [status, onCancel, clearTimers]);
 
   // Poll payment status while pending
   useEffect(() => {
@@ -176,7 +195,10 @@ export function KioskPaymentScreen({
         if (nextStatus === 'PAID') {
           if (!paidTriggeredRef.current) {
             paidTriggeredRef.current = true;
-            setStatus('paid');
+            setStatus('confirming');
+            confirmTimerRef.current = setTimeout(() => {
+              showPaidThenContinue();
+            }, 3000);
           }
           return;
         }
@@ -203,18 +225,20 @@ export function KioskPaymentScreen({
       cancelled = true;
       if (timerId) clearTimeout(timerId);
     };
-  }, [isOpen, status, payment]);
+  }, [isOpen, status, payment, showPaidThenContinue]);
 
   const handleSimulatePaid = () => {
-    if (isConfirming) return;
+    if (isConfirming || status === 'confirming' || status === 'paid') return;
     setIsConfirming(true);
-    setTimeout(() => {
-      onPaid?.();
+    setStatus('confirming');
+    confirmTimerRef.current = setTimeout(() => {
       setIsConfirming(false);
-    }, 350);
+      showPaidThenContinue();
+    }, 3000);
   };
 
   const handleRetry = () => {
+    clearTimers();
     setAttemptKey((k) => k + 1);
   };
 
@@ -253,10 +277,10 @@ export function KioskPaymentScreen({
             }}
           >
             <div style={{ textAlign: 'left' }}>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#0f172a' }}>
+              <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, color: '#0f172a' }}>
                 {t('kiosk.payment.title')}
               </h1>
-              <p style={{ margin: '2px 0 0', fontSize: 13, color: '#64748b' }}>
+              <p style={{ margin: '2px 0 0', fontSize: 16, color: '#64748b' }}>
                 {isPreview
                   ? t('kiosk.payment.preview')
                   : t('kiosk.payment.subtitle')}
@@ -272,8 +296,8 @@ export function KioskPaymentScreen({
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 6,
-                  padding: '8px 10px',
+                  gap: 8,
+                  padding: '12px 14px',
                   minHeight: 'auto',
                   minWidth: 'auto',
                   border: 'none',
@@ -281,12 +305,12 @@ export function KioskPaymentScreen({
                   background: 'transparent',
                   boxShadow: 'none',
                   color: '#334155',
-                  fontSize: 13,
+                  fontSize: 16,
                   fontWeight: 700,
                   cursor: 'pointer'
                 }}
               >
-                <Languages size={16} />
+                <Languages size={22} />
                 <span>{i18n.language === 'id' ? 'ID' : 'EN'}</span>
               </button>
               {onCancel && (
@@ -296,18 +320,18 @@ export function KioskPaymentScreen({
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 6,
-                    padding: '10px 16px',
-                    borderRadius: 10,
+                    gap: 8,
+                    padding: '14px 22px',
+                    borderRadius: 12,
                     border: '1px solid #cbd5e1',
                     background: '#ffffff',
                     color: '#334155',
-                    fontSize: 14,
+                    fontSize: 16,
                     fontWeight: 600,
                     cursor: 'pointer'
                   }}
                 >
-                  <ArrowLeft size={16} /> {t('kiosk.terms.back')}
+                  <ArrowLeft size={20} /> {t('kiosk.terms.back')}
                 </button>
               )}
             </div>
@@ -337,7 +361,7 @@ export function KioskPaymentScreen({
             >
               {/* Left: Merchant & Price */}
               <div style={{ flex: '1 1 320px', maxWidth: 420, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                <div style={{ fontSize: 16, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   {merchantName}
                 </div>
 
@@ -346,13 +370,13 @@ export function KioskPaymentScreen({
                 </div>
 
                 {displayInstructions && (
-                  <p style={{ margin: 0, fontSize: 16, color: '#475569', lineHeight: 1.55 }}>
+                  <p style={{ margin: 0, fontSize: 18, color: '#475569', lineHeight: 1.55 }}>
                     {displayInstructions}
                   </p>
                 )}
 
                 {payment?.referenceNo && (
-                  <div style={{ fontSize: 12, color: '#64748b', fontFamily: 'monospace' }}>
+                  <div style={{ fontSize: 13, color: '#64748b', fontFamily: 'monospace' }}>
                     {payment.referenceNo}
                     {payment.env === 'sandbox' ? ' · SANDBOX' : ''}
                     {' · QRIS'}
@@ -360,7 +384,7 @@ export function KioskPaymentScreen({
                 )}
 
                 {isMockMode && (
-                  <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>
+                  <div style={{ fontSize: 15, color: '#64748b', marginTop: 4 }}>
                     {errorMsg ? `${t('kiosk.payment.mockupNote')} (${errorMsg})` : t('kiosk.payment.mockupNote')}
                   </div>
                 )}
@@ -377,18 +401,23 @@ export function KioskPaymentScreen({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  minWidth: 344,
-                  minHeight: 344
+                  minWidth: 400,
+                  minHeight: 400
                 }}
               >
-                {status === 'paid' ? (
-                  <div style={{ width: 300, height: 300, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, color: '#15803d' }}>
-                    <CheckCircle2 size={64} />
-                    <span style={{ fontSize: 20, fontWeight: 800 }}>Payment Confirmed</span>
+                {status === 'confirming' ? (
+                  <div style={{ width: 360, height: 360, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, color: '#475569' }}>
+                    <Loader2 size={72} className="animate-spin" />
+                    <span style={{ fontSize: 20, fontWeight: 700 }}>{t('kiosk.payment.confirming')}</span>
+                  </div>
+                ) : status === 'paid' ? (
+                  <div style={{ width: 360, height: 360, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, color: '#15803d' }}>
+                    <CheckCircle2 size={72} />
+                    <span style={{ fontSize: 22, fontWeight: 800 }}>Payment Confirmed</span>
                   </div>
                 ) : status === 'expired' || status === 'failed' ? (
-                  <div style={{ width: 300, height: 300, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, color: '#475569', textAlign: 'center' }}>
-                    <span style={{ fontSize: 16, fontWeight: 700 }}>
+                  <div style={{ width: 360, height: 360, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, color: '#475569', textAlign: 'center' }}>
+                    <span style={{ fontSize: 18, fontWeight: 700 }}>
                       {status === 'expired' ? 'Payment Expired' : 'Payment Failed'}
                     </span>
                     <button
@@ -397,28 +426,28 @@ export function KioskPaymentScreen({
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: 6,
-                        padding: '10px 20px',
+                        gap: 8,
+                        padding: '14px 28px',
                         borderRadius: 999,
                         border: 'none',
                         backgroundColor: accent,
                         color: buttonTextColor,
-                        fontSize: 14,
+                        fontSize: 16,
                         fontWeight: 700,
                         cursor: 'pointer'
                       }}
                     >
-                      <RefreshCw size={15} /> Generate New QR
+                      <RefreshCw size={16} /> Generate New QR
                     </button>
                   </div>
                 ) : qrDataUrl ? (
                   <img
                     src={qrDataUrl}
                     alt="QRIS Payment Code"
-                    style={{ width: 300, height: 300, display: 'block', borderRadius: 12 }}
+                    style={{ width: 360, height: 360, display: 'block', borderRadius: 12 }}
                   />
                 ) : (
-                  <div style={{ width: 300, height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: 14 }}>
+                  <div style={{ width: 360, height: 360, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: 16 }}>
                     {t('kiosk.payment.generatingQr')}
                   </div>
                 )}
@@ -442,14 +471,18 @@ export function KioskPaymentScreen({
               flexShrink: 0
             }}
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, color: status === 'paid' ? '#15803d' : '#475569' }}>
-              {status === 'paid' ? (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 600, color: status === 'paid' ? '#15803d' : '#475569' }}>
+              {status === 'confirming' ? (
                 <>
-                  <CheckCircle2 size={16} /> Payment Confirmed
+                  <Loader2 size={18} className="animate-spin" /> {t('kiosk.payment.confirming')}
+                </>
+              ) : status === 'paid' ? (
+                <>
+                  <CheckCircle2 size={18} /> Payment Confirmed
                 </>
               ) : (
                 <>
-                  <Clock size={16} /> {status === 'loading' ? t('kiosk.payment.generatingQr') : t('kiosk.payment.waiting')}
+                  <Clock size={18} /> {status === 'loading' ? t('kiosk.payment.generatingQr') : t('kiosk.payment.waiting')}
                 </>
               )}
             </span>
@@ -464,17 +497,17 @@ export function KioskPaymentScreen({
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 8,
-                  padding: '14px 34px',
+                  padding: '16px 38px',
                   borderRadius: 999,
                   border: 'none',
                   backgroundColor: accent,
                   color: buttonTextColor,
-                  fontSize: 16,
+                  fontSize: 18,
                   fontWeight: 700,
                   cursor: isConfirming ? 'wait' : 'pointer'
                 }}
               >
-                <CheckCircle2 size={18} />
+                <CheckCircle2 size={20} />
                 {isConfirming ? t('kiosk.payment.confirming') : t('kiosk.payment.simulatePaid')}
               </button>
             ) : null}

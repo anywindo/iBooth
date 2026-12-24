@@ -1,9 +1,8 @@
-import { app, BrowserWindow, shell, ipcMain, Menu, nativeTheme } from 'electron';
+import { app, BrowserWindow, shell, ipcMain, Menu, nativeTheme, net } from 'electron';
 import { join, extname } from 'path';
 import http from 'http';
 import fs from 'fs';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
-import { autoUpdater } from 'electron-updater';
 import { initStorage, listTemplates, saveTemplate, deleteTemplate, importFrame } from '../services/fileStorage.js';
 import { printImage, convertToCmyk, getPrinterOptions } from '../services/printer.js';
 import { getSyncState, saveSyncState } from '../services/sync.js';
@@ -46,6 +45,84 @@ function applyKioskMode(win, enabled) {
   }
 
   return isKioskMode;
+}
+
+const GITHUB_RELEASES_API = 'https://api.github.com/repos/anywindo/iBooth/releases/latest';
+const GITHUB_RELEASES_URL = 'https://github.com/anywindo/iBooth/releases';
+const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+const updateState = {
+  status: 'idle',
+  version: null,
+  url: GITHUB_RELEASES_URL,
+  error: null
+};
+let updateCheckTimer = null;
+
+function parseVersion(value) {
+  const match = String(value || '').trim().match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+  if (!match) return null;
+  return [Number(match[1] || 0), Number(match[2] || 0), Number(match[3] || 0)];
+}
+
+function isNewerVersion(latest, current) {
+  const a = parseVersion(latest);
+  const b = parseVersion(current);
+  if (!a || !b) return false;
+  for (let i = 0; i < 3; i += 1) {
+    if (a[i] !== b[i]) return a[i] > b[i];
+  }
+  return false;
+}
+
+function getUpdateSnapshot() {
+  return {
+    ...updateState,
+    currentVersion: app.getVersion()
+  };
+}
+
+function sendUpdateAvailable() {
+  if (activeMainWindow && !activeMainWindow.isDestroyed()) {
+    activeMainWindow.webContents.send('update-available', getUpdateSnapshot());
+  }
+}
+
+async function checkForAppUpdate() {
+  updateState.status = 'checking';
+  updateState.error = null;
+  try {
+    const response = await net.fetch(GITHUB_RELEASES_API, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'iBooth'
+      }
+    });
+    if (!response.ok) {
+      throw new Error(`GitHub API returned ${response.status}`);
+    }
+    const release = await response.json();
+    if (!release || release.draft || release.prerelease) {
+      updateState.status = 'up-to-date';
+      return getUpdateSnapshot();
+    }
+    const latestVersion = String(release.tag_name || '').replace(/^v/i, '');
+    const releaseUrl = typeof release.html_url === 'string' && release.html_url.startsWith('https://')
+      ? release.html_url
+      : GITHUB_RELEASES_URL;
+    if (latestVersion && isNewerVersion(latestVersion, app.getVersion())) {
+      updateState.status = 'available';
+      updateState.version = latestVersion;
+      updateState.url = releaseUrl;
+      sendUpdateAvailable();
+    } else {
+      updateState.status = 'up-to-date';
+    }
+  } catch (err) {
+    updateState.status = 'error';
+    updateState.error = err?.message || 'Update check failed';
+  }
+  return getUpdateSnapshot();
 }
 
 function renderAuthCallbackHtml() {
@@ -348,24 +425,23 @@ app.whenReady().then(async () => {
     if (activeMainWindow === mainWindow) activeMainWindow = null;
   });
 
-  // Auto Updater configuration
-  autoUpdater.on('update-available', (info) => {
-    mainWindow.webContents.send('update-available', info);
-  });
-  autoUpdater.on('update-downloaded', (info) => {
-    mainWindow.webContents.send('update-downloaded', info);
-  });
-  autoUpdater.on('error', (err) => {
-    mainWindow.webContents.send('update-error', err.message);
-  });
-  ipcMain.handle('updater:install', () => {
-    autoUpdater.quitAndInstall(false, true);
+  // Update notification: check GitHub Releases for a newer version
+  ipcMain.handle('updater:getState', () => getUpdateSnapshot());
+  ipcMain.handle('updater:check', () => checkForAppUpdate());
+  ipcMain.handle('updater:openRelease', () => {
+    const url = typeof updateState.url === 'string' && updateState.url.startsWith('https://')
+      ? updateState.url
+      : GITHUB_RELEASES_URL;
+    return shell.openExternal(url);
   });
 
-  if (is.dev) {
-    autoUpdater.autoDownload = false;
-  } else {
-    autoUpdater.checkForUpdatesAndNotify();
+  if (!is.dev) {
+    mainWindow.webContents.once('did-finish-load', () => {
+      checkForAppUpdate();
+    });
+    updateCheckTimer = setInterval(() => {
+      checkForAppUpdate();
+    }, UPDATE_CHECK_INTERVAL_MS);
   }
 
   // IPC Handlers
@@ -606,5 +682,12 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit();
+  }
+});
+
+app.on('before-quit', () => {
+  if (updateCheckTimer) {
+    clearInterval(updateCheckTimer);
+    updateCheckTimer = null;
   }
 });
