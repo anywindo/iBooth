@@ -71,7 +71,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
   return (
     <div className="app-shell">
       <header className="topbar" style={{ position: 'relative', paddingLeft: getPlatform() === 'darwin' ? '72px' : undefined, paddingRight: getPlatform() === 'win32' ? '140px' : undefined, WebkitAppRegion: isElectron() ? 'drag' : 'auto' }}>
-        <div className="brand" style={{ WebkitAppRegion: 'no-drag', width: isElectron() ? '228px' : undefined, boxSizing: isElectron() ? 'border-box' : undefined, paddingRight: isElectron() ? '16px' : undefined, borderRight: hideBrandDivider ? 'none' : undefined }}>
+        <div className="brand" style={{ WebkitAppRegion: 'no-drag', width: isElectron() ? (getPlatform() === 'darwin' ? '228px' : '282px') : undefined, boxSizing: isElectron() ? 'border-box' : undefined, paddingRight: isElectron() ? '16px' : undefined, borderRight: hideBrandDivider ? 'none' : undefined }}>
           <button
             type="button"
             onClick={() => { if (onLogoClick) onLogoClick(); else attemptNavigation(() => navigate('/')); }}
