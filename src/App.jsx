@@ -18,7 +18,7 @@ import InfoScreen from './screens/InfoScreen.jsx';
 import ProductsScreen from './screens/ProductsScreen.jsx';
 import ShareSessionScreen from './screens/ShareSessionScreen.jsx';
 import Toast from './components/Toast.jsx';
-import { CookieConsent } from './components/CookieConsent.jsx';
+import { StorageNoticeDialog } from './components/StorageNoticeDialog.jsx';
 import { TutorialOverlay } from './components/TutorialOverlay.jsx';
 import { useAuthStore } from './store/authStore';
 import { isElectron } from './core/platform.js';
@@ -147,7 +147,7 @@ export default function App() {
     <BrowserRouter>
       <ViewportGuard>
         <AppContent />
-        <CookieConsent />
+        <StorageNoticeDialog />
         <TutorialOverlay />
         <Toast />
         <UpdateManager />
