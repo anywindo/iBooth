@@ -7,7 +7,7 @@ import { AppShell } from '../components/AppShell';
 import { useAuthStore } from '../store/authStore';
 import { useStore, normalizeTemplate, getFirstKioskGate, getNextKioskGate } from '../core/useStore';
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_KIOSK_SETTINGS } from '../core/constants.js';
-import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon, RefreshCw, Maximize2, Minimize2, Eye, Upload, Clock, FileText, QrCode, Palette, RotateCcw } from 'lucide-react';
+import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon, RefreshCw, Maximize2, Minimize2, Eye, Upload, Clock, FileText, QrCode, Palette, RotateCcw, Download } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
 import { getSettingsPinLength, hasSettingsPin, isValidPinFormat, PIN_LENGTH, recordSettingsPinLength, saveSettingsPin, verifySettingsPin } from '../core/settingsPin.js';
 import { PinLockOverlay } from '../components/PinLockOverlay.jsx';
@@ -32,8 +32,38 @@ import { Sidebar, SidebarHeader, SidebarGroup, SidebarItem } from '../components
 import { CollapsibleSection } from '../components/ui/CollapsibleSection';
 import { HigSettingsPane, HigSettingsHeader, HigSettingsSection, HigSettingsRow, HigSwitch } from '../components/ui/HigSettings.jsx';
 import packageJson from '../../package.json';
+import changelogText from '../../CHANGELOG.md?raw';
 import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
 
+
+function parseChangelog(markdown) {
+  if (!markdown) return [];
+  return markdown
+    .split(/(?=^##\s)/m)
+    .map((block) => block.trim())
+    .filter((block) => block.startsWith('##'))
+    .map((block) => {
+      const lines = block.split('\n');
+      const rawHeader = lines[0].replace(/^##\s+/, '').trim();
+      const match = rawHeader.match(/^\[([^\]]+)\]\s*-\s*([^\s]+)(?:\s*-\s*(.+))?$/);
+      const version = match ? match[1].trim() : rawHeader;
+      const date = match ? match[2].trim() : '';
+      const title = match && match[3] ? match[3].trim() : rawHeader;
+      const items = lines
+        .slice(1)
+        .map((line) => line.trim())
+        .filter((line) => line.startsWith('- '))
+        .map((line) => line.replace(/^-\s+/, '').replace(/\*\*/g, '').replace(/`/g, ''));
+      return {
+        key: `${version}-${date}`,
+        version,
+        date,
+        title,
+        items,
+        label: date ? `${version} (${date})` : version
+      };
+    });
+}
 
 function ProfileTabHeader({ title, subtitle, backgroundImage = 'url(/mainsite_bg.jpg)', actions }) {
   return (
@@ -109,8 +139,14 @@ export default function ProfileScreen({ navigate }) {
     { id: 'kiosk', label: t('settingsTabs.kiosk'), icon: Maximize2 },
     { id: 'payment', label: t('settingsTabs.payment'), icon: QrCode },
     { id: 'branding', label: t('settingsTabs.branding'), icon: Palette },
-    { id: 'security', label: t('settingsTabs.security'), icon: Lock }
+    { id: 'security', label: t('settingsTabs.security'), icon: Lock },
+    { id: 'updates', label: t('update.sidebarTitle'), icon: Download }
   ];
+
+  const changelogReleases = useMemo(() => parseChangelog(changelogText), []);
+  const [selectedChangelogKey, setSelectedChangelogKey] = useState('');
+  const selectedChangelog =
+    changelogReleases.find((release) => release.key === selectedChangelogKey) || changelogReleases[0] || null;
 
   useEffect(() => {
     if (isElectronLocal) {
@@ -1440,6 +1476,77 @@ export default function ProfileScreen({ navigate }) {
                     </div>
                   </HigSettingsRow>
                 </>
+              )}
+            </HigSettingsSection>
+
+          </HigSettingsPane>
+          )}
+
+          {settingsSubTab === 'updates' && (
+          <HigSettingsPane>
+            <HigSettingsHeader
+              icon={<Download size={20} />}
+              title={t('update.paneTitle')}
+            />
+
+            <HigSettingsSection
+              title={t('update.checkSectionTitle')}
+              footer={t('update.settingsDesc')}
+            >
+              <HigSettingsRow
+                label={t('update.checkButton')}
+                description={t('update.currentVersion', { version: packageJson.version })}
+              >
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => window.dispatchEvent(new Event('ibooth:check-update'))}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <RefreshCw size={14} />
+                  {t('update.checkButton')}
+                </Button>
+              </HigSettingsRow>
+            </HigSettingsSection>
+
+            <HigSettingsSection
+              title={t('update.changelogTitle')}
+              footer={t('update.changelogDesc')}
+            >
+              {selectedChangelog ? (
+                <>
+                  <HigSettingsRow label={t('update.versionLabel')} htmlFor="settings-changelog-version">
+                    <Select
+                      value={selectedChangelog.key}
+                      onChange={(e) => setSelectedChangelogKey(e.target.value)}
+                    >
+                      {changelogReleases.map((release) => (
+                        <option key={release.key} value={release.key}>{release.label}</option>
+                      ))}
+                    </Select>
+                  </HigSettingsRow>
+                  <div style={{ padding: '16px 18px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap' }}>
+                      <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 600 }}>
+                        {selectedChangelog.version}{selectedChangelog.title && selectedChangelog.title !== selectedChangelog.version ? ` — ${selectedChangelog.title}` : ''}
+                      </h4>
+                      {selectedChangelog.date && (
+                        <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{selectedChangelog.date}</span>
+                      )}
+                    </div>
+                    {selectedChangelog.items.length > 0 && (
+                      <ul style={{ margin: '10px 0 0', paddingLeft: '20px', fontSize: '13px', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
+                        {selectedChangelog.items.map((item, index) => (
+                          <li key={index}>{item}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div style={{ padding: '16px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+                  {t('update.noChangelog')}
+                </div>
               )}
             </HigSettingsSection>
           </HigSettingsPane>
