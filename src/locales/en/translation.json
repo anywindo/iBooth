@@ -102,7 +102,7 @@
     "camera": "Camera {{number}}",
     "allReady": "All {{count}} photos ready",
     "shotOf": "Shot {{current}} of {{total}}",
-    "tapSlot": "Tap a slot to select",
+    "tapSlot": "Tap to select · drag to swap",
     "actionsAria": "Photos and finish",
     "finish": "Finish",
     "finishTitle": "Create the finished photo strip",

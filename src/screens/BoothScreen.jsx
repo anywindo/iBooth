@@ -716,6 +716,37 @@ export default function BoothScreen({ navigate }) {
     setPreviewedShotIndex(current.captures[nextIndex] ? nextIndex : null);
   }
 
+  function swapSlots(fromIndex, toIndex) {
+    const current = sessionRef.current;
+    const total = template.slots.length;
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= total ||
+      toIndex >= total ||
+      !current.captures[fromIndex]
+    ) {
+      return;
+    }
+
+    const captures = [...current.captures];
+    const tempCapture = captures[fromIndex];
+    captures[fromIndex] = captures[toIndex];
+    captures[toIndex] = tempCapture;
+
+    if (Array.isArray(liveClipPromisesRef.current)) {
+      const clips = [...liveClipPromisesRef.current];
+      const tempClip = clips[fromIndex] ?? null;
+      clips[fromIndex] = clips[toIndex] ?? null;
+      clips[toIndex] = tempClip;
+      liveClipPromisesRef.current = clips;
+    }
+
+    setPreviewedShotIndex(toIndex);
+    updateSession({ captures, currentIndex: toIndex });
+  }
+
   function retakeCurrent() {
     const current = sessionRef.current;
     const idx = current.currentIndex;
@@ -1274,6 +1305,7 @@ export default function BoothScreen({ navigate }) {
                   if (disableRetake && session.captures[index]) return;
                   selectSlot(index);
                 }}
+                onSlotSwap={isAutoCapturing || countdown || disableRetake ? undefined : swapSlots}
                 style={{ width: template.width * previewScale, height: template.height * previewScale }}
               />
             </motion.div>
