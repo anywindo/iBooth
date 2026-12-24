@@ -496,7 +496,7 @@ export function CreditsSandbox({ templates = [] }) {
                   height: '100%',
                   color: 'var(--text-h)',
                   fontFamily: 'var(--mono)',
-                  fontSize: b.isClicked ? '13px' : '10px',
+                  fontSize: b.isClicked ? '22px' : '16px',
                   fontWeight: 800,
                   letterSpacing: '0.01em',
                   pointerEvents: 'none',
@@ -508,7 +508,7 @@ export function CreditsSandbox({ templates = [] }) {
                   wordBreak: 'break-word',
                   lineHeight: '1.25'
                 }}>
-                  {b.name}
+                  {isContributor ? b.name : b.initials}
                 </div>
               )}
               {/* Bubble Name Label (Always Visible) */}
@@ -577,7 +577,8 @@ export function CreditsSandbox({ templates = [] }) {
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontFamily: 'var(--mono)',
-                  fontSize: '12px',
+                  fontSize: '16px',
+                  fontWeight: 800,
                   textAlign: 'center',
                   lineHeight: '1.2',
                   padding: '4px',
@@ -585,7 +586,7 @@ export function CreditsSandbox({ templates = [] }) {
                   wordBreak: 'break-word',
                   textShadow: 'none'
                 }}>
-                  {selectedBubble.name}
+                  {selectedBubble.initials}
                 </div>
               )}
 
