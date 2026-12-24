@@ -1,3 +1,13 @@
+## [0.0.7] - 2026-12-24 - Cookie Policy, Desktop Consent & Navbar Alignment
+
+### Changelogs
+- Creator avatars on the Info page now show initials instead of full names.
+- Desktop app accepts the cookie consent by default and hides the consent dialog.
+- Added a legal consent note to the Download page that links to the Terms, Privacy, and Cookie Policy pages.
+- Added a Cookie Policy page at `/cookies` and `/id/cookies`, with links from the footer, landing status bar, Info page, download notice, and sitemap.
+- Aligned the topbar brand separator with the filter sidebar on Windows and Linux.
+- Updated release metadata and download links to `0.0.7`.
+
 ## [0.0.6] - 2026-12-23 - HIG Settings, Linux Build Support & UI Polish
 
 ### Changelogs
