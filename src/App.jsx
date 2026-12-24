@@ -5,6 +5,7 @@ import { Analytics } from '@vercel/analytics/react';
 import LandingScreen from './screens/LandingScreen.jsx';
 import EditorScreen from './screens/EditorScreen.jsx';
 import BoothScreen from './screens/BoothScreen.jsx';
+import PaymentScreen from './screens/PaymentScreen.jsx';
 import PreviewScreen from './screens/PreviewScreen.jsx';
 import CatalogScreen from './screens/CatalogScreen.jsx';
 import ProfileScreen from './screens/ProfileScreen.jsx';
@@ -29,6 +30,7 @@ import { applyTheme } from './core/constants.js';
 import { isElectron } from './core/platform.js';
 import { hasSettingsPin } from './core/settingsPin.js';
 import { UpdateManager } from './components/UpdateManager.jsx';
+import { KioskRuntimeManager } from './components/KioskRuntimeManager.jsx';
 import { ViewportGuard } from './components/ViewportGuard.jsx';
 import { usePageSeo } from './hooks/usePageSeo.js';
 import { getRouteSeoConfig } from './utils/seo.js';
@@ -388,6 +390,7 @@ function AppContent() {
         <Route path="/info" element={<InfoScreen />} />
         <Route path="/id/info" element={<InfoScreen />} />
         <Route path="/s/:sessionId" element={<ShareSessionScreen />} />
+        <Route path="/payment/:templateId" element={<PaymentScreen navigate={navigate} />} />
         <Route path="/booth" element={<BoothScreen navigate={navigate} />} />
         <Route path="/booth/:templateId" element={<BoothScreen navigate={navigate} />} />
         <Route path="/preview" element={<PreviewScreen navigate={navigate} />} />
@@ -454,6 +457,7 @@ export default function App() {
         <TutorialOverlay />
         <Toast />
         <UpdateManager />
+        <KioskRuntimeManager />
         <Analytics />
       </ViewportGuard>
     </BrowserRouter>

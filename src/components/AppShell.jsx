@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useStore, getFirstKioskGate } from '../core/useStore';
+import { useKioskStore } from '../store/kioskStore';
 import { Sun, Moon, RefreshCcw, Languages, HelpCircle, Clock, ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toggleLanguage } from '../i18n.js';
@@ -18,6 +19,8 @@ let furthestHistoryIndex = null;
 
 export function AppShell({ title, subtitle, actions, rightActions, menu, statusBar, statusBarRight, statusLabel = 'Clear', children, showBackButton = false, onBack, onLogoClick, onNavigateAttempt, hideAuthButton = false, hideAppearance = false, hideTutorial = false, hideBrandDivider = false }) {
   const { user, logout } = useAuthStore();
+  const kioskModeEnabled = useKioskStore((s) => s.kioskModeEnabled);
+  const isLockedKiosk = isElectron() && kioskModeEnabled;
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -221,6 +224,10 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
             <div style={{ position: 'relative', WebkitAppRegion: 'no-drag' }} ref={menuRef}>
               <button
                 onClick={() => {
+                  if (isLockedKiosk) {
+                    attemptNavigation(() => navigate('/profile?tab=printer&sub=kiosk-dash'));
+                    return;
+                  }
                   if (user) {
                     setShowProfileMenu(!showProfileMenu);
                   } else {
@@ -229,9 +236,9 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
                 }}
                 className="auth-button"
               >
-                {user ? user.name || t('common.account') : t('common.login')}
+                {isLockedKiosk ? t('common.settings') : (user ? user.name || t('common.account') : t('common.login'))}
               </button>
-              {user && showProfileMenu && (
+              {!isLockedKiosk && user && showProfileMenu && (
                 <div className="menu-dropdown-content" style={{ position: 'absolute', top: '100%', left: 0, right: 'auto', marginTop: '8px' }}>
                   {user.id !== 'local' ? (
                     <>

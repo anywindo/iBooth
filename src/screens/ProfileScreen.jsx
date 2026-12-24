@@ -31,6 +31,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 import { Sidebar, SidebarHeader, SidebarGroup, SidebarItem } from '../components/ui/Sidebar';
 import { CollapsibleSection } from '../components/ui/CollapsibleSection';
 import { HigSettingsPane, HigSettingsHeader, HigSettingsSection, HigSettingsRow, HigSwitch } from '../components/ui/HigSettings.jsx';
+import { KioskTenantSettings } from '../components/settings/KioskTenantSettings.jsx';
 import packageJson from '../../package.json';
 import changelogText from '../../CHANGELOG.md?raw';
 import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
@@ -127,16 +128,24 @@ export default function ProfileScreen({ navigate }) {
   );
 
   const isLocalUser = user?.id === 'local';
-  const isElectronLocal = isLocalUser && isElectron();
+  const isElectronLocal = isElectron();
+  const urlParams = new URLSearchParams(location.search);
+  const requestedSubTab = urlParams.get('sub');
+  const validSubTabs = ['hardware', 'kiosk', 'kiosk-dash', 'payment', 'branding', 'security', 'updates'];
   const defaultTab = isElectronLocal
     ? 'printer'
-    : (new URLSearchParams(location.search).get('tab') || 'profile');
+    : (urlParams.get('tab') || 'profile');
   const [activeTab, setActiveTab] = useState(defaultTab);
-  const [settingsSubTab, setSettingsSubTab] = useState('hardware');
+  const [settingsSubTab, setSettingsSubTab] = useState(
+    requestedSubTab && validSubTabs.includes(requestedSubTab)
+      ? requestedSubTab
+      : 'hardware'
+  );
 
   const settingsCategories = [
     { id: 'hardware', label: t('settingsTabs.hardware'), icon: Printer },
     { id: 'kiosk', label: t('settingsTabs.kiosk'), icon: Maximize2 },
+    { id: 'kiosk-dash', label: 'Kiosk & QRIS (Dash)', icon: QrCode },
     { id: 'payment', label: t('settingsTabs.payment'), icon: QrCode },
     { id: 'branding', label: t('settingsTabs.branding'), icon: Palette },
     { id: 'security', label: t('settingsTabs.security'), icon: Lock },
@@ -149,11 +158,16 @@ export default function ProfileScreen({ navigate }) {
     changelogReleases.find((release) => release.key === selectedChangelogKey) || changelogReleases[0] || null;
 
   useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const sub = params.get('sub');
+    if (sub && validSubTabs.includes(sub)) {
+      setSettingsSubTab(sub);
+    }
     if (isElectronLocal) {
       setActiveTab('printer');
       return;
     }
-    const tab = new URLSearchParams(location.search).get('tab');
+    const tab = params.get('tab');
     if (tab) {
       setActiveTab(tab);
     }
@@ -1481,6 +1495,8 @@ export default function ProfileScreen({ navigate }) {
 
           </HigSettingsPane>
           )}
+
+          {settingsSubTab === 'kiosk-dash' && <KioskTenantSettings />}
 
           {settingsSubTab === 'updates' && (
           <HigSettingsPane>

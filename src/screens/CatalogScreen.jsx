@@ -9,6 +9,7 @@ import { Button } from '../components/Button.jsx';
 import Dialog from '../components/Dialog.jsx';
 import { TemplateCreationWizard } from '../components/TemplateCreationWizard.jsx';
 import { useAuthStore } from '../store/authStore';
+import { useKioskStore } from '../store/kioskStore';
 import packageJson from '../../package.json';
 import { AboutModal } from '../components/AboutModal.jsx';
 import { TemplateDrawer, formatTemplateDate } from '../components/TemplateDrawer.jsx';
@@ -21,6 +22,14 @@ import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.j
 import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
 export default function CatalogScreen({ navigate }) {
   const { t } = useTranslation();
+  const kioskModeEnabled = useKioskStore((s) => s.kioskModeEnabled);
+  const freeSessionCredits = useKioskStore((s) => s.freeSessionCredits);
+
+  useEffect(() => {
+    if (isElectron()) {
+      useKioskStore.getState().clearBoothPass();
+    }
+  }, []);
   const isMobilePortrait = useIsMobilePortrait();
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const [isTabBarHidden, setIsTabBarHidden] = useState(false);
@@ -469,6 +478,16 @@ export default function CatalogScreen({ navigate }) {
     clearFinalSession();
     setTemplate(normalized);
     setSelectedSlotId(normalized.slots?.[0]?.id || null);
+
+    if (isElectron() && useKioskStore.getState().kioskModeEnabled) {
+      if (useKioskStore.getState().consumeFreeSessionForTemplate(normalized.id)) {
+        navigate(`/booth/${normalized.id}`, { state: { returnTo: '/' } });
+      } else {
+        navigate(`/payment/${normalized.id}`, { state: { returnTo: '/' } });
+      }
+      return;
+    }
+
     navigate(`/booth/${normalized.id}`, { state: { returnTo: '/' } });
   }
 
@@ -490,7 +509,7 @@ export default function CatalogScreen({ navigate }) {
       onBack={() => navigate('/')}
       statusLabel={loading ? 'Loading' : 'Clear'}
       menu={menu}
-      actions={!isEditingDisabled && !isMobilePortrait && (isAuthenticated || isElectron()) ? <Button variant="primary" onClick={handleEditorClick}>{t('catalog.newTemplate')}</Button> : null}
+      actions={!isEditingDisabled && !isMobilePortrait && (isAuthenticated || isElectron()) && !(isElectron() && kioskModeEnabled) ? <Button variant="primary" onClick={handleEditorClick}>{t('catalog.newTemplate')}</Button> : null}
       statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
@@ -810,6 +829,11 @@ export default function CatalogScreen({ navigate }) {
           )}
 
           <section ref={workspaceRef} className="workspace catalog-workspace" onScroll={handleWorkspaceScroll} style={{ padding: '28px', overflowY: 'auto', position: 'relative', flex: '1 1 auto' }}>
+            {isElectron() && kioskModeEnabled && freeSessionCredits > 0 && (
+              <div style={{ marginBottom: '16px', padding: '12px 16px', borderRadius: '12px', background: 'rgba(34, 197, 94, 0.14)', border: '1px solid rgba(34, 197, 94, 0.35)', fontSize: '14px', fontWeight: 700 }}>
+                Sesi Gratis Tersedia ({freeSessionCredits}x) — Pilih template di bawah untuk langsung foto tanpa QRIS.
+              </div>
+            )}
             <div className="catalog-content" style={{ position: 'relative', zIndex: 1 }}>
 
               {/* Active Filter Chips */}

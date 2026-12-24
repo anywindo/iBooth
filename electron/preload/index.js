@@ -25,6 +25,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getState: () => ipcRenderer.invoke('sync:getState'),
     saveState: (state) => ipcRenderer.invoke('sync:saveState', state)
   },
+  kiosk: {
+    getState: () => ipcRenderer.invoke('kiosk:getState'),
+    saveState: (partial) => ipcRenderer.invoke('kiosk:saveState', partial),
+    incrementPrintCount: (copies) => ipcRenderer.invoke('kiosk:incrementPrintCount', copies),
+    getAuthItem: (key) => ipcRenderer.invoke('kiosk:getAuthItem', key),
+    setAuthItem: (key, value) => ipcRenderer.invoke('kiosk:setAuthItem', { key, value }),
+    removeAuthItem: (key) => ipcRenderer.invoke('kiosk:removeAuthItem', key),
+    apiRequest: (payload) => ipcRenderer.invoke('kiosk:apiRequest', payload)
+  },
   media: {
     isFfmpegAvailable: () => ipcRenderer.invoke('media:isFfmpegAvailable'),
     encodeLiveStripMp4: (payload) => ipcRenderer.invoke('media:encodeLiveStripMp4', payload),

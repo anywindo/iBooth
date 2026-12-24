@@ -6,6 +6,15 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils';
 import { initStorage, listTemplates, saveTemplate, deleteTemplate, importFrame } from '../services/fileStorage.js';
 import { printImage, convertToCmyk, getPrinterOptions } from '../services/printer.js';
 import { getSyncState, saveSyncState } from '../services/sync.js';
+import {
+  getKioskState,
+  saveKioskState,
+  incrementPrintCount,
+  getAuthItem,
+  setAuthItem,
+  removeAuthItem,
+  dashApiRequest,
+} from '../services/kiosk.js';
 import { isFfmpegAvailable, encodeLiveStripMp4, encodeLoopGif, uploadToPresignedUrl } from '../services/mediaEncoder.js';
 
 import icon from '../../build/icon.png?asset';
@@ -480,6 +489,14 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('sync:getState', () => getSyncState());
   ipcMain.handle('sync:saveState', (_, state) => saveSyncState(state));
+
+  ipcMain.handle('kiosk:getState', () => getKioskState());
+  ipcMain.handle('kiosk:saveState', (_, partial) => saveKioskState(partial));
+  ipcMain.handle('kiosk:incrementPrintCount', (_, copies) => incrementPrintCount(copies));
+  ipcMain.handle('kiosk:getAuthItem', (_, key) => getAuthItem(key));
+  ipcMain.handle('kiosk:setAuthItem', (_, { key, value }) => setAuthItem(key, value));
+  ipcMain.handle('kiosk:removeAuthItem', (_, key) => removeAuthItem(key));
+  ipcMain.handle('kiosk:apiRequest', (_, payload) => dashApiRequest(payload));
 
   ipcMain.handle('media:isFfmpegAvailable', () => isFfmpegAvailable());
   ipcMain.handle('media:encodeLiveStripMp4', (_, payload) => encodeLiveStripMp4(payload));

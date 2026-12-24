@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'react-router-dom';
 import { useStore, storeFinalSession, clearFinalSession } from '../core/useStore.js';
+import { useKioskStore } from '../store/kioskStore.js';
+import { isElectron } from '../core/platform.js';
 import { AppShell } from '../components/AppShell.jsx';
 import { Button } from '../components/Button.jsx';
 import TemplateCanvas, { drawTemplateToCanvas } from '../components/TemplateCanvas.jsx';
@@ -305,6 +307,17 @@ export default function BoothScreen({ navigate }) {
   useEffect(() => {
     if (template?.id) incrementUsage(template.id);
   }, [template?.id, incrementUsage]);
+
+  const kioskInitialized = useKioskStore((s) => s.initialized);
+  const kioskModeEnabled = useKioskStore((s) => s.kioskModeEnabled);
+  const hasValidBoothPass = useKioskStore((s) => s.hasValidBoothPass);
+
+  useEffect(() => {
+    if (!isElectron() || !kioskInitialized || !kioskModeEnabled) return;
+    if (!hasValidBoothPass(routeTemplateId || template?.id)) {
+      navigate('/', { replace: true });
+    }
+  }, [kioskInitialized, kioskModeEnabled, hasValidBoothPass, routeTemplateId, template?.id, navigate]);
 
   useEffect(() => {
     if (routeTemplateId && template?.id !== routeTemplateId) {

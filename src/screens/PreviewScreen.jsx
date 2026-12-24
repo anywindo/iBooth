@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Printer, Download, ArrowLeft, RotateCcw, LogOut, SlidersHorizontal, ChevronDown, ZoomIn, ZoomOut, Maximize, Minus, Plus, QrCode, Film, Image as ImageIcon, Images, Copy, Check, Loader2, Play, Pause, Clapperboard } from 'lucide-react';
 import QRCode from 'qrcode';
 import { isElectron } from '../core/platform.js';
+import { useKioskStore } from '../store/kioskStore.js';
 import { renderLiveStripMp4, renderLiveReelMp4, renderPhotoLoopGif } from '../core/liveEncoder.js';
 import { uploadSessionToR2 } from '../core/shareService.js';
 import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
@@ -884,6 +885,7 @@ export default function PreviewScreen({ navigate }) {
         .then(() => {
           setPrintState('printed');
           showToast(t('toasts.printedSuccess'), 'success');
+          useKioskStore.getState().recordPrintJob(targetCopies);
         })
         .catch(err => {
           setPrintState('idle');
@@ -1552,7 +1554,12 @@ export default function PreviewScreen({ navigate }) {
               clearSessionMedia();
               clearFinalSession();
               setBooth(null);
-              navigate(`/booth/${template.id}`, { state: { returnTo } });
+              if (isElectron() && useKioskStore.getState().kioskModeEnabled) {
+                useKioskStore.getState().clearBoothPass();
+                navigate(template?.id ? `/payment/${template.id}` : '/', { state: { returnTo } });
+              } else {
+                navigate(`/booth/${template.id}`, { state: { returnTo } });
+              }
             }}>{t('preview.newSession')}</Button>
           </>
         }
