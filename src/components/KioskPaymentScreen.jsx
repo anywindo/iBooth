@@ -218,7 +218,7 @@ export function KioskPaymentScreen({
                   updatePhase('paid');
                   setTimeout(() => {
                     if (attemptRef.current === attemptId) onPaid?.();
-                  }, 900);
+                  }, 3000);
                 } else {
                   activeOrderIdRef.current = null;
                   cancelQrisTransaction(orderId).catch(() => {});
@@ -263,7 +263,7 @@ export function KioskPaymentScreen({
           updatePhase('paid');
           setTimeout(() => {
             if (attemptRef.current === attemptId) onPaid?.();
-          }, 900);
+          }, 3000);
         } else if (['expire', 'cancel', 'deny'].includes(res?.status)) {
           activeOrderIdRef.current = null;
           updatePhase('expired');
