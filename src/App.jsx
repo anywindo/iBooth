@@ -18,6 +18,7 @@ import DownloadScreen from './screens/DownloadScreen.jsx';
 import InfoScreen from './screens/InfoScreen.jsx';
 import ProductsScreen from './screens/ProductsScreen.jsx';
 import ShareSessionScreen from './screens/ShareSessionScreen.jsx';
+import NotFoundScreen from './screens/NotFoundScreen.jsx';
 const TemplatesHubScreen = React.lazy(() => import('./screens/TemplatesHubScreen.jsx'));
 const SeoLandingScreen = React.lazy(() => import('./screens/SeoLandingScreen.jsx'));
 const BlogScreen = React.lazy(() => import('./screens/BlogScreen.jsx'));
@@ -160,6 +161,9 @@ function AppContent() {
         <Route path="/cookies" element={<CookieScreen />} />
         <Route path="/id/cookies" element={<CookieScreen />} />
         <Route path="/license" element={<LicenseScreen />} />
+        <Route path="/error/:code" element={<NotFoundScreen />} />
+        <Route path="/id/error/:code" element={<NotFoundScreen />} />
+        <Route path="*" element={<NotFoundScreen />} />
       </Routes>
     </AnimatePresence>
     </React.Suspense>

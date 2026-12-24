@@ -864,6 +864,102 @@
     "toastPublishError": "Gagal memublikasikan template",
     "toastAiDetected": "AI mendeteksi {{count}} slot.",
     "toastAiNoSlots": "AI tidak dapat mendeteksi slot dengan jelas.",
-    "toastAnalyzeError": "Gagal menganalisis gambar"
+          "toastAnalyzeError": "Gagal menganalisis gambar"
+  },
+  "errorPage": {
+    "home": "Ke beranda",
+    "catalog": "Buka katalog",
+    "codes": {
+      "400": {
+        "name": "Bad Request",
+        "heading": "Permintaan ini tidak terbaca dengan benar.",
+        "subtitle": "Server tidak bisa membaca permintaan karena alamat atau datanya tidak sesuai format. Periksa tautannya, lalu coba lagi."
+      },
+      "401": {
+        "name": "Unauthorized",
+        "heading": "Anda perlu masuk dulu.",
+        "subtitle": "Halaman ini membutuhkan sesi akun yang valid. Masuk lagi, atau kembali ke beranda."
+      },
+      "403": {
+        "name": "Forbidden",
+        "heading": "Halaman ini terkunci untuk akun Anda.",
+        "subtitle": "Akun Anda tidak punya izin untuk membuka halaman ini. Hubungi pemiliknya, atau kembali ke beranda."
+      },
+      "404": {
+        "name": "Not Found",
+        "heading": "Halaman ini hilang di ruang gelap.",
+        "subtitle": "Halaman yang Anda cari tidak ada, sudah dipindahkan, atau tautannya salah. Periksa alamatnya, atau kembali ke booth dan lanjut berfoto."
+      },
+      "408": {
+        "name": "Request Timeout",
+        "heading": "Server menunggu terlalu lama.",
+        "subtitle": "Permintaan terlalu lama selesai. Periksa koneksi internet Anda, lalu coba lagi."
+      },
+      "409": {
+        "name": "Conflict",
+        "heading": "Perubahan ini bentrok dengan data saat ini.",
+        "subtitle": "Ada pihak lain yang mengubah data ini pada saat yang sama. Muat ulang halaman dan periksa versi terbarunya sebelum mencoba lagi."
+      },
+      "410": {
+        "name": "Gone",
+        "heading": "Halaman ini sudah dihapus permanen.",
+        "subtitle": "Halaman ini dihapus dengan sengaja dan tidak akan kembali. Beranda dan katalog masih bisa dibuka."
+      },
+      "422": {
+        "name": "Unprocessable Content",
+        "heading": "Server tidak bisa memproses permintaan ini.",
+        "subtitle": "Format permintaan sudah benar, tetapi isi datanya tidak valid. Periksa yang Anda kirim, lalu coba lagi."
+      },
+      "429": {
+        "name": "Too Many Requests",
+        "heading": "Pelan-pelan dulu.",
+        "subtitle": "Anda mengirim terlalu banyak permintaan dalam waktu singkat. Tunggu sebentar, lalu coba lagi."
+      },
+      "431": {
+        "name": "Request Header Fields Too Large",
+        "heading": "Browser Anda mengirim data terlalu banyak.",
+        "subtitle": "Header permintaan terlalu besar untuk server. Hapus cookie situs ini, lalu coba lagi."
+      },
+      "451": {
+        "name": "Unavailable For Legal Reasons",
+        "heading": "Halaman ini tidak tersedia di wilayah Anda.",
+        "subtitle": "Akses ke halaman ini diblokir karena alasan hukum. Kembali ke beranda untuk tetap memakai iBooth."
+      },
+      "500": {
+        "name": "Internal Server Error",
+        "heading": "Ada masalah di sisi kami.",
+        "subtitle": "Server mengalami kesalahan tak terduga. Muat ulang halaman sebentar lagi, mungkin sudah normal."
+      },
+      "501": {
+        "name": "Not Implemented",
+        "heading": "Server tidak mendukung tindakan ini.",
+        "subtitle": "Server tidak mengenali metode permintaan untuk halaman ini. Kembali ke beranda dan coba jalur lain."
+      },
+      "502": {
+        "name": "Bad Gateway",
+        "heading": "Server perantara memberi jawaban buruk.",
+        "subtitle": "Gateway mendapat respons yang tidak valid dari server di belakangnya. Tunggu sebentar lalu muat ulang halaman."
+      },
+      "503": {
+        "name": "Service Unavailable",
+        "heading": "iBooth sedang istirahat sebentar.",
+        "subtitle": "Server sedang dalam perawatan atau terlalu sibuk. Coba lagi dalam beberapa menit."
+      },
+      "504": {
+        "name": "Gateway Timeout",
+        "heading": "Server di balik gateway terlalu lama menjawab.",
+        "subtitle": "Gateway tidak mendapat jawaban tepat waktu dari server. Muat ulang halaman sebentar lagi."
+      },
+      "507": {
+        "name": "Insufficient Storage",
+        "heading": "Tidak ada ruang lagi untuk menyimpan ini.",
+        "subtitle": "Server tidak punya cukup ruang penyimpanan untuk menyelesaikan permintaan. Coba lagi nanti."
+      },
+      "508": {
+        "name": "Loop Detected",
+        "heading": "Permintaan berputar terus.",
+        "subtitle": "Server mendeteksi putaran tak berujung saat memproses permintaan. Kembali ke beranda untuk melanjutkan."
+      }
+    }
   }
 }

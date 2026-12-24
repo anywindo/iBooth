@@ -735,6 +735,102 @@
     "toastPublishError": "Error publishing template",
     "toastAiDetected": "AI detected {{count}} slots.",
     "toastAiNoSlots": "AI could not detect slots clearly.",
-    "toastAnalyzeError": "Error analyzing image"
+          "toastAnalyzeError": "Error analyzing image"
+  },
+  "errorPage": {
+    "home": "Go to homepage",
+    "catalog": "Open catalog",
+    "codes": {
+      "400": {
+        "name": "Bad Request",
+        "heading": "This request got bent out of shape.",
+        "subtitle": "The server could not read the request because the address or data is not in the right form. Check the link, then try again."
+      },
+      "401": {
+        "name": "Unauthorized",
+        "heading": "You need to sign in first.",
+        "subtitle": "This page needs a valid account session. Sign in again, or go back to the homepage."
+      },
+      "403": {
+        "name": "Forbidden",
+        "heading": "This door is locked for your account.",
+        "subtitle": "Your account does not have permission to open this page. Ask the owner, or go back to the homepage."
+      },
+      "404": {
+        "name": "Not Found",
+        "heading": "This page is lost in the darkroom.",
+        "subtitle": "The page you are looking for does not exist, was moved, or the link is wrong. Check the address, or go back to the booth and keep snapping."
+      },
+      "408": {
+        "name": "Request Timeout",
+        "heading": "The server waited too long.",
+        "subtitle": "The request took too long to finish. Check your internet connection, then try again."
+      },
+      "409": {
+        "name": "Conflict",
+        "heading": "This change clashes with the current data.",
+        "subtitle": "Someone or something changed this item at the same time. Reload the page and check the latest version before you try again."
+      },
+      "410": {
+        "name": "Gone",
+        "heading": "This page is gone for good.",
+        "subtitle": "The page was removed on purpose and will not come back. The homepage and catalog are still open."
+      },
+      "422": {
+        "name": "Unprocessable Content",
+        "heading": "The server could not process this request.",
+        "subtitle": "The request is in the right form, but the data inside it is not valid. Check what you sent, then try again."
+      },
+      "429": {
+        "name": "Too Many Requests",
+        "heading": "Slow down a little.",
+        "subtitle": "You sent too many requests in a short time. Wait a moment, then try again."
+      },
+      "431": {
+        "name": "Request Header Fields Too Large",
+        "heading": "Your browser sent too much data.",
+        "subtitle": "The request headers are too large for the server. Clear the cookies for this site, then try again."
+      },
+      "451": {
+        "name": "Unavailable For Legal Reasons",
+        "heading": "This page is not available in your area.",
+        "subtitle": "Access to this page is blocked for legal reasons. Go back to the homepage to keep using iBooth."
+      },
+      "500": {
+        "name": "Internal Server Error",
+        "heading": "Something broke on our side.",
+        "subtitle": "The server hit an unexpected error. Reload the page in a moment, and it may work again."
+      },
+      "501": {
+        "name": "Not Implemented",
+        "heading": "The server does not support this action.",
+        "subtitle": "The server does not recognize the request method for this page. Go back to the homepage and try a different path."
+      },
+      "502": {
+        "name": "Bad Gateway",
+        "heading": "A relay server gave a bad answer.",
+        "subtitle": "A gateway received an invalid response from the server behind it. Wait a moment and reload the page."
+      },
+      "503": {
+        "name": "Service Unavailable",
+        "heading": "iBooth is taking a short break.",
+        "subtitle": "The server is down for maintenance or is too busy right now. Try again in a few minutes."
+      },
+      "504": {
+        "name": "Gateway Timeout",
+        "heading": "The server behind the gate took too long.",
+        "subtitle": "A gateway did not get a timely answer from the server. Reload the page in a moment."
+      },
+      "507": {
+        "name": "Insufficient Storage",
+        "heading": "There is no room left to store this.",
+        "subtitle": "The server does not have enough storage space to finish the request. Try again later."
+      },
+      "508": {
+        "name": "Loop Detected",
+        "heading": "The request went in circles.",
+        "subtitle": "The server found an endless loop while it processed the request. Go back to the homepage to continue."
+      }
+    }
   }
 }
