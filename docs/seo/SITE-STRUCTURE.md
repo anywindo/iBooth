@@ -15,8 +15,8 @@
 ├── /booth                          # Core Web App: Live Webcam Photo Booth (indexable tool page)
 ├── /booth/:templateId              # App session with preloaded template (canonical -> /templates/:slug)
 ├── /editor                         # Visual Template Editor (app tool; marketing overview at /features/template-editor)
-├── /download                       # Desktop App Download Hub (macOS Apple Silicon, Intel, Windows EXE)
-│   └── /id/download                # ID Download Hub ("Download Software Photobooth Gratis PC & Mac")
+├── /download                       # Desktop App Download Hub (macOS Apple Silicon/Intel, Windows x64/ARM64 EXE, Linux x64/ARM64 AppImage & .deb)
+│   └── /id/download                # ID Download Hub ("Download Software Photobooth Gratis Windows, Mac & Linux")
 │
 ├── /templates                      # Template Catalog Hub (EN: "Free Photo Booth Strip Templates")
 │   ├── /templates/korean-4-cut     # Category: Korean 4-Cut / Life4Cuts Strips
@@ -41,7 +41,7 @@
 ├── /features                       # Product Features Overview
 │   ├── /features/online-photobooth # Webcam capture, filters, countdowns, zero watermark
 │   ├── /features/template-editor   # Drag-and-drop custom photo strip builder
-│   ├── /features/desktop-printing  # Native macOS & Windows instant OS printing
+│   ├── /features/desktop-printing  # Native macOS, Windows & Linux (CUPS) instant OS printing
 │   └── /features/gif-video-qr      # Animated GIF, MP4 video & instant QR sharing
 │
 ├── /solutions                      # Use-Case Landing Pages
@@ -60,7 +60,8 @@
 │
 ├── /docs                           # Open-Source & Hardware Setup Documentation
 │   ├── /docs/template-dimensions   # Exact 2×6 & 4R pixel/DPI guide
-│   ├── /docs/printer-setup         # Windows & macOS auto-print guide
+│   ├── /docs/printer-setup         # Windows, macOS & Linux (CUPS) auto-print guide
+│   ├── /docs/linux-install-guide   # AppImage chmod +x & .deb installation guide
 │   └── /docs/macos-install-guide   # Solving Gatekeeper / unsigned app warning
 │
 ├── /about                          # Brand Story, Open-Source Mission, Maintainer E-E-A-T
@@ -129,7 +130,7 @@ Replace the single 6-URL `public/sitemap.xml` with a **Sitemap Index** (`/sitema
 | Page Type | Required JSON-LD Schemas | Key Properties |
 |-----------|--------------------------|----------------|
 | **Homepage (`/`, `/id/`)** | `Organization`, `WebSite` (with `SearchAction`), `WebApplication`, `FAQPage` | `sameAs` (GitHub, social), `offers` (`price: "0"`), `inLanguage` |
-| **Desktop Download (`/download`)** | `SoftwareApplication` | `operatingSystem: "macOS, Windows"`, `softwareVersion`, `downloadUrl`, `applicationCategory: "MultimediaApplication"`, `isAccessibleForFree: true`, `license` |
+| **Desktop Download (`/download`)** | `SoftwareApplication`, `FAQPage` | `operatingSystem: "macOS, Windows, Linux"`, `softwareVersion`, `downloadUrl`, `applicationCategory: "MultimediaApplication"`, `isAccessibleForFree: true`, `license` |
 | **Template Category (`/templates/:cat`)** | `CollectionPage`, `ItemList`, `BreadcrumbList` | List of top templates with `url`, `name`, `image` |
 | **Individual Template (`/templates/:slug`)** | `CreativeWork` / `ImageObject`, `BreadcrumbList` | `name`, `creator`, `thumbnailUrl`, `width`, `height`, `keywords`, `isAccessibleForFree: true` |
 | **Comparison Pages (`/compare/*`)** | `Article`, `FAQPage`, `BreadcrumbList` | `dateModified`, clear Q&A for AI extraction |

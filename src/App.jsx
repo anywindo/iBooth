@@ -18,6 +18,10 @@ import DownloadScreen from './screens/DownloadScreen.jsx';
 import InfoScreen from './screens/InfoScreen.jsx';
 import ProductsScreen from './screens/ProductsScreen.jsx';
 import ShareSessionScreen from './screens/ShareSessionScreen.jsx';
+const TemplatesHubScreen = React.lazy(() => import('./screens/TemplatesHubScreen.jsx'));
+const SeoLandingScreen = React.lazy(() => import('./screens/SeoLandingScreen.jsx'));
+const BlogScreen = React.lazy(() => import('./screens/BlogScreen.jsx'));
+const CreatorsScreen = React.lazy(() => import('./screens/CreatorsScreen.jsx'));
 import Toast from './components/Toast.jsx';
 import { StorageNoticeDialog } from './components/StorageNoticeDialog.jsx';
 import { TutorialOverlay } from './components/TutorialOverlay.jsx';
@@ -86,6 +90,7 @@ function AppContent() {
   }, [checkAuth]);
 
   return (
+    <React.Suspense fallback={null}>
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         <Route
@@ -119,6 +124,22 @@ function AppContent() {
         <Route path="/id/products" element={<ProductsScreen />} />
         <Route path="/info" element={<InfoScreen />} />
         <Route path="/id/info" element={<InfoScreen />} />
+        <Route path="/templates" element={<TemplatesHubScreen />} />
+        <Route path="/templates/:slug" element={<TemplatesHubScreen />} />
+        <Route path="/id/template" element={<TemplatesHubScreen />} />
+        <Route path="/id/template/:slug" element={<TemplatesHubScreen />} />
+        <Route path="/features/online-photobooth" element={<SeoLandingScreen />} />
+        <Route path="/features/template-editor" element={<SeoLandingScreen />} />
+        <Route path="/features/desktop-printing" element={<SeoLandingScreen />} />
+        <Route path="/solutions/wedding" element={<SeoLandingScreen />} />
+        <Route path="/solutions/photobooth-business" element={<SeoLandingScreen />} />
+        <Route path="/id/solusi/bisnis-photobooth" element={<SeoLandingScreen />} />
+        <Route path="/blog" element={<BlogScreen />} />
+        <Route path="/blog/:slug" element={<BlogScreen />} />
+        <Route path="/id/blog" element={<BlogScreen />} />
+        <Route path="/id/blog/:slug" element={<BlogScreen />} />
+        <Route path="/creators" element={<CreatorsScreen />} />
+        <Route path="/creators/:creatorKey" element={<CreatorsScreen />} />
         <Route path="/s/:sessionId" element={<ShareSessionScreen />} />
         <Route path="/booth" element={<BoothScreen navigate={navigate} />} />
         <Route path="/booth/:templateId" element={<BoothScreen navigate={navigate} />} />
@@ -141,6 +162,7 @@ function AppContent() {
         <Route path="/license" element={<LicenseScreen />} />
       </Routes>
     </AnimatePresence>
+    </React.Suspense>
   );
 }
 

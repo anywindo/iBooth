@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
 
   const title = template.name ? `${template.name} - iBooth Template` : 'iBooth Template';
   const description = template.description || 'Check out this awesome photo booth template on iBooth!';
-  const imageUrl = template.frame_image_url || `${appUrl}/og-image.jpg`;
+  const imageUrl = template.frame_image_url || `${appUrl}/og-image.png`;
 
   // Return the raw HTML with Open Graph tags
   const html = `

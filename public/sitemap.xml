@@ -35,6 +35,81 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://ibooth.arwndoprtma.space/products</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://ibooth.arwndoprtma.space/products" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ibooth.arwndoprtma.space/products" />
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://ibooth.arwndoprtma.space/id/products</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://ibooth.arwndoprtma.space/id/products" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ibooth.arwndoprtma.space/products" />
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://ibooth.arwndoprtma.space/info</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://ibooth.arwndoprtma.space/info" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ibooth.arwndoprtma.space/info" />
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://ibooth.arwndoprtma.space/id/info</loc>
+    <xhtml:link rel="alternate" hreflang="id" href="https://ibooth.arwndoprtma.space/id/info" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ibooth.arwndoprtma.space/info" />
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://ibooth.arwndoprtma.space/templates</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ibooth.arwndoprtma.space/templates" />
+    <xhtml:link rel="alternate" hreflang="id" href="https://ibooth.arwndoprtma.space/id/template" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ibooth.arwndoprtma.space/templates" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://ibooth.arwndoprtma.space/id/template</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ibooth.arwndoprtma.space/templates" />
+    <xhtml:link rel="alternate" hreflang="id" href="https://ibooth.arwndoprtma.space/id/template" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ibooth.arwndoprtma.space/templates" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url><loc>https://ibooth.arwndoprtma.space/templates/2x6-strip</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/template/strip-2x6</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/templates/4r-grid</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/template/grid-4r</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/templates/wedding</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/template/wedding</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/templates/birthday</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/template/ulang-tahun</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/templates/graduation</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/template/wisuda</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/templates/vintage-film</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/template/retro-vintage</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/templates/corporate</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/template/corporate</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/templates/minimalist</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/template/minimalis</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/features/online-photobooth</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/features/template-editor</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/features/desktop-printing</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/solutions/wedding</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/solutions/photobooth-business</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/solusi/bisnis-photobooth</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/blog</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/blog</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/blog/ukuran-template-photobooth</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/blog/cara-membuat-photobooth-sendiri</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/blog/software-photobooth-terbaik</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/id/blog/cara-memulai-bisnis-photobooth</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/blog/open-source-photo-booth-software</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/blog/photo-booth-strip-dimensions</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ibooth.arwndoprtma.space/creators</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url>
     <loc>https://ibooth.arwndoprtma.space/privacy</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
@@ -46,6 +121,11 @@
   </url>
   <url>
     <loc>https://ibooth.arwndoprtma.space/cookies</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://ibooth.arwndoprtma.space/license</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

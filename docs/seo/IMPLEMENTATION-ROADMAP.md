@@ -9,31 +9,31 @@ Tailored specifically to the current `ibooth_revamp` tech stack (**React 19 + Vi
 **Goal:** Eliminate critical SPA SEO blockers, launch a crawlable bilingual homepage, and set up clean analytics & domain foundations.
 
 ### Week 1: Critical Technical Fixes (Immediate Codebase Wins)
-- [ ] **Unblock Public Route Rendering (`src/App.jsx`):**
+- [x] **Unblock Public Route Rendering (`src/App.jsx`):**
   - Remove the full-screen `if (isLoading) return <div>Loading iBooth...</div>` blocker for public routes (`/`, `/booth`, `/download`, `/templates/*`). Only gate `/profile` and `/editor` behind auth loading so search crawlers and first-time visitors see real HTML/content immediately.
-- [ ] **Remove `/auth` from `public/sitemap.xml`:**
+- [x] **Remove `/auth` from `public/sitemap.xml`:**
   - Add `<meta name="robots" content="noindex, nofollow" />` on `/auth`, `/reset-password`, `/profile`, `/preview`, `/s/:sessionId`.
-- [ ] **Per-Route Dynamic Head Management:**
-  - Create a lightweight `usePageMeta({ title, description, canonical, ogImage, jsonLd, hreflang })` hook (React 19 natively supports hoisting `<title>`, `<meta>`, and `<link>` tags directly inside components!) and apply unique metadata to every route (`/`, `/booth`, `/download`, `/privacy`, `/terms`).
-- [ ] **Upgrade OG Share Image:**
+- [x] **Per-Route Dynamic Head Management:**
+  - Create a lightweight `usePageSeo` / `getRouteSeoConfig` hook (`src/hooks/usePageSeo.js`, `src/utils/seo.js`) and apply unique metadata to every public route (`/`, `/id`, `/booth`, `/download`, `/id/download`, `/products`, `/id/products`, `/info`, `/id/info`, `/privacy`, `/terms`, `/cookies`, `/license`).
+- [x] **Upgrade OG Share Image:**
   - Design a crisp `1200×630` Open Graph banner (`public/og-image.png`) showcasing iBooth's live booth + photo strips, replacing the current `512×512` app icon in `index.html`.
 
 ### Week 2: Domain & Pre-Rendering Architecture
 - [ ] **Domain Decision & Migration:**
   - Register a dedicated root domain (e.g., `ibooth.app` or `ibooth.id`). Configure Vercel custom domain + permanent `301` redirects from `ibooth.arwndoprtma.space/*`.
-- [ ] **Pre-Rendering / Static HTML for Crawlers:**
-  - Implement build-time pre-rendering for public marketing/SEO routes (e.g., Vite post-build prerender script using Playwright/Puppeteer or `vite-react-ssg`, OR mount a lightweight Astro/Next.js static SEO layer on the same Vercel project via `vercel.json` rewrites for `/`, `/id/*`, `/blog/*`, `/compare/*`, `/templates/*`).
+- [x] **Pre-Rendering / Static HTML for Crawlers:**
+  - Implement build-time pre-rendering for public marketing/SEO routes (`scripts/prerender.mjs` hooked into `npm run build` generating static `dist/*/index.html` with full semantic HTML, H1, copy, tables, FAQs, canonical/hreflang, and JSON-LD).
   - Verify with `curl -s https://your-domain.com/ | grep "<h1"` that full semantic HTML, H1, copy, and JSON-LD appear in the raw HTTP response without JS execution.
 
 ### Week 3: Re-Enable SEO Homepage + Bilingual Routing
-- [ ] **Hybrid Homepage (`/` and `/id/`):**
+- [x] **Hybrid Homepage (`/` and `/id/`):**
   - Re-enable and evolve `LandingScreen.jsx` so `/` displays an above-the-fold hero ("Free Online Photo Booth & Desktop Photobooth Software"), instant **"Start Photo Booth"** & **"Download Desktop App"** CTAs, an embedded live preview of the top curated templates from `CatalogScreen`, feature comparison highlights, and an FAQ accordion—giving both users immediate utility and Google rich semantic content.
 - [ ] **URL-Based Bilingual Routing (`en` + `id`):**
   - Sync `i18next` with URL prefix (`/id/...` sets `id`, root `/...` sets `en`) and emit bidirectional `<link rel="alternate" hreflang="en|id|x-default" />` tags.
 
 ### Week 4: Schema, Analytics & Search Console
-- [ ] **Implement Full JSON-LD Schema:**
-  - Add `Organization`, `WebSite` (`SearchAction`), `WebApplication`, `SoftwareApplication` (on `/download` with macOS/Windows installers), and `FAQPage`.
+- [x] **Implement Full JSON-LD Schema:**
+  - Add `Organization`, `WebSite`, `WebApplication`, `SoftwareApplication` (on `/download` and `/id/download` with macOS, Windows & Linux installers), and `FAQPage`. (`SearchAction` remains optional until `/templates` search is added.)
 - [ ] **Analytics & Indexing:**
   - Verify domain in **Google Search Console** & **Bing Webmaster Tools**.
   - Add lightweight analytics (Plausible, PostHog, or GA4) to track funnel events (`booth_start`, `strip_download`, `desktop_download`, `template_use`).
@@ -45,18 +45,18 @@ Tailored specifically to the current `ibooth_revamp` tech stack (**React 19 + Vi
 
 **Goal:** Build the programmatic template SEO engine and publish high-intent comparison & Indonesian/English guides to start capturing Jepreto's traffic.
 
-- [ ] **Programmatic Template Pages (`/templates/:slug` & `/id/template/:slug`):**
-  - Add `slug`, `category`, `tags`, `seo_description`, and `is_indexed` columns to the Supabase `templates` table.
-  - Create dedicated crawlable Template Detail pages showing high-res preview, slot count, paper format (`2×6` / `4R`), creator attribution, related templates, and a 1-click **"Use This Template in Booth"** CTA.
-  - Build 6–10 Category Hub pages (`/templates/korean-4-cut`, `/templates/wedding`, `/id/template/photobox-korea`, `/id/template/wedding`, etc.) with unique intro copy and FAQs.
-- [ ] **Dynamic Sitemap Generation:**
-  - Create a Vercel Serverless Function or Supabase Edge Function serving `/sitemap.xml` (index) + `sitemap-templates.xml` + `sitemap-blog.xml`, enforcing the quality gate (only approved, non-empty templates).
-- [ ] **Publish High-Intent Feature & Solution Pages:**
-  - Launch `/features/online-photobooth`, `/features/template-editor`, `/features/desktop-printing`, `/solutions/wedding`, and `/id/solusi/bisnis-photobooth`.
-- [ ] **Launch Bilingual Blog (`/blog` & `/id/blog`):**
-  - Publish the first 10–12 guides from `CONTENT-CALENDAR.md` (starting with `ukuran-template-photobooth`, `cara-membuat-photobooth-sendiri`, `software-photobooth-terbaik`, `cara-memulai-bisnis-photobooth`).
-- [ ] **Creator Directory MVP (`/creators`):**
-  - Turn existing Supabase user profiles into opt-in public Creator Portfolio pages (`/creators/:username`) displaying their published templates, likes, and social links.
+- [x] **Programmatic Template Pages (`/templates/:slug` & `/id/template/:slug`):**
+  - Add `slug`, `category`, `tags`, `seo_description`, and `is_indexed` columns to the Supabase `templates` table (`supabase/migrations/20261224160000_seo_phase2.sql`).
+  - Create dedicated crawlable Template Detail pages (`src/screens/TemplatesHubScreen.jsx`) showing high-res preview, slot count, paper format (`2×6` / `4R`), creator attribution, related templates, and a 1-click **"Use This Template in Booth"** CTA.
+  - Build 8 Category Hub pages (`/templates/2x6-strip`, `/templates/4r-grid`, `/templates/wedding`, `/templates/birthday`, `/templates/graduation`, `/templates/vintage-film`, `/templates/corporate`, `/templates/minimalist`, plus `/id/template/*`) with unique intro copy and FAQs.
+- [x] **Dynamic Sitemap Generation:**
+  - Create Supabase Edge Function (`supabase/functions/sitemap/index.ts`) + Vercel rewrites (`vercel.json`) serving `/sitemap.xml` (index) + `sitemap-core.xml` + `sitemap-templates.xml` + `sitemap-blog.xml` + `sitemap-creators.xml`, enforcing the quality gate (only approved, non-empty templates).
+- [x] **Publish High-Intent Feature & Solution Pages:**
+  - Launch `/features/online-photobooth`, `/features/template-editor`, `/features/desktop-printing`, `/solutions/wedding`, `/solutions/photobooth-business`, and `/id/solusi/bisnis-photobooth` (`src/screens/SeoLandingScreen.jsx`, `src/data/seoPages.js`).
+- [x] **Launch Bilingual Blog (`/blog` & `/id/blog`):**
+  - Publish the first 6 guides (`src/screens/BlogScreen.jsx`, `src/data/blogPosts.js`: `ukuran-template-photobooth`, `cara-membuat-photobooth-sendiri`, `software-photobooth-terbaik`, `cara-memulai-bisnis-photobooth`, `open-source-photo-booth-software`, `photo-booth-strip-dimensions`).
+- [x] **Creator Directory MVP (`/creators`):**
+  - Turn existing Supabase user profiles into public Creator Portfolio pages (`/creators/:creatorKey`) displaying published templates and usage counts (`src/screens/CreatorsScreen.jsx`).
 
 ---
 

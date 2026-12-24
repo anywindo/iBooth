@@ -1,6 +1,26 @@
 {
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "https://socbgejsxizzltbmiebd.supabase.co/functions/v1/sitemap?type=index"
+    },
+    {
+      "source": "/sitemap-core.xml",
+      "destination": "https://socbgejsxizzltbmiebd.supabase.co/functions/v1/sitemap?type=core"
+    },
+    {
+      "source": "/sitemap-templates.xml",
+      "destination": "https://socbgejsxizzltbmiebd.supabase.co/functions/v1/sitemap?type=templates"
+    },
+    {
+      "source": "/sitemap-blog.xml",
+      "destination": "https://socbgejsxizzltbmiebd.supabase.co/functions/v1/sitemap?type=blog"
+    },
+    {
+      "source": "/sitemap-creators.xml",
+      "destination": "https://socbgejsxizzltbmiebd.supabase.co/functions/v1/sitemap?type=creators"
+    },
+    {
       "source": "/share",
       "destination": "https://socbgejsxizzltbmiebd.supabase.co/functions/v1/share"
     },

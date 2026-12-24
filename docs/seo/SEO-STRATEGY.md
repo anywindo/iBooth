@@ -1,7 +1,7 @@
 # iBooth Strategic SEO Plan (Competing with Jepreto.com & Global Photobooth Platforms)
 
 **Project:** iBooth (`ibooth.arwndoprtma.space` → recommended custom root domain e.g. `ibooth.app` / `ibooth.id`)  
-**Business Model:** Open-Source Hybrid SaaS — Free Online Webcam Photo Booth (Web) + Native Desktop Photobooth Software (macOS & Windows via Electron) + Community Template Catalog  
+**Business Model:** Open-Source Hybrid SaaS — Free Online Webcam Photo Booth (Web) + Native Desktop Photobooth Software (macOS, Windows & Linux via Electron) + Community Template Catalog  
 **Primary Competitor:** `jepreto.com` (and `jepreto.net`)  
 **Target Markets:** Bilingual — **Indonesia (`id`)** (to directly outrank Jepreto, Funcam, Moshi Cam) & **Global English (`en`)** (high-volume evergreen traffic)  
 **Date:** December 2026
@@ -21,12 +21,12 @@ An audit of the current codebase reveals strong product capabilities held back b
 | **Per-Route Metadata** | None (all routes share static `index.html` title/description/canonical) | Duplicate title/description across `/booth`, `/download`, `/privacy`, `/terms`; canonical points every URL back to `/`. |
 | **Sitemap (`public/sitemap.xml`)** | Only 6 URLs (including `/auth`, which should be `noindex`) | Missing public template pages, category pages, creator profiles, comparison pages, and blog/guide content. |
 | **Internationalization** | `i18next` with `src/locales/en` and `src/locales/id` already installed | Language switching is client-side only; no indexable `/id/` vs `/en/` URLs or `hreflang` tags. |
-| **Structured Data** | Single `WebApplication` JSON-LD on `index.html` | Missing `SoftwareApplication` (Desktop macOS/Windows), `Organization`, `WebSite` (SearchAction), `FAQPage`, `HowTo`, `BreadcrumbList`, and `ImageObject`/`CreativeWork` for templates. |
+| **Structured Data** | Single `WebApplication` JSON-LD on `index.html` | Missing `SoftwareApplication` (Desktop macOS/Windows/Linux), `Organization`, `WebSite` (SearchAction), `FAQPage`, `HowTo`, `BreadcrumbList`, and `ImageObject`/`CreativeWork` for templates. |
 
 ### iBooth's Unfair Competitive Advantages (Positioning Pillars)
 To beat `jepreto.com` without trying to outspend them on B2B ads, iBooth should anchor its SEO positioning on four differentiators Jepreto cannot easily copy:
 1. **100% Free & Open Source (GitHub):** High E-E-A-T, transparent privacy, developer/community backlinks, and zero watermark friction.
-2. **True Hybrid (Web + Native Desktop App):** Works instantly in any browser *and* installs natively on macOS (Apple Silicon & Intel) & Windows with **zero-latency OS hardware printing**—bridging consumer web photoboxes (Funcam/Moshi Cam) and paid event software (dslrBooth/Jepreto).
+2. **True Hybrid (Web + Native Desktop App):** Works instantly in any browser *and* installs natively on macOS (Apple Silicon & Intel), Windows (x64 & ARM64), and Linux (`AppImage` & `.deb` for x64 & ARM64) with **zero-latency OS/CUPS hardware printing**—bridging consumer web photoboxes (Funcam/Moshi Cam) and paid event software (dslrBooth/Jepreto).
 3. **All-in-One Output Formats:** Printable photo strips, animated **GIFs**, **MP4 videos**, and instant **QR code sharing** out of the box.
 4. **Built-in Visual Template Editor + Cloud Catalog:** Users and event organizers can design custom frames drag-and-drop and sync/share them publicly.
 
@@ -47,13 +47,13 @@ To beat `jepreto.com` without trying to outspend them on B2B ads, iBooth should 
 
 ### Indonesian Market (Direct Jepreto & Local Competition)
 - **Head Terms:** `photobooth online`, `photobooth online gratis`, `photobox online`, `software photobooth`, `aplikasi photobooth pc`
-- **Commercial / Competitor:** `alternatif jepreto`, `software photobooth gratis windows mac`, `software photobooth untuk bisnis`, `aplikasi photobooth cetak otomatis`, `alternatif dslrbooth gratis`
+- **Commercial / Competitor:** `alternatif jepreto`, `software photobooth gratis windows mac linux`, `software photobooth linux`, `software photobooth untuk bisnis`, `aplikasi photobooth cetak otomatis`, `alternatif dslrbooth gratis`
 - **Template / Programmatic:** `template photobooth`, `frame photobooth aesthetic`, `template photobox korea`, `template photobooth wedding`, `template photobooth ulang tahun`, `bingkai photobooth 4 foto`
 - **Informational / Blog:** `cara membuat photobooth sendiri di laptop`, `ukuran template photobooth 2x6 dan 4R`, `modal usaha photobooth`, `cara bikin photobox online di hp`
 
 ### Global English Market (Scale & Authority)
 - **Head Terms:** `online photo booth`, `free online photo booth`, `webcam photo booth`, `photo booth app`, `photo strip maker`
-- **Commercial / Desktop:** `free photo booth software`, `open source photo booth software`, `photo booth software for mac`, `photo booth software for windows`, `dslrbooth free alternative`
+- **Commercial / Desktop:** `free photo booth software`, `open source photo booth software`, `photo booth software for mac`, `photo booth software for windows`, `photo booth software for linux`, `dslrbooth free alternative`
 - **Template / Programmatic:** `photo booth strip templates`, `korean 4 cut photo booth online`, `life4cuts online`, `wedding photo booth template`, `vintage film strip photo booth`
 - **Informational / Blog:** `how to set up a DIY photo booth with laptop`, `photo booth strip dimensions pixels`, `best free photo booth software 2026`
 
@@ -100,7 +100,7 @@ To get cited by Google AI Overviews, ChatGPT, and Perplexity for queries like *"
 - **Google Search Console** + **Bing Webmaster Tools** (submit segmented sitemaps).
 - **Privacy-friendly Web Analytics** (Plausible / PostHog / GA4) tracking funnel events:
   - `landing_cta_click` → `template_selected` → `booth_capture_complete` → `strip_downloaded` / `qr_shared`
-  - `download_installer_click` (macOS ARM64, macOS Intel, Windows EXE)
+  - `download_installer_click` (macOS ARM64, macOS Intel, Windows x64/ARM64 EXE, Linux x64/ARM64 AppImage & .deb)
   - `template_editor_opened` → `template_published`
 
 ---

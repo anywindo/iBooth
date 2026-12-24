@@ -38,6 +38,7 @@ export function SiteFooter({ className = '', variant = 'compact' }) {
             <h3>{t('home.footerColProduct')}</h3>
             <ul>
               <li><button type="button" onClick={(e) => sweepToCatalog(e, navigate)}>{t('home.footerCatalog')}</button></li>
+              <li><button type="button" onClick={() => navigate('/templates')}>Templates</button></li>
               <li><button type="button" onClick={() => navigate('/products')}>{t('home.footerProducts')}</button></li>
               <li><button type="button" onClick={() => navigate('/download')}>{t('home.footerDownloads')}</button></li>
               <li><button type="button" onClick={() => navigate('/download#kiosk-mode')}>{t('home.footerKiosk')}</button></li>
@@ -48,6 +49,8 @@ export function SiteFooter({ className = '', variant = 'compact' }) {
             <h3>{t('home.footerColCreator')}</h3>
             <ul>
               <li><button type="button" onClick={() => navigate('/catalog')}>{t('home.footerCreateTemplate')}</button></li>
+              <li><button type="button" onClick={() => navigate('/creators')}>Creators</button></li>
+              <li><button type="button" onClick={() => navigate('/id/blog')}>Blog</button></li>
               <li><button type="button" onClick={() => navigate('/profile')}>{t('home.footerDashboard')}</button></li>
               <li><button type="button" onClick={() => navigate('/info')}>{t('home.footerInfo')}</button></li>
             </ul>
