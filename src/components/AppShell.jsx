@@ -225,7 +225,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
               <button
                 onClick={() => {
                   if (isLockedKiosk) {
-                    attemptNavigation(() => navigate('/profile?tab=printer&sub=kiosk-dash'));
+                    attemptNavigation(() => navigate('/profile?tab=printer&sub=payment'));
                     return;
                   }
                   if (user) {

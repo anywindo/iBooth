@@ -15,6 +15,8 @@ export function KioskTenantSettings() {
   const logout = useAuthStore((s) => s.logout);
   const signInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
   const showToast = useStore((s) => s.showToast);
+  const kioskSettings = useStore((s) => s.kioskSettings);
+  const setKioskSettings = useStore((s) => s.setKioskSettings);
 
   const deviceId = useKioskStore((s) => s.deviceId);
   const deviceName = useKioskStore((s) => s.deviceName);
@@ -32,11 +34,14 @@ export function KioskTenantSettings() {
   const setKioskModeEnabled = useKioskStore((s) => s.setKioskModeEnabled);
   const sendHeartbeat = useKioskStore((s) => s.sendHeartbeat);
   const resetLocalBindingOnLogout = useKioskStore((s) => s.resetLocalBindingOnLogout);
+  const rememberMe = useKioskStore((s) => s.rememberMe);
+  const rememberedEmail = useKioskStore((s) => s.rememberedEmail);
+  const setRememberMe = useKioskStore((s) => s.setRememberMe);
 
   const [customName, setCustomName] = useState(deviceName || '');
   const [copiedDeviceId, setCopiedDeviceId] = useState(false);
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(rememberedEmail || '');
   const [password, setPassword] = useState('');
   const [captchaToken, setCaptchaToken] = useState(null);
   const [authBusy, setAuthBusy] = useState(false);
@@ -53,6 +58,12 @@ export function KioskTenantSettings() {
   useEffect(() => {
     if (deviceName) setCustomName(deviceName);
   }, [deviceName]);
+
+  useEffect(() => {
+    if (rememberMe && rememberedEmail && !email) {
+      setEmail(rememberedEmail);
+    }
+  }, [rememberMe, rememberedEmail, email]);
 
   const resetCaptcha = () => {
     setCaptchaToken(null);
@@ -86,6 +97,8 @@ export function KioskTenantSettings() {
       return;
     }
 
+    await setRememberMe(rememberMe, email);
+
     const reg = await registerDevice({ customName });
     if (reg.ok) {
       showToast('Akun tenant & perangkat berhasil terhubung!', 'success');
@@ -104,7 +117,7 @@ export function KioskTenantSettings() {
 
   return (
     <HigSettingsPane>
-      <HigSettingsHeader icon={<QrCode size={20} />} title="Kiosk & Pembayaran QRIS" />
+      <HigSettingsHeader icon={<QrCode size={20} />} title="Pembayaran QRIS (iBooth Dash)" />
 
       <HigSettingsSection
         title="Mode Operasional Kiosk"
@@ -119,6 +132,9 @@ export function KioskTenantSettings() {
               if (!res.ok) {
                 showToast(res.error || 'Gagal mengubah mode kiosk', 'error');
               } else {
+                if (setKioskSettings) {
+                  setKioskSettings({ ...kioskSettings, paymentEnabled: checked });
+                }
                 showToast(
                   checked ? 'Mode Kiosk Berbayar diaktifkan.' : 'Mode Kiosk Berbayar dimatikan.',
                   'success'
@@ -147,6 +163,18 @@ export function KioskTenantSettings() {
             />
           </div>
         </HigSettingsRow>
+
+        {setKioskSettings && (
+          <HigSettingsRow label="Teks Instruksi QRIS" htmlFor="kiosk-payment-subtitle" stacked>
+            <Input
+              id="kiosk-payment-subtitle"
+              type="text"
+              value={kioskSettings?.paymentSubtitle ?? ''}
+              onChange={(e) => setKioskSettings({ ...kioskSettings, paymentSubtitle: e.target.value })}
+              placeholder="Scan menggunakan GoPay, OVO, DANA, ShopeePay, atau mobile banking berlogo QRIS."
+            />
+          </HigSettingsRow>
+        )}
 
         <HigSettingsRow label="Status & Harga Aktif">
           <div style={{ fontSize: '13px', textAlign: 'right' }}>
@@ -230,6 +258,16 @@ export function KioskTenantSettings() {
                   placeholder="••••••••"
                 />
               </div>
+            </HigSettingsRow>
+
+            <HigSettingsRow
+              label="Ingat Saya (Remember Me)"
+              description="Simpan sesi terenkripsi & email tenant saat aplikasi ditutup"
+            >
+              <HigSwitch
+                checked={rememberMe}
+                onChange={(checked) => setRememberMe(checked, checked ? email : '')}
+              />
             </HigSettingsRow>
 
             {turnstileSiteKey && (

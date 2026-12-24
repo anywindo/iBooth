@@ -39,6 +39,8 @@ function defaultDeviceState() {
     defaultPriceIdr: 25000,
     printCount: 0,
     paperCapacity: 0,
+    rememberMe: true,
+    rememberedEmail: '',
   };
 }
 
@@ -77,6 +79,8 @@ const ALLOWED_STATE_KEYS = [
   'defaultPriceIdr',
   'printCount',
   'paperCapacity',
+  'rememberMe',
+  'rememberedEmail',
 ];
 
 export function saveKioskState(partial) {
@@ -174,6 +178,13 @@ export function removeAuthItem(key) {
   if (!(key in vault)) return true;
   delete vault[key];
   return writeVaultMap(vault);
+}
+
+export function clearAuthVaultIfNotRemembered() {
+  const state = getKioskState();
+  if (state.rememberMe === false) {
+    writeVaultMap({});
+  }
 }
 
 function getAllowedDashOrigins() {

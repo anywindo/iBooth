@@ -24,12 +24,6 @@ export default function CatalogScreen({ navigate }) {
   const { t } = useTranslation();
   const kioskModeEnabled = useKioskStore((s) => s.kioskModeEnabled);
   const freeSessionCredits = useKioskStore((s) => s.freeSessionCredits);
-
-  useEffect(() => {
-    if (isElectron()) {
-      useKioskStore.getState().clearBoothPass();
-    }
-  }, []);
   const isMobilePortrait = useIsMobilePortrait();
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const [isTabBarHidden, setIsTabBarHidden] = useState(false);
@@ -480,7 +474,9 @@ export default function CatalogScreen({ navigate }) {
     setSelectedSlotId(normalized.slots?.[0]?.id || null);
 
     if (isElectron() && useKioskStore.getState().kioskModeEnabled) {
-      if (useKioskStore.getState().consumeFreeSessionForTemplate(normalized.id)) {
+      if (useKioskStore.getState().hasValidBoothPass(normalized.id)) {
+        navigate(`/booth/${normalized.id}`, { state: { returnTo: '/' } });
+      } else if (useKioskStore.getState().consumeFreeSessionForTemplate(normalized.id)) {
         navigate(`/booth/${normalized.id}`, { state: { returnTo: '/' } });
       } else {
         navigate(`/payment/${normalized.id}`, { state: { returnTo: '/' } });

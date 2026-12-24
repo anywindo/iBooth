@@ -18,6 +18,7 @@ export default function PaymentScreen({ navigate }) {
 
   const template = useStore((s) => s.template);
   const fetchTemplateById = useStore((s) => s.fetchTemplateById);
+  const kioskSettings = useStore((s) => s.kioskSettings);
 
   const initialized = useKioskStore((s) => s.initialized);
   const kioskModeEnabled = useKioskStore((s) => s.kioskModeEnabled);
@@ -271,7 +272,8 @@ export default function PaymentScreen({ navigate }) {
               </div>
 
               <p style={{ margin: 0, fontSize: '13px', opacity: 0.75, lineHeight: 1.5 }}>
-                Scan menggunakan GoPay, OVO, DANA, ShopeePay, BCA Mobile, atau aplikasi bank berlogo QRIS.
+                {kioskSettings?.paymentSubtitle?.trim() ||
+                  'Scan menggunakan GoPay, OVO, DANA, ShopeePay, BCA Mobile, atau aplikasi bank berlogo QRIS.'}
               </p>
 
               {tx?.orderId && (

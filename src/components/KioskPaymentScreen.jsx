@@ -21,6 +21,10 @@ import {
   createQrisCharge,
   getQrisStatus,
 } from '../core/midtransService.js';
+import { isElectron } from '../core/platform.js';
+import { createKioskQris, fetchKioskQrisStatus } from '../core/kioskApi.js';
+import { useKioskStore } from '../store/kioskStore.js';
+import { supabase } from '../utils/supabase.js';
 
 function getContrastTextColor(hexColor) {
   if (!hexColor || typeof hexColor !== 'string') return '#ffffff';
@@ -72,6 +76,16 @@ export function KioskPaymentScreen({
     : cfg.paymentSubtitle;
   const payableAmount = amount != null ? (Number(amount) || 0) : (Number(cfg.paymentAmountIdr) || 0);
 
+  const kioskModeEnabled = useKioskStore((s) => s.kioskModeEnabled);
+  const deviceId = useKioskStore((s) => s.deviceId);
+  const dashMerchantName = useKioskStore((s) => s.merchantName);
+  const dashPriceIdr = useKioskStore((s) => s.defaultPriceIdr);
+  const freeSessionCredits = useKioskStore((s) => s.freeSessionCredits);
+  const consumeFreeSessionForTemplate = useKioskStore((s) => s.consumeFreeSessionForTemplate);
+  const grantBoothPass = useKioskStore((s) => s.grantBoothPass);
+
+  const useDashApi = Boolean(isElectron() && kioskModeEnabled && deviceId && amount == null);
+
   const [phase, setPhase] = useState('loading'); // loading | pending | confirming | paid | expired | error
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [charge, setCharge] = useState(null);
@@ -121,6 +135,10 @@ export function KioskPaymentScreen({
   }, []);
 
   const startLiveCharge = useCallback(async () => {
+    if (useKioskStore.getState().freeSessionCredits > 0) {
+      return;
+    }
+
     const attemptId = ++attemptRef.current;
     activeOrderIdRef.current = null;
     updatePhase('loading');
@@ -131,6 +149,31 @@ export function KioskPaymentScreen({
     setSecondsLeft(timeoutSec);
 
     try {
+      if (useDashApi) {
+        const res = await createKioskQris({ deviceId });
+        if (attemptRef.current !== attemptId) return;
+
+        const mapped = {
+          transactionId: res.transactionId,
+          orderId: res.orderId,
+          amountIdr: res.amountIdr,
+          merchantName: res.merchantName,
+          qrString: res.qrString,
+          qrUrl: res.qrImageUrl,
+          isSandbox: Boolean(res.qrImageUrl && res.qrImageUrl.includes('sandbox.midtrans.com')),
+          expiresAt: res.expiresAt,
+        };
+        activeOrderIdRef.current = mapped.orderId;
+        setCharge(mapped);
+        if (mapped.expiresAt) {
+          const expSec = Math.max(1, Math.ceil((new Date(mapped.expiresAt).getTime() - Date.now()) / 1000));
+          setSecondsLeft(expSec);
+        }
+        updatePhase('pending');
+        await renderQrFromPayload(mapped.qrString, mapped.qrUrl, attemptId);
+        return;
+      }
+
       const result = await createQrisCharge({
         amount: amount != null
           ? Math.max(1000, Math.round(payableAmount))
@@ -161,6 +204,8 @@ export function KioskPaymentScreen({
       updatePhase('error');
     }
   }, [
+    useDashApi,
+    deviceId,
     amount,
     payableAmount,
     cfg.paymentAmountIdr,
@@ -171,13 +216,30 @@ export function KioskPaymentScreen({
     updatePhase,
   ]);
 
+  // Redeem operator-granted free session immediately if open (even while waiting on QRIS)
+  useEffect(() => {
+    if (!isOpen || isPreview || freeSessionCredits <= 0 || phaseRef.current === 'paid') {
+      return;
+    }
+    const consumed = consumeFreeSessionForTemplate(null);
+    if (!consumed) return;
+
+    const attemptId = ++attemptRef.current;
+    const pendingOrderId = activeOrderIdRef.current;
+    activeOrderIdRef.current = null;
+    if (!useDashApi && pendingOrderId) {
+      cancelQrisTransaction(pendingOrderId).catch(() => {});
+    }
+    showPaidThenContinue(attemptId);
+  }, [isOpen, isPreview, freeSessionCredits, consumeFreeSessionForTemplate, useDashApi, showPaidThenContinue]);
+
   // Initialize on open; cancel pending Midtrans transaction on close
   useEffect(() => {
     if (!isOpen) {
       attemptRef.current += 1;
       const pendingOrderId = activeOrderIdRef.current;
       activeOrderIdRef.current = null;
-      if (!isPreview && pendingOrderId && phaseRef.current === 'pending') {
+      if (!isPreview && !useDashApi && pendingOrderId && phaseRef.current === 'pending') {
         cancelQrisTransaction(pendingOrderId).catch(() => {});
       }
       return undefined;
@@ -202,6 +264,7 @@ export function KioskPaymentScreen({
   }, [
     isOpen,
     isPreview,
+    useDashApi,
     cfg.paymentMerchantName,
     payableAmount,
     timeoutSec,
@@ -220,7 +283,26 @@ export function KioskPaymentScreen({
           clearInterval(timer);
           const attemptId = attemptRef.current;
           const orderId = activeOrderIdRef.current;
-          if (orderId) {
+          const txId = charge?.transactionId;
+          if (useDashApi && txId) {
+            fetchKioskQrisStatus({ transactionId: txId })
+              .then((res) => {
+                if (attemptRef.current !== attemptId || phaseRef.current !== 'pending') return;
+                if (res?.status === 'paid') {
+                  activeOrderIdRef.current = null;
+                  grantBoothPass({ id: txId, templateId: null, type: 'paid' });
+                  showPaidThenContinue(attemptId);
+                } else {
+                  activeOrderIdRef.current = null;
+                  updatePhase('expired');
+                }
+              })
+              .catch(() => {
+                if (attemptRef.current !== attemptId || phaseRef.current !== 'pending') return;
+                activeOrderIdRef.current = null;
+                updatePhase('expired');
+              });
+          } else if (orderId) {
             getQrisStatus(orderId)
               .then((res) => {
                 if (attemptRef.current !== attemptId || phaseRef.current !== 'pending') return;
@@ -250,13 +332,73 @@ export function KioskPaymentScreen({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isOpen, isPreview, phase, showPaidThenContinue, updatePhase]);
+  }, [isOpen, isPreview, phase, useDashApi, charge?.transactionId, grantBoothPass, showPaidThenContinue, updatePhase]);
 
-  // Live mode: Poll status every 3 seconds while pending
+  // Live mode: Realtime + 3-second polling while pending
   useEffect(() => {
     if (!isOpen || isPreview || phase !== 'pending' || !charge?.orderId) return undefined;
 
     const attemptId = attemptRef.current;
+
+    if (useDashApi && charge?.transactionId) {
+      const txId = charge.transactionId;
+      let inFlight = false;
+
+      const handleDashPaid = () => {
+        if (attemptRef.current !== attemptId || phaseRef.current !== 'pending') return;
+        activeOrderIdRef.current = null;
+        grantBoothPass({ id: txId, templateId: null, type: 'paid' });
+        showPaidThenContinue(attemptId);
+      };
+
+      const channel = supabase
+        .channel(`kiosk-overlay-tx:${txId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'transactions',
+            filter: `id=eq.${txId}`,
+          },
+          (payload) => {
+            const st = payload.new?.status;
+            if (st === 'paid') {
+              handleDashPaid();
+            } else if (st === 'expired' || st === 'failed' || st === 'cancelled') {
+              activeOrderIdRef.current = null;
+              updatePhase('expired');
+            }
+          }
+        )
+        .subscribe();
+
+      const pollDash = async () => {
+        if (inFlight || attemptRef.current !== attemptId || phaseRef.current !== 'pending') return;
+        inFlight = true;
+        try {
+          const res = await fetchKioskQrisStatus({ transactionId: txId });
+          if (attemptRef.current !== attemptId || phaseRef.current !== 'pending') return;
+          if (res?.status === 'paid') {
+            handleDashPaid();
+          } else if (['expired', 'failed', 'cancelled'].includes(res?.status)) {
+            activeOrderIdRef.current = null;
+            updatePhase('expired');
+          }
+        } catch {
+          // Ignore transient polling errors
+        } finally {
+          inFlight = false;
+        }
+      };
+
+      const interval = setInterval(pollDash, 3000);
+      return () => {
+        clearInterval(interval);
+        supabase.removeChannel(channel);
+      };
+    }
+
     const orderId = charge.orderId;
     let inFlight = false;
 
@@ -284,7 +426,7 @@ export function KioskPaymentScreen({
 
     const interval = setInterval(poll, 3000);
     return () => clearInterval(interval);
-  }, [isOpen, isPreview, phase, charge?.orderId, showPaidThenContinue, updatePhase]);
+  }, [isOpen, isPreview, phase, useDashApi, charge?.orderId, charge?.transactionId, grantBoothPass, showPaidThenContinue, updatePhase]);
 
   const handleSimulatePaid = () => {
     if (isConfirming) return;
@@ -463,7 +605,7 @@ export function KioskPaymentScreen({
                     letterSpacing: '0.06em',
                   }}
                 >
-                  {cfg.paymentMerchantName || 'iBooth Studio'}
+                  {charge?.merchantName || (useDashApi ? dashMerchantName : cfg.paymentMerchantName) || 'iBooth Studio'}
                 </div>
 
                 <div
@@ -474,7 +616,7 @@ export function KioskPaymentScreen({
                     color: '#0f172a',
                   }}
                 >
-                  {formatIdr(payableAmount)}
+                  {formatIdr(charge?.amountIdr ?? (useDashApi ? dashPriceIdr : payableAmount))}
                 </div>
 
                 {displayInstructions && (

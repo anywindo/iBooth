@@ -31,6 +31,7 @@ import { isElectron } from './core/platform.js';
 import { hasSettingsPin } from './core/settingsPin.js';
 import { UpdateManager } from './components/UpdateManager.jsx';
 import { KioskRuntimeManager } from './components/KioskRuntimeManager.jsx';
+import { useKioskStore } from './store/kioskStore.js';
 import { ViewportGuard } from './components/ViewportGuard.jsx';
 import { usePageSeo } from './hooks/usePageSeo.js';
 import { getRouteSeoConfig } from './utils/seo.js';
@@ -220,6 +221,13 @@ function AppContent() {
     };
   }, [isKioskActive, kioskSettings?.mainUiAccentColor, kioskSettings?.mainUiTheme]);
 
+  // Clear single-use booth pass whenever kiosk returns to welcome/terms gate screens
+  useEffect(() => {
+    if (isKioskActive && (kioskStep === 'welcome' || kioskStep === 'terms')) {
+      useKioskStore.getState().clearBoothPass();
+    }
+  }, [isKioskActive, kioskStep]);
+
   // 2-minute inactivity auto-return to Welcome on abandoned T&C or Payment screens
   useEffect(() => {
     if (!isKioskActive || isSettingsRoute || (kioskStep !== 'terms' && kioskStep !== 'payment')) {
@@ -332,7 +340,11 @@ function AppContent() {
   ]);
 
   const advanceFromGate = (current) => {
-    const next = getNextKioskGate(current, kioskSettings);
+    let next = getNextKioskGate(current, kioskSettings);
+    if (next === 'payment' && useKioskStore.getState().freeSessionCredits > 0) {
+      useKioskStore.getState().consumeFreeSessionForTemplate(null);
+      next = getNextKioskGate('payment', kioskSettings);
+    }
     setKioskStep(next);
     if (next === 'active') {
       startKioskSessionTimer();

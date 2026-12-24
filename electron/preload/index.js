@@ -26,6 +26,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     saveState: (state) => ipcRenderer.invoke('sync:saveState', state)
   },
   kiosk: {
+    set: (enabled) => ipcRenderer.invoke('kiosk:set', enabled),
+    get: () => ipcRenderer.invoke('kiosk:get'),
+    setAlwaysOnTop: (alwaysOnTop) => ipcRenderer.invoke('kiosk:setAlwaysOnTop', alwaysOnTop),
     getState: () => ipcRenderer.invoke('kiosk:getState'),
     saveState: (partial) => ipcRenderer.invoke('kiosk:saveState', partial),
     incrementPrintCount: (copies) => ipcRenderer.invoke('kiosk:incrementPrintCount', copies),
@@ -57,11 +60,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
       ipcRenderer.on('update-available', handler);
       return () => ipcRenderer.off('update-available', handler);
     }
-  },
-  kiosk: {
-    set: (enabled) => ipcRenderer.invoke('kiosk:set', enabled),
-    get: () => ipcRenderer.invoke('kiosk:get'),
-    setAlwaysOnTop: (alwaysOnTop) => ipcRenderer.invoke('kiosk:setAlwaysOnTop', alwaysOnTop)
   },
   editor: {
     setMenu: (isEditor) => ipcRenderer.invoke('editor:setMenu', isEditor),

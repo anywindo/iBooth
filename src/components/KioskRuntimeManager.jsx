@@ -199,7 +199,7 @@ export function KioskRuntimeManager() {
 
       <button
         type="button"
-        onClick={() => navigate('/profile?tab=printer&sub=kiosk-dash')}
+        onClick={() => navigate('/profile?tab=printer&sub=payment')}
         style={{
           padding: '10px 18px',
           borderRadius: '10px',

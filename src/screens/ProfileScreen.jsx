@@ -131,7 +131,7 @@ export default function ProfileScreen({ navigate }) {
   const isElectronLocal = isElectron();
   const urlParams = new URLSearchParams(location.search);
   const requestedSubTab = urlParams.get('sub');
-  const validSubTabs = ['hardware', 'kiosk', 'kiosk-dash', 'payment', 'branding', 'security', 'updates'];
+  const validSubTabs = ['hardware', 'kiosk', 'payment', 'branding', 'security', 'updates'];
   const defaultTab = isElectronLocal
     ? 'printer'
     : (urlParams.get('tab') || 'profile');
@@ -145,7 +145,6 @@ export default function ProfileScreen({ navigate }) {
   const settingsCategories = [
     { id: 'hardware', label: t('settingsTabs.hardware'), icon: Printer },
     { id: 'kiosk', label: t('settingsTabs.kiosk'), icon: Maximize2 },
-    { id: 'kiosk-dash', label: 'Kiosk & QRIS (Dash)', icon: QrCode },
     { id: 'payment', label: t('settingsTabs.payment'), icon: QrCode },
     { id: 'branding', label: t('settingsTabs.branding'), icon: Palette },
     { id: 'security', label: t('settingsTabs.security'), icon: Lock },
@@ -1496,8 +1495,6 @@ export default function ProfileScreen({ navigate }) {
           </HigSettingsPane>
           )}
 
-          {settingsSubTab === 'kiosk-dash' && <KioskTenantSettings />}
-
           {settingsSubTab === 'updates' && (
           <HigSettingsPane>
             <HigSettingsHeader
@@ -1846,159 +1843,7 @@ export default function ProfileScreen({ navigate }) {
           </HigSettingsPane>
           )}
 
-          {settingsSubTab === 'payment' && (
-          <HigSettingsPane>
-            <HigSettingsHeader
-              icon={<QrCode size={20} />}
-              title={t('settingsTabs.paymentTitle')}
-              subtitle={t('settingsTabs.paymentDesc')}
-            />
-
-            <HigSettingsSection
-              title={t('settingsTabs.enablePayment')}
-              action={
-                Boolean(kioskSettings?.paymentEnabled) ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setIsPreviewingPayment(true)}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                  >
-                    <Eye size={14} /> {t('settingsTabs.previewPayment')}
-                  </Button>
-                ) : undefined
-              }
-            >
-              <HigSettingsRow
-                icon={<QrCode size={15} />}
-                label={t('settingsTabs.enablePayment')}
-                description={kioskSettings?.paymentEnabled ? t('settingsTabs.paymentModeOnDesc') : t('settingsTabs.paymentModeOffDesc')}
-              >
-                <div
-                  role="group"
-                  aria-label={t('settingsTabs.enablePayment')}
-                  className="hig-segmented"
-                >
-                  <Button
-                    type="button"
-                    variant={kioskSettings?.paymentEnabled ? 'primary' : 'ghost'}
-                    size="sm"
-                    aria-pressed={Boolean(kioskSettings?.paymentEnabled)}
-                    onClick={() => setKioskSettings({ ...kioskSettings, paymentEnabled: true })}
-                  >
-                    {t('settingsTabs.paymentOn')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={!kioskSettings?.paymentEnabled ? 'primary' : 'ghost'}
-                    size="sm"
-                    aria-pressed={!kioskSettings?.paymentEnabled}
-                    onClick={() => {
-                      const nextSettings = { ...kioskSettings, paymentEnabled: false };
-                      setKioskSettings(nextSettings);
-                      if (kioskStep === 'payment') {
-                        const nextStep = getNextKioskGate('payment', nextSettings);
-                        setKioskStep(nextStep);
-                        if (nextStep === 'active') {
-                          startKioskSessionTimer();
-                        }
-                      }
-                    }}
-                  >
-                    {t('settingsTabs.paymentOff')}
-                  </Button>
-                </div>
-              </HigSettingsRow>
-
-              {Boolean(kioskSettings?.paymentEnabled) && (
-                <>
-                  <HigSettingsRow label={t('settingsTabs.merchantName')} htmlFor="kiosk-payment-merchant">
-                    <div className="hig-row-control--compact">
-                      <Input
-                        id="kiosk-payment-merchant"
-                        type="text"
-                        value={kioskSettings?.paymentMerchantName ?? ''}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentMerchantName: e.target.value })}
-                        placeholder="iBooth Studio"
-                      />
-                    </div>
-                  </HigSettingsRow>
-
-                  <HigSettingsRow label={t('settingsTabs.priceIdr')} htmlFor="kiosk-payment-amount">
-                    <div className="hig-row-control--number" style={{ width: '140px' }}>
-                      <Input
-                        id="kiosk-payment-amount"
-                        type="number"
-                        min={1000}
-                        step={1000}
-                        value={kioskSettings?.paymentAmountIdr ?? 25000}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentAmountIdr: Math.max(0, Number(e.target.value) || 0) })}
-                      />
-                    </div>
-                  </HigSettingsRow>
-
-                  <HigSettingsRow label={t('settingsTabs.qrisAcquirer')} htmlFor="kiosk-payment-acquirer">
-                    <div className="hig-row-control--compact">
-                      <Select
-                        id="kiosk-payment-acquirer"
-                        value={kioskSettings?.paymentAcquirer || 'gopay'}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentAcquirer: e.target.value })}
-                      >
-                        <option value="gopay">GoPay (QRIS)</option>
-                        <option value="airpay shopee">ShopeePay (QRIS)</option>
-                      </Select>
-                    </div>
-                  </HigSettingsRow>
-
-                  <HigSettingsRow label={t('settingsTabs.paymentTimeoutSec')} htmlFor="kiosk-payment-timeout">
-                    <div className="hig-row-control--number" style={{ width: '140px' }}>
-                      <Input
-                        id="kiosk-payment-timeout"
-                        type="number"
-                        min={60}
-                        max={900}
-                        step={30}
-                        value={kioskSettings?.paymentTimeoutSeconds ?? 300}
-                        onChange={(e) => setKioskSettings({
-                          ...kioskSettings,
-                          paymentTimeoutSeconds: Math.min(900, Math.max(60, Number(e.target.value) || 300))
-                        })}
-                      />
-                    </div>
-                  </HigSettingsRow>
-
-                  <HigSettingsRow label={t('settingsTabs.reprintPriceIdr')} htmlFor="kiosk-payment-reprint-amount">
-                    <div className="hig-row-control--number" style={{ width: '140px' }}>
-                      <Input
-                        id="kiosk-payment-reprint-amount"
-                        type="number"
-                        min={0}
-                        step={1000}
-                        value={kioskSettings?.paymentReprintAmountIdr ?? 15000}
-                        onChange={(e) => setKioskSettings({ ...kioskSettings, paymentReprintAmountIdr: Math.max(0, Number(e.target.value) || 0) })}
-                      />
-                    </div>
-                  </HigSettingsRow>
-
-                  <HigSettingsRow
-                    label={t('settingsTabs.paymentInstructions')}
-                    htmlFor="kiosk-payment-subtitle"
-                    stacked
-                  >
-                    <Input
-                      id="kiosk-payment-subtitle"
-                      type="text"
-                      value={kioskSettings?.paymentSubtitle ?? ''}
-                      onChange={(e) => setKioskSettings({ ...kioskSettings, paymentSubtitle: e.target.value })}
-                      placeholder="Scan the QRIS code with your e-wallet or mobile banking app"
-                    />
-                  </HigSettingsRow>
-                </>
-              )}
-            </HigSettingsSection>
-          </HigSettingsPane>
-          )}
+          {settingsSubTab === 'payment' && <KioskTenantSettings />}
 
           {settingsSubTab === 'branding' && (
           <HigSettingsPane>

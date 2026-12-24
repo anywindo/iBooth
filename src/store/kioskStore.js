@@ -43,6 +43,8 @@ export const useKioskStore = create((set, get) => ({
   isSyncing: false,
   freeSessionCredits: 0,
   authorizedBoothPass: null,
+  rememberMe: true,
+  rememberedEmail: '',
 
   initKiosk: async () => {
     if (!isElectron() || !window.electronAPI?.kiosk?.getState) {
@@ -63,6 +65,8 @@ export const useKioskStore = create((set, get) => ({
         defaultPriceIdr: Number(diskState.defaultPriceIdr) || 25000,
         printCount: Number(diskState.printCount) || 0,
         paperCapacity: Number(diskState.paperCapacity) || 0,
+        rememberMe: diskState.rememberMe !== false,
+        rememberedEmail: diskState.rememberedEmail || '',
       });
     } catch (err) {
       console.warn('[KioskStore] Failed to initialize kiosk state:', err);
@@ -279,17 +283,31 @@ export const useKioskStore = create((set, get) => ({
     processedCommandIds.add(cmd.id);
 
     const deviceId = get().deviceId;
-    if (deviceId) {
-      acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch((err) => {
-        console.warn('[KioskStore] Failed to ack command:', err?.message || err);
-      });
-    }
 
     if (cmd.command_type === 'grant_free_session') {
+      if (deviceId) {
+        acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch((err) => {
+          console.warn('[KioskStore] Failed to ack command:', err?.message || err);
+        });
+      }
       set((state) => ({ freeSessionCredits: state.freeSessionCredits + 1 }));
       playNotifTone();
       useStore.getState().showToast('1 Sesi Gratis diberikan oleh operator!', 'success');
     } else if (cmd.command_type === 'force_logout') {
+      // Ignore stale force_logout commands older than 10 minutes
+      if (cmd.created_at && Date.now() - new Date(cmd.created_at).getTime() > 10 * 60 * 1000) {
+        if (deviceId) {
+          acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch(() => {});
+        }
+        return;
+      }
+
+      // MUST await ack BEFORE logout() revokes the Supabase JWT
+      if (deviceId) {
+        await acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch((err) => {
+          console.warn('[KioskStore] Failed to ack force_logout:', err?.message || err);
+        });
+      }
       set({
         authorizedBoothPass: null,
         freeSessionCredits: 0,
@@ -298,6 +316,19 @@ export const useKioskStore = create((set, get) => ({
       await get().persistPartial({ kioskUuid: null, tenantId: null });
       await useAuthStore.getState().logout();
     }
+  },
+
+  setRememberMe: async (enabled, email = null) => {
+    const nextEnabled = Boolean(enabled);
+    const partial = {
+      rememberMe: nextEnabled,
+      ...(nextEnabled && typeof email === 'string'
+        ? { rememberedEmail: email.trim() }
+        : !nextEnabled
+          ? { rememberedEmail: '' }
+          : {}),
+    };
+    await get().persistPartial(partial);
   },
 
   grantBoothPass: ({ id, templateId, type }) => {

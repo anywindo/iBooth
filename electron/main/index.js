@@ -13,6 +13,7 @@ import {
   getAuthItem,
   setAuthItem,
   removeAuthItem,
+  clearAuthVaultIfNotRemembered,
   dashApiRequest,
 } from '../services/kiosk.js';
 import { isFfmpegAvailable, encodeLiveStripMp4, encodeLoopGif, uploadToPresignedUrl } from '../services/mediaEncoder.js';
@@ -703,6 +704,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
+  clearAuthVaultIfNotRemembered();
   if (updateCheckTimer) {
     clearInterval(updateCheckTimer);
     updateCheckTimer = null;
