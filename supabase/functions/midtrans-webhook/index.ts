@@ -42,23 +42,48 @@ function jsonResponse(payload: unknown, status = 200) {
   });
 }
 
+async function fetchMidtransStatus(orderId: string, serverKey: string) {
+  const baseUrl = Deno.env.get("MIDTRANS_IS_PRODUCTION") === "true"
+    ? "https://api.midtrans.com"
+    : "https://api.sandbox.midtrans.com";
+  try {
+    const res = await fetch(
+      `${baseUrl}/v2/${encodeURIComponent(orderId)}/status`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Basic ${btoa(`${serverKey}:`)}`,
+        },
+      }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as Record<string, unknown>;
+    if (!data || String(data.order_id || orderId) !== orderId) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
-  const serverKey = Deno.env.get("MIDTRANS_SERVER_KEY");
+  const serverKey = (Deno.env.get("MIDTRANS_SERVER_KEY") || "").trim();
   if (!serverKey) {
     return jsonResponse({ error: "MIDTRANS_SERVER_KEY is not configured" }, 500);
   }
 
   try {
     // Non-strict JSON parsing so new Midtrans fields never break compatibility
-    const payload = (await req.json()) as Record<string, unknown>;
-    const orderId = String(payload?.order_id || "");
-    const statusCode = String(payload?.status_code || "");
-    const grossAmount = String(payload?.gross_amount || "");
-    const signatureKey = String(payload?.signature_key || "");
+    const notification = (await req.json()) as Record<string, unknown>;
+    const orderId = String(notification?.order_id || "");
+    const statusCode = String(notification?.status_code || "");
+    const grossAmount = String(notification?.gross_amount || "");
+    const signatureKey = String(notification?.signature_key || "").trim();
 
     if (!orderId || !statusCode || !grossAmount || !signatureKey) {
       return jsonResponse({ error: "Missing required notification fields" }, 400);
@@ -67,8 +92,30 @@ Deno.serve(async (req) => {
     const expectedSignature = await sha512Hex(
       `${orderId}${statusCode}${grossAmount}${serverKey}`
     );
+    let payload: Record<string, unknown> = notification;
     if (!timingSafeEqualHex(signatureKey, expectedSignature)) {
-      return jsonResponse({ error: "Invalid signature_key" }, 403);
+      // Fallback: verify directly with Midtrans so the notification is not lost
+      // when the signature does not match (e.g. key mismatch or whitespace).
+      const verified = await fetchMidtransStatus(orderId, serverKey);
+      if (!verified || !verified.transaction_status) {
+        return jsonResponse({ error: "Invalid signature_key" }, 403);
+      }
+      const notifiedAmount = Math.round(Number(grossAmount)) || 0;
+      const verifiedAmount = Math.round(Number(verified.gross_amount)) || 0;
+      if (verifiedAmount && notifiedAmount && verifiedAmount !== notifiedAmount) {
+        return jsonResponse({ error: "Amount mismatch" }, 403);
+      }
+      // Use the trusted status from Midtrans as the source of truth
+      payload = {
+        ...notification,
+        transaction_status: verified.transaction_status,
+        fraud_status: verified.fraud_status ?? notification.fraud_status,
+        transaction_id: verified.transaction_id ?? notification.transaction_id,
+        gross_amount: verified.gross_amount ?? notification.gross_amount,
+        currency: verified.currency ?? notification.currency,
+        issuer: verified.issuer ?? notification.issuer,
+        settlement_time: verified.settlement_time ?? notification.settlement_time,
+      };
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");

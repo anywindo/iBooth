@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
-  const serverKey = Deno.env.get("MIDTRANS_SERVER_KEY");
+  const serverKey = (Deno.env.get("MIDTRANS_SERVER_KEY") || "").trim();
   if (!serverKey) {
     return jsonResponse(
       { error: "MIDTRANS_SERVER_KEY is not configured on Edge Function" },
