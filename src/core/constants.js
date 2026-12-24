@@ -92,6 +92,7 @@ export const DEFAULT_KIOSK_SETTINGS = {
   paymentAmountIdr: 25000,
   paymentAcquirer: 'gopay',
   paymentTimeoutSeconds: 300,
+  paymentReprintAmountIdr: 15000,
   paymentSubtitle: 'Scan the QRIS code with your e-wallet or mobile banking app',
   // Main UI branding overrides (kiosk mode only)
   mainUiAccentColor: '#6d28d9',

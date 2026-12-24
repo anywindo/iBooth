@@ -807,6 +807,7 @@
     "previewPayment": "Pratinjau Pembayaran",
     "merchantName": "Nama Merchant",
     "priceIdr": "Harga (IDR)",
+    "reprintPriceIdr": "Harga Cetak Ulang (IDR)",
     "qrisAcquirer": "Acquirer QRIS",
     "paymentTimeoutSec": "Batas Waktu Bayar (detik)",
     "paymentInstructions": "Instruksi Pembayaran",
