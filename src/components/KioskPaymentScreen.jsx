@@ -10,6 +10,7 @@ import {
   Copy,
   ExternalLink,
   Languages,
+  Loader2,
   RefreshCw,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -71,7 +72,7 @@ export function KioskPaymentScreen({
     : cfg.paymentSubtitle;
   const payableAmount = amount != null ? (Number(amount) || 0) : (Number(cfg.paymentAmountIdr) || 0);
 
-  const [phase, setPhase] = useState('loading'); // loading | pending | paid | expired | error
+  const [phase, setPhase] = useState('loading'); // loading | pending | confirming | paid | expired | error
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [charge, setCharge] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
@@ -215,9 +216,12 @@ export function KioskPaymentScreen({
                 if (attemptRef.current !== attemptId || phaseRef.current !== 'pending') return;
                 if (res?.paid) {
                   activeOrderIdRef.current = null;
-                  updatePhase('paid');
+                  updatePhase('confirming');
                   setTimeout(() => {
-                    if (attemptRef.current === attemptId) onPaid?.();
+                    if (attemptRef.current === attemptId) {
+                      updatePhase('paid');
+                      onPaid?.();
+                    }
                   }, 3000);
                 } else {
                   activeOrderIdRef.current = null;
@@ -260,9 +264,12 @@ export function KioskPaymentScreen({
 
         if (res?.paid) {
           activeOrderIdRef.current = null;
-          updatePhase('paid');
+          updatePhase('confirming');
           setTimeout(() => {
-            if (attemptRef.current === attemptId) onPaid?.();
+            if (attemptRef.current === attemptId) {
+              updatePhase('paid');
+              onPaid?.();
+            }
           }, 3000);
         } else if (['expire', 'cancel', 'deny'].includes(res?.status)) {
           activeOrderIdRef.current = null;
@@ -282,10 +289,15 @@ export function KioskPaymentScreen({
   const handleSimulatePaid = () => {
     if (isConfirming) return;
     setIsConfirming(true);
+    const attemptId = attemptRef.current;
+    updatePhase('confirming');
     setTimeout(() => {
-      onPaid?.();
+      if (attemptRef.current === attemptId) {
+        updatePhase('paid');
+        onPaid?.();
+      }
       setIsConfirming(false);
-    }, 350);
+    }, 3000);
   };
 
   const handleCancelClick = () => {
@@ -559,7 +571,32 @@ export function KioskPaymentScreen({
                   justifyContent: 'center',
                 }}
               >
-                {phase === 'paid' ? (
+                {phase === 'confirming' ? (
+                  <div
+                    style={{
+                      width: 300,
+                      height: 300,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 16,
+                      textAlign: 'center',
+                      color: '#334155',
+                    }}
+                  >
+                    <motion.div
+                      animate={{ rotate: 360 }}
+                      transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      <Loader2 size={64} color={accent} />
+                    </motion.div>
+                    <div style={{ fontSize: 20, fontWeight: 800 }}>
+                      {t('kiosk.payment.confirming')}
+                    </div>
+                  </div>
+                ) : phase === 'paid' ? (
                   <div
                     style={{
                       width: 300,
@@ -723,10 +760,21 @@ export function KioskPaymentScreen({
                 color: phase === 'paid' ? '#15803d' : phase === 'expired' || phase === 'error' ? '#dc2626' : '#475569',
               }}
             >
-              <Clock size={20} />
+              {phase === 'confirming' && (
+                <motion.span
+                  animate={{ rotate: 360 }}
+                  transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
+                  style={{ display: 'inline-flex' }}
+                >
+                  <Loader2 size={20} />
+                </motion.span>
+              )}
+              {phase !== 'confirming' && <Clock size={20} />}
               {phase === 'paid'
                 ? t('kiosk.payment.paidSuccess')
-                : phase === 'expired'
+                : phase === 'confirming'
+                  ? t('kiosk.payment.confirming')
+                  : phase === 'expired'
                   ? t('kiosk.payment.expiredTitle')
                   : phase === 'error'
                     ? t('kiosk.payment.errorTitle')
