@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@marsidev/react-turnstile": "^1.5.3",
+    "@number-flow/react": "^0.6.2",
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/supabase-js": "^2.110.0",
     "@vercel/analytics": "^2.0.1",

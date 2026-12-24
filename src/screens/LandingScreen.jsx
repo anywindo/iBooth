@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
+import NumberFlow from '@number-flow/react';
+import { sweepToCatalog } from '../utils/sweepToCatalog.js';
 import {
   ArrowRight,
   ArrowSquareOut,
@@ -68,34 +70,6 @@ function parseReleases(markdown, limit = 3) {
     const excerpt = bullets.join(' ');
     return { version, date, title, excerpt };
   });
-}
-
-function CountUp({ value, start, format }) {
-  const [display, setDisplay] = useState(0);
-
-  useEffect(() => {
-    if (!start) return undefined;
-    const reduceMotion =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion || typeof requestAnimationFrame === 'undefined') {
-      setDisplay(value);
-      return undefined;
-    }
-    let raf = 0;
-    const duration = 1200;
-    const startTime = performance.now();
-    const tick = (now) => {
-      const t = Math.min(1, (now - startTime) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setDisplay(Math.round(value * eased));
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value, start]);
-
-  return format(display);
 }
 
 export default function LandingScreen({ activeTab = 'home' }) {
@@ -308,7 +282,7 @@ export default function LandingScreen({ activeTab = 'home' }) {
       {[
         { label: t('landingNav.home'), icon: House, active: activeTab === 'home', onClick: () => navigate('/') },
         { label: t('landingNav.products'), icon: Cube, active: activeTab === 'products', onClick: () => navigate('/products') },
-        { label: t('landingNav.catalog'), icon: SquaresFour, active: false, featured: true, onClick: () => navigate('/catalog') },
+        { label: t('landingNav.catalog'), icon: SquaresFour, active: false, featured: true, onClick: (e) => sweepToCatalog(e, navigate) },
         { label: t('landingNav.downloads'), icon: DownloadSimple, active: false, onClick: () => navigate('/download') },
         { label: t('landingNav.info'), icon: Info, active: activeTab === 'info', onClick: () => navigate('/info') }
       ].map((item) => {
@@ -498,31 +472,28 @@ export default function LandingScreen({ activeTab = 'home' }) {
                   <div className="dl-home-stat">
                     <dt>{t('home.statCreators')}</dt>
                     <dd>
-                      {isLoadingTemplates ? (
-                        '...'
-                      ) : (
-                        <CountUp value={stats.creators} start={statsVisible} format={(n) => numberFmt.format(n)} />
-                      )}
+                      <NumberFlow
+                        value={!isLoadingTemplates && statsVisible ? stats.creators : 0}
+                        locales={locale}
+                      />
                     </dd>
                   </div>
                   <div className="dl-home-stat">
                     <dt>{t('home.statTemplates')}</dt>
                     <dd>
-                      {isLoadingTemplates ? (
-                        '...'
-                      ) : (
-                        <CountUp value={stats.templates} start={statsVisible} format={(n) => numberFmt.format(n)} />
-                      )}
+                      <NumberFlow
+                        value={!isLoadingTemplates && statsVisible ? stats.templates : 0}
+                        locales={locale}
+                      />
                     </dd>
                   </div>
                   <div className="dl-home-stat">
                     <dt>{t('home.statUses')}</dt>
                     <dd>
-                      {isLoadingTemplates ? (
-                        '...'
-                      ) : (
-                        <CountUp value={stats.uses} start={statsVisible} format={(n) => numberFmt.format(n)} />
-                      )}
+                      <NumberFlow
+                        value={!isLoadingTemplates && statsVisible ? stats.uses : 0}
+                        locales={locale}
+                      />
                     </dd>
                   </div>
                 </dl>

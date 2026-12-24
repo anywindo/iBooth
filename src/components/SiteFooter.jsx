@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { sweepToCatalog } from '../utils/sweepToCatalog.js';
 import { useTranslation } from 'react-i18next';
 import { GithubLogo } from '@phosphor-icons/react';
 
@@ -36,7 +37,7 @@ export function SiteFooter({ className = '', variant = 'compact' }) {
           <div className="dl-footer-col">
             <h3>{t('home.footerColProduct')}</h3>
             <ul>
-              <li><button type="button" onClick={() => navigate('/catalog')}>{t('home.footerCatalog')}</button></li>
+              <li><button type="button" onClick={(e) => sweepToCatalog(e, navigate)}>{t('home.footerCatalog')}</button></li>
               <li><button type="button" onClick={() => navigate('/products')}>{t('home.footerProducts')}</button></li>
               <li><button type="button" onClick={() => navigate('/download')}>{t('home.footerDownloads')}</button></li>
               <li><button type="button" onClick={() => navigate('/download#kiosk-mode')}>{t('home.footerKiosk')}</button></li>

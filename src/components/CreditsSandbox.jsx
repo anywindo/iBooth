@@ -1,45 +1,46 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ExternalLink, RefreshCw, X, Sparkles, Code, User, Award } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { ExternalLink, RefreshCw, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../utils/supabase.js';
+import iboothIcon from '../assets/favicon.png';
 
-function Github({ size = 24, ...props }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      stroke="currentColor"
-      strokeWidth="2"
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
-    </svg>
-  );
-}
-
-export function CreditsSandbox({ templates = [] }) {
+export function CreditsSandbox({ templates = [], showSidebar = false }) {
+  const { t } = useTranslation();
+  const reduceMotion = useReducedMotion();
   const containerRef = useRef(null);
+  const linesCanvasRef = useRef(null);
   const bubblesRef = useRef([]);
   const mouseRef = useRef({ x: -1000, y: -1000, active: false });
+  const dragRef = useRef({
+    id: null,
+    startX: 0,
+    startY: 0,
+    offsetX: 0,
+    offsetY: 0,
+    moved: false,
+    lastX: 0,
+    lastY: 0,
+    lastTime: 0,
+  });
+  const suppressClickRef = useRef(false);
   const [bubbles, setBubbles] = useState([]);
   const [contributors, setContributors] = useState([]);
   const [selectedBubble, setSelectedBubble] = useState(null);
   const [dimensions, setDimensions] = useState({ width: 400, height: 400 });
   const [loading, setLoading] = useState(true);
 
-  // 1. Fetch contributors from github with Supabase caching
+  // 1. Fetch contributors from GitHub, with a one-day Supabase cache.
   useEffect(() => {
+    let cancelled = false;
+
     async function fetchContributors() {
       setLoading(true);
       const oneDayMs = 24 * 60 * 60 * 1000;
       let cachedRow = null;
 
       try {
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from('github_cache')
           .select('data, updated_at')
           .eq('key', 'contributors')
@@ -51,8 +52,10 @@ export function CreditsSandbox({ templates = [] }) {
           const lastUpdated = new Date(data.updated_at);
 
           if (now - lastUpdated < oneDayMs && Array.isArray(data.data)) {
-            setContributors(data.data);
-            setLoading(false);
+            if (!cancelled) {
+              setContributors(data.data);
+              setLoading(false);
+            }
             return;
           }
         }
@@ -61,12 +64,15 @@ export function CreditsSandbox({ templates = [] }) {
       }
 
       try {
-        const res = await fetch('https://api.github.com/repos/anywindo/iBooth/contributors');
+        const res = await fetch('https://api.github.com/repos/anywindo/iBooth/contributors?per_page=100');
         if (!res.ok) throw new Error(`GitHub returned status ${res.status}`);
 
         const freshData = await res.json();
         if (freshData && Array.isArray(freshData)) {
-          setContributors(freshData);
+          if (!cancelled) {
+            setContributors(freshData);
+            setLoading(false);
+          }
 
           try {
             await supabase
@@ -74,56 +80,60 @@ export function CreditsSandbox({ templates = [] }) {
               .upsert({
                 key: 'contributors',
                 data: freshData,
-                updated_at: new Date().toISOString()
+                updated_at: new Date().toISOString(),
               });
           } catch (dbErr) {
             console.error('Failed to write to github_cache table:', dbErr);
           }
-          setLoading(false);
           return;
         }
       } catch (githubErr) {
         console.warn('Failed to fetch from GitHub API (rate-limited), falling back to cache:', githubErr);
       }
 
-      if (cachedRow && Array.isArray(cachedRow.data)) {
-        setContributors(cachedRow.data);
-      } else {
-        setContributors([
-          { id: 1, login: 'anywindo', contributions: 10, avatar_url: 'https://github.com/anywindo.png', html_url: 'https://github.com/anywindo' }
-        ]);
+      if (!cancelled) {
+        if (cachedRow && Array.isArray(cachedRow.data)) {
+          setContributors(cachedRow.data);
+        } else {
+          setContributors([
+            { id: 1, login: 'anywindo', contributions: 10, avatar_url: 'https://github.com/anywindo.png', html_url: 'https://github.com/anywindo' },
+          ]);
+        }
+        setLoading(false);
       }
-      setLoading(false);
     }
 
     fetchContributors();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // 2. Extract unique creators from templates
+  // 2. Top 50 template creators.
   const uniqueCreators = useMemo(() => {
     if (!Array.isArray(templates)) return [];
     const map = new Map();
-    templates.forEach(t => {
-      const ownerId = t.owner_id || t.ownerId;
-      const name = t.creator_name || t.creatorName || 'Anonymous';
+    templates.forEach((tpl) => {
+      const ownerId = tpl.owner_id || tpl.ownerId;
+      const name = tpl.creator_name || tpl.creatorName || 'Anonymous';
       if (ownerId && name !== 'Unknown User') {
         map.set(ownerId, {
           id: ownerId,
-          name: name,
-          count: (map.get(ownerId)?.count || 0) + 1
+          name,
+          count: (map.get(ownerId)?.count || 0) + 1,
         });
       }
     });
     return Array.from(map.values())
       .sort((a, b) => b.count - a.count)
-      .slice(0, 10);
+      .slice(0, 50);
   }, [templates]);
 
-  // 3. Monitor container size
+  // 3. Monitor container size.
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current) return undefined;
     const observer = new ResizeObserver((entries) => {
-      for (let entry of entries) {
+      for (const entry of entries) {
         const { width, height } = entry.contentRect;
         setDimensions({ width: width || 400, height: height || 400 });
       }
@@ -132,23 +142,23 @@ export function CreditsSandbox({ templates = [] }) {
     return () => observer.disconnect();
   }, []);
 
-  // 4. Combine items into bubbles schema
+  // 4. One shared pool: contributors and template creators together.
   const combinedItems = useMemo(() => {
     const list = [];
 
-    contributors.forEach(c => {
+    contributors.forEach((c) => {
       list.push({
         id: `contributor-${c.id || c.login}`,
         name: c.login,
         type: 'contributor',
         avatarUrl: c.avatar_url,
-        htmlUrl: c.html_url,
+        htmlUrl: c.html_url || `https://github.com/${c.login}`,
         count: c.contributions || 1,
-        initials: c.login.substring(0, 2).toUpperCase()
+        initials: c.login.substring(0, 2).toUpperCase(),
       });
     });
 
-    uniqueCreators.forEach(c => {
+    uniqueCreators.forEach((c) => {
       list.push({
         id: `creator-${c.id}`,
         name: c.name,
@@ -156,53 +166,86 @@ export function CreditsSandbox({ templates = [] }) {
         avatarUrl: null,
         htmlUrl: null,
         count: c.count || 1,
-        initials: c.name.trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase() || 'CR'
+        initials:
+          c.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'CR',
       });
+    });
+
+    list.push({
+      id: 'hub-ibooth',
+      name: 'iBooth',
+      type: 'hub',
+      avatarUrl: iboothIcon,
+      htmlUrl: 'https://github.com/anywindo/iBooth',
+      count: 0,
+      initials: 'iB',
     });
 
     return list;
   }, [contributors, uniqueCreators]);
 
-  // 5. Initialize bubbles and background ambient orbs
+  // 5. Initialize bubbles.
   useEffect(() => {
     if (combinedItems.length === 0) return;
 
-    const currentMap = new Map(bubblesRef.current.map(b => [b.id, b]));
-    const maxCount = Math.max(...combinedItems.map(item => item.count), 1);
+    const currentMap = new Map(bubblesRef.current.map((b) => [b.id, b]));
+    const maxCount = Math.max(...combinedItems.map((item) => item.count), 1);
 
-    const initialized = combinedItems.map(item => {
+    const initialized = combinedItems.map((item) => {
       const existing = currentMap.get(item.id);
+      const isHub = item.type === 'hub';
       const weight = Math.sqrt(item.count) / Math.sqrt(maxCount);
-      const baseRadius = 26 + weight * 26; // Radius ranges from 26px to 52px
+      const baseRadius = isHub ? 42 : 26 + weight * 26; // Radius ranges from 26px to 52px; hub is 42px.
 
       if (existing) {
         return {
           ...existing,
           ...item,
           baseRadius,
-          color: existing.color || `hsla(${Math.floor(Math.random() * 360)}, 85%, 40%, 0.85)`
+          color: existing.color || `hsla(${Math.floor(Math.random() * 360)}, 85%, 40%, 0.85)`,
         };
       }
 
-      const minX = baseRadius + 20;
-      const maxX = Math.max(dimensions.width - baseRadius - 20, minX);
-      const minY = baseRadius + 20;
-      const maxY = Math.max(dimensions.height - baseRadius - 20, minY);
+      if (isHub) {
+        return {
+          ...item,
+          x: dimensions.width * 0.5,
+          y: dimensions.height * 0.5,
+          vx: 0,
+          vy: 0,
+          baseRadius,
+          targetRadius: baseRadius,
+          displayRadius: baseRadius,
+          isClicked: false,
+          color: 'var(--bg)',
+        };
+      }
+
+      const isPortrait = dimensions.height > dimensions.width * 1.15;
+      const isContributor = item.type === 'contributor';
+      const anchorX = isPortrait ? dimensions.width * 0.5 : dimensions.width * (isContributor ? 0.3 : 0.7);
+      const anchorY = isPortrait ? dimensions.height * (isContributor ? 0.3 : 0.7) : dimensions.height * 0.5;
+      const spreadX = isPortrait ? dimensions.width * 0.3 : dimensions.width * 0.16;
+      const spreadY = isPortrait ? dimensions.height * 0.14 : dimensions.height * 0.25;
+
+      const minX = Math.max(baseRadius + 20, anchorX - spreadX);
+      const maxX = Math.min(Math.max(dimensions.width - baseRadius - 20, minX), anchorX + spreadX);
+      const minY = Math.max(baseRadius + 20, anchorY - spreadY);
+      const maxY = Math.min(Math.max(dimensions.height - baseRadius - 20, minY), anchorY + spreadY);
 
       const hue = Math.floor(Math.random() * 360);
-      const color = `hsla(${hue}, 85%, 40%, 0.85)`;
 
       return {
         ...item,
-        x: Math.random() * (maxX - minX) + minX,
-        y: Math.random() * (maxY - minY) + minY,
-        vx: (Math.random() - 0.5) * 0.05,
-        vy: (Math.random() - 0.5) * 0.05,
+        x: Math.random() * Math.max(0, maxX - minX) + minX,
+        y: Math.random() * Math.max(0, maxY - minY) + minY,
+        vx: 0,
+        vy: 0,
         baseRadius,
         targetRadius: baseRadius,
         displayRadius: baseRadius,
         isClicked: false,
-        color
+        color: `hsla(${hue}, 85%, 40%, 0.85)`,
       };
     });
 
@@ -210,7 +253,7 @@ export function CreditsSandbox({ templates = [] }) {
     setBubbles(initialized);
   }, [combinedItems, dimensions.width, dimensions.height]);
 
-  // 6. Viscous fluid physics simulation
+  // 6. Viscous fluid physics simulation.
   useEffect(() => {
     let animationFrameId;
 
@@ -220,35 +263,78 @@ export function CreditsSandbox({ templates = [] }) {
       const mouse = mouseRef.current;
       const time = Date.now() * 0.0012;
 
-      // Update Credits bubbles
-      const nodes = bubbles.map(b => document.getElementById(`bubble-${b.id}`));
-      for (let i = 0; i < bubbles.length; i++) {
+      // Compute live midpoint between the dev cluster and creator cluster for the iBooth hub.
+      let devSumX = 0;
+      let devSumY = 0;
+      let devCount = 0;
+      let creatorSumX = 0;
+      let creatorSumY = 0;
+      let creatorCount = 0;
+
+      for (let i = 0; i < bubbles.length; i += 1) {
+        const item = bubbles[i];
+        if (item.type === 'contributor') {
+          devSumX += item.x;
+          devSumY += item.y;
+          devCount += 1;
+        } else if (item.type === 'creator') {
+          creatorSumX += item.x;
+          creatorSumY += item.y;
+          creatorCount += 1;
+        }
+      }
+
+      const hubTargetX =
+        devCount > 0 && creatorCount > 0
+          ? (devSumX / devCount + creatorSumX / creatorCount) * 0.5
+          : width * 0.5;
+      const hubTargetY =
+        devCount > 0 && creatorCount > 0
+          ? (devSumY / devCount + creatorSumY / creatorCount) * 0.5
+          : height * 0.5;
+
+      const nodes = bubbles.map((b) => document.getElementById(`bubble-${b.id}`));
+      for (let i = 0; i < bubbles.length; i += 1) {
         const b = bubbles[i];
 
-        // Apply velocity coordinates
-        b.x += b.vx;
-        b.y += b.vy;
+        const isDragged = dragRef.current.id === b.id;
+        const isPortrait = height > width * 1.15;
+        const isHub = b.type === 'hub';
+        const isContributor = b.type === 'contributor';
+        const targetX = isHub
+          ? hubTargetX
+          : isPortrait
+            ? width * 0.5
+            : width * (isContributor ? 0.27 : 0.73);
+        const targetY = isHub
+          ? hubTargetY
+          : isPortrait
+            ? height * (isContributor ? 0.27 : 0.73)
+            : height * 0.5;
+        const pull = isHub ? 0.008 : 0.0005;
 
-        // Heavy Viscosity: dampens velocity rapidly (water/glycerin feel, no bounce)
-        b.vx *= 0.8;
-        b.vy *= 0.8;
+        if (!reduceMotion && !isDragged) {
+          b.x += b.vx;
+          b.y += b.vy;
 
-        // Overdamped Spring Centering: gravity decays to zero at target center
-        const centerX = width / 2;
-        const centerY = height / 2;
-        const toCenterX = centerX - b.x;
-        const toCenterY = centerY - b.y;
+          // Heavy viscosity: dampens velocity quickly (water/glycerin feel, no bounce).
+          b.vx *= 0.8;
+          b.vy *= 0.8;
 
-        b.vx += toCenterX * 0.0003;
-        b.vy += toCenterY * 0.0003;
+          // Overdamped spring centering toward group cluster (devs vs creators) or center hub.
+          b.vx += (targetX - b.x) * pull;
+          b.vy += (targetY - b.y) * pull;
 
-        // Ambient orbital sine-drift (keeps them breathing/moving gently when clustered)
-        b.vx += Math.sin(time + i * 2) * 0.008;
-        b.vy += Math.cos(time + i * 2) * 0.008;
+          // Ambient orbital sine drift.
+          if (!isHub) {
+            b.vx += Math.sin(time + i * 2) * 0.008;
+            b.vy += Math.cos(time + i * 2) * 0.008;
+          }
+        }
 
-        // Hover Magnification Check
+        // Hover magnification check.
         let isHoveredByMouse = false;
-        if (mouse.active) {
+        if (mouse.active && !reduceMotion && !isDragged) {
           const dx = b.x - mouse.x;
           const dy = b.y - mouse.y;
           const distToMouse = Math.sqrt(dx * dx + dy * dy);
@@ -258,18 +344,17 @@ export function CreditsSandbox({ templates = [] }) {
           }
         }
 
-        // Target radius interpolation
         let targetRadius = b.baseRadius;
         if (b.isClicked) {
           targetRadius = b.baseRadius * 1.6;
-        } else if (isHoveredByMouse) {
+        } else if (isHoveredByMouse || isDragged) {
           targetRadius = b.baseRadius * 1.35;
         }
         b.targetRadius = targetRadius;
 
         b.displayRadius += (b.targetRadius - b.displayRadius) * 0.12;
 
-        // Boundary Constraint: strict bounds clamping
+        // Strict boundary clamp.
         if (b.x - b.displayRadius < 10) {
           b.x = b.displayRadius + 10;
           b.vx = 0;
@@ -286,61 +371,131 @@ export function CreditsSandbox({ templates = [] }) {
           b.vy = 0;
         }
 
-        // Collision: Bubble-to-Bubble (sliding inelastic resolution)
-        for (let j = i + 1; j < bubbles.length; j++) {
-          const other = bubbles[j];
-          const dx = other.x - b.x;
-          const dy = other.y - b.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          const minDist = b.displayRadius + other.displayRadius + 4; // 4px padding gap
+        // Collision: bubble to bubble (sliding inelastic resolution).
+        if (!reduceMotion && !isDragged) {
+          for (let j = i + 1; j < bubbles.length; j += 1) {
+            const other = bubbles[j];
+            const dx = other.x - b.x;
+            const dy = other.y - b.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const minDist = b.displayRadius + other.displayRadius + 4;
 
-          if (dist < minDist && dist > 0) {
-            // Overlap resolution
-            const overlap = minDist - dist;
-            const pushX = (dx / dist) * overlap * 0.15;
-            const pushY = (dy / dist) * overlap * 0.15;
+            if (dist < minDist && dist > 0) {
+              const overlap = minDist - dist;
+              const pushX = (dx / dist) * overlap * 0.15;
+              const pushY = (dy / dist) * overlap * 0.15;
 
-            b.x -= pushX;
-            b.y -= pushY;
-            other.x += pushX;
-            other.y += pushY;
+              b.x -= pushX;
+              b.y -= pushY;
+              other.x += pushX;
+              other.y += pushY;
 
-            // Inelastic collision velocity calculation (zero bounce)
-            const nx = dx / dist;
-            const ny = dy / dist;
-            const rvx = other.vx - b.vx;
-            const rvy = other.vy - b.vy;
-            const velAlongNormal = rvx * nx + rvy * ny;
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const rvx = other.vx - b.vx;
+              const rvy = other.vy - b.vy;
+              const velAlongNormal = rvx * nx + rvy * ny;
 
-            if (velAlongNormal < 0) {
-              const impulse = velAlongNormal * 0.5;
-              b.vx += impulse * nx;
-              b.vy += impulse * ny;
-              other.vx -= impulse * nx;
-              other.vy -= impulse * ny;
+              if (velAlongNormal < 0) {
+                const impulse = velAlongNormal * 0.5;
+                b.vx += impulse * nx;
+                b.vy += impulse * ny;
+                other.vx -= impulse * nx;
+                other.vy -= impulse * ny;
+              }
+
+              b.vx *= 0.5;
+              b.vy *= 0.5;
+              other.vx *= 0.5;
+              other.vy *= 0.5;
             }
-
-            b.vx *= 0.5;
-            b.vy *= 0.5;
-            other.vx *= 0.5;
-            other.vy *= 0.5;
           }
         }
 
-        // Apply visual transform to node
         const node = nodes[i];
         if (node) {
           const size = b.displayRadius * 2;
           node.style.transform = `translate3d(${b.x - b.displayRadius}px, ${b.y - b.displayRadius}px, 0)`;
           node.style.width = `${size}px`;
           node.style.height = `${size}px`;
+        }
+      }
 
-          node.style.setProperty('box-shadow', 'none', 'important');
+      // Draw interactive connected lines behind bubbles.
+      const canvas = linesCanvasRef.current;
+      if (canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.max(1, Math.floor(width * dpr));
+        const targetH = Math.max(1, Math.floor(height * dpr));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
 
-          const img = node.querySelector('img');
-          if (img) {
-            img.style.setProperty('box-shadow', 'none', 'important');
-            img.style.setProperty('filter', 'none', 'important');
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, width, height);
+
+          const isDark =
+            document.documentElement.dataset.theme === 'dark' ||
+            (!document.documentElement.dataset.theme &&
+              typeof window.matchMedia === 'function' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+          const baseLineRgb = isDark ? '180, 180, 215' : '90, 90, 120';
+          const devAccentRgb = isDark ? '157, 107, 255' : '96, 0, 255';
+          const creatorAccentRgb = isDark ? '56, 189, 248' : '14, 165, 233';
+          const maxDist = Math.min(220, Math.max(140, Math.min(width, height) * 0.42));
+
+          for (let i = 0; i < bubbles.length; i += 1) {
+            const a = bubbles[i];
+            const aActive =
+              a.isClicked ||
+              dragRef.current.id === a.id ||
+              (mouse.active &&
+                Math.hypot(a.x - mouse.x, a.y - mouse.y) < a.baseRadius + 60);
+
+            for (let j = i + 1; j < bubbles.length; j += 1) {
+              const b = bubbles[j];
+              const isHubLink = a.type === 'hub' || b.type === 'hub';
+              // Only connect same-group bubbles, or connect any bubble to the central iBooth hub.
+              if (!isHubLink && a.type !== b.type) continue;
+
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const dist = Math.hypot(dx, dy);
+              const bActive =
+                b.isClicked ||
+                dragRef.current.id === b.id ||
+                (mouse.active &&
+                  Math.hypot(b.x - mouse.x, b.y - mouse.y) < b.baseRadius + 60);
+              const active = aActive || bActive;
+              const threshold = isHubLink ? Infinity : active ? maxDist * 1.35 : maxDist;
+
+              if (dist >= threshold || dist <= 0) continue;
+
+              const otherType = a.type === 'hub' ? b.type : a.type;
+              const rgb = otherType === 'contributor' ? devAccentRgb : creatorAccentRgb;
+
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              if (isHubLink) {
+                ctx.strokeStyle = `rgba(${rgb}, ${active ? 0.5 : 0.22})`;
+                ctx.lineWidth = active ? 1.8 : 1.2;
+              } else {
+                const t = 1 - dist / threshold;
+                if (active) {
+                  ctx.strokeStyle = `rgba(${rgb}, ${(0.18 + t * 0.48).toFixed(3)})`;
+                  ctx.lineWidth = 1.1 + t * 1.1;
+                } else {
+                  ctx.strokeStyle = `rgba(${baseLineRgb}, ${(0.06 + t * 0.2).toFixed(3)})`;
+                  ctx.lineWidth = 1;
+                }
+              }
+              ctx.stroke();
+            }
           }
         }
       }
@@ -350,330 +505,327 @@ export function CreditsSandbox({ templates = [] }) {
 
     animationFrameId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animationFrameId);
-  }, [dimensions]);
+  }, [dimensions, reduceMotion]);
 
-  // 7. Mouse triggers
-  const handleMouseMove = (e) => {
+  const handleMouseMove = (event) => {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
-    mouseRef.current = {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-      active: true
-    };
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    mouseRef.current = { x, y, active: true };
+
+    const drag = dragRef.current;
+    if (!drag.id) return;
+
+    const bubble = bubblesRef.current.find((b) => b.id === drag.id);
+    if (!bubble) return;
+
+    const dist = Math.hypot(x - drag.startX, y - drag.startY);
+    if (dist > 5) drag.moved = true;
+
+    const now = performance.now();
+    const dt = Math.max(now - drag.lastTime, 8);
+    bubble.vx = Math.max(-18, Math.min(18, ((x - drag.lastX) / dt) * 16));
+    bubble.vy = Math.max(-18, Math.min(18, ((y - drag.lastY) / dt) * 16));
+    bubble.x = x + drag.offsetX;
+    bubble.y = y + drag.offsetY;
+
+    drag.lastX = x;
+    drag.lastY = y;
+    drag.lastTime = now;
   };
 
   const handleMouseLeave = () => {
     mouseRef.current = { x: -1000, y: -1000, active: false };
   };
 
+  const handleBubblePointerDown = (event, item) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (!containerRef.current) return;
+
+    const rect = containerRef.current.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const bubble = bubblesRef.current.find((b) => b.id === item.id);
+    if (!bubble) return;
+
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    suppressClickRef.current = false;
+    dragRef.current = {
+      id: item.id,
+      startX: x,
+      startY: y,
+      offsetX: bubble.x - x,
+      offsetY: bubble.y - y,
+      moved: false,
+      lastX: x,
+      lastY: y,
+      lastTime: performance.now(),
+    };
+  };
+
+  const handlePointerUp = () => {
+    if (!dragRef.current.id) return;
+    if (dragRef.current.moved) {
+      suppressClickRef.current = true;
+    }
+    dragRef.current.id = null;
+  };
+
   const handleBubbleClick = (clickedItem) => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+
     const bubbles = bubblesRef.current;
-    const bubble = bubbles.find(b => b.id === clickedItem.id);
+    const bubble = bubbles.find((b) => b.id === clickedItem.id);
 
-    if (bubble) {
-      if (bubble.isClicked) {
-        bubble.targetRadius = bubble.baseRadius;
-        bubble.isClicked = false;
-        setSelectedBubble(null);
-      } else {
-        bubbles.forEach(b => {
-          b.targetRadius = b.baseRadius;
-          b.isClicked = false;
-        });
+    if (!bubble) return;
 
-        bubble.targetRadius = bubble.baseRadius * 1.5;
-        bubble.isClicked = true;
-        setSelectedBubble(bubble);
-      }
+    if (bubble.isClicked) {
+      bubble.isClicked = false;
+      setSelectedBubble(null);
+    } else {
+      bubbles.forEach((b) => {
+        b.isClicked = false;
+      });
+
+      bubble.isClicked = true;
+      setSelectedBubble({ ...bubble });
     }
   };
 
+  const closeDetails = useCallback(() => {
+    bubblesRef.current.forEach((b) => {
+      b.isClicked = false;
+    });
+    setSelectedBubble(null);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedBubble) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') closeDetails();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedBubble, closeDetails]);
+
+  function countLabel(item) {
+    if (item.type === 'hub') {
+      return `${contributorBubbles.length} dev · ${creatorBubbles.length} creator`;
+    }
+    if (item.type === 'contributor') {
+      return item.count === 1
+        ? t('info.commitOne', { count: item.count })
+        : t('info.commitMany', { count: item.count });
+    }
+    return item.count === 1
+      ? t('info.templateOne', { count: item.count })
+      : t('info.templateMany', { count: item.count });
+  }
+
+  const contributorBubbles = useMemo(
+    () => bubbles.filter((b) => b.type === 'contributor'),
+    [bubbles]
+  );
+
+  const creatorBubbles = useMemo(
+    () => bubbles.filter((b) => b.type === 'creator'),
+    [bubbles]
+  );
+
   return (
-    <div
-      ref={containerRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={{
-        position: 'relative',
-        width: '100%',
-        height: '100%',
-        overflow: 'hidden',
-        background: 'transparent',
-        borderRadius: '16px',
-        border: '1px solid var(--border)',
-        boxSizing: 'border-box'
-      }}
-    >
+    <div className={`credits-layout${showSidebar ? ' has-sidebar' : ''}`}>
+      {showSidebar && (
+        <aside className="credits-sidebar" aria-label={t('info.contributorsTitle')}>
+          {loading ? (
+            <div className="credits-sidebar-empty">{t('info.contributorsLoading')}</div>
+          ) : (
+            <>
+              <section className="credits-sidebar-section" aria-labelledby="credits-sidebar-gh-title">
+                <div className="credits-sidebar-head">
+                  <h3 id="credits-sidebar-gh-title">{t('info.githubContributorsTitle')}</h3>
+                  <span className="credits-sidebar-count">{contributorBubbles.length}</span>
+                </div>
+                <div className="credits-sidebar-list">
+                  {contributorBubbles.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleBubbleClick(item)}
+                      aria-pressed={selectedBubble?.id === item.id}
+                      className={`credits-sidebar-item${selectedBubble?.id === item.id ? ' is-selected' : ''}`}
+                    >
+                      <span className="credits-sidebar-avatar">
+                        {item.avatarUrl ? (
+                          <img src={item.avatarUrl} alt="" draggable="false" />
+                        ) : (
+                          item.initials
+                        )}
+                      </span>
+                      <span className="credits-sidebar-copy">
+                        <span className="credits-sidebar-name">{item.name}</span>
+                        <span className="credits-sidebar-meta">{countLabel(item)}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
 
-      {/* Ambient glow removed */}
+              <section className="credits-sidebar-section" aria-labelledby="credits-sidebar-cr-title">
+                <div className="credits-sidebar-head">
+                  <h3 id="credits-sidebar-cr-title">{t('info.topCreatorsTitle')}</h3>
+                  <span className="credits-sidebar-count">{creatorBubbles.length}</span>
+                </div>
+                {creatorBubbles.length === 0 ? (
+                  <p className="credits-sidebar-empty">{t('info.noCreatorsYet')}</p>
+                ) : (
+                  <div className="credits-sidebar-list">
+                    {creatorBubbles.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleBubbleClick(item)}
+                        aria-pressed={selectedBubble?.id === item.id}
+                        className={`credits-sidebar-item${selectedBubble?.id === item.id ? ' is-selected' : ''}`}
+                      >
+                        <span className={`credits-sidebar-rank${idx < 3 ? ' is-top' : ''}`}>
+                          #{idx + 1}
+                        </span>
+                        <span
+                          className="credits-sidebar-avatar"
+                          style={{ background: item.color }}
+                        >
+                          {item.initials}
+                        </span>
+                        <span className="credits-sidebar-copy">
+                          <span className="credits-sidebar-name">{item.name}</span>
+                          <span className="credits-sidebar-meta">{countLabel(item)}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+        </aside>
+      )}
 
-      {/* Ambient orbs removed */}
-
-
-
+      <div
+        ref={containerRef}
+        className="credits-sandbox"
+        onPointerMove={handleMouseMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onPointerLeave={handleMouseLeave}
+      >
+        <canvas ref={linesCanvasRef} className="credits-lines-canvas" aria-hidden="true" />
       {loading ? (
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          height: '100%',
-          color: 'var(--text)',
-          gap: '12px',
-          zIndex: 5,
-          position: 'relative'
-        }}>
-          <RefreshCw size={24} className="animate-spin" style={{ color: 'var(--accent)' }} />
-          <span style={{ fontSize: '13px', letterSpacing: '0.05em', opacity: 0.8 }}>Syncing Sandbox...</span>
+        <div className="credits-sandbox-loading" role="status">
+          <RefreshCw size={24} className="animate-spin" aria-hidden="true" />
+          <span>{t('info.contributorsLoading')}</span>
         </div>
       ) : (
-        /* Credits Glassmorphism Spheres */
         bubbles.map((b) => {
+          const isHub = b.type === 'hub';
           const isContributor = b.type === 'contributor';
           const size = b.displayRadius * 2;
 
           return (
-            <div
+            <button
               key={b.id}
               id={`bubble-${b.id}`}
+              type="button"
+              onPointerDown={(e) => handleBubblePointerDown(e, b)}
               onClick={() => handleBubbleClick(b)}
+              aria-pressed={b.isClicked}
+              aria-label={isHub ? 'iBooth' : `${b.name}, ${countLabel(b)}`}
+              className={`credits-bubble${isHub ? ' is-hub' : isContributor ? ' is-contributor' : ' is-creator'}${b.isClicked ? ' is-selected' : ''}`}
               style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
                 width: `${size}px`,
                 height: `${size}px`,
-                borderRadius: '50%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                userSelect: 'none',
-                overflow: 'hidden',
-                zIndex: b.isClicked ? 10 : 2,
-                border: b.isClicked
-                  ? '2px solid var(--accent)'
-                  : isContributor
-                    ? '1.5px solid var(--border)'
-                    : '1px solid var(--border)',
-
-                // Frosted Glass for contributors, Randomized Color for creators
-                background: isContributor
-                  ? 'var(--code-bg)'
-                  : b.color,
-
-                backdropFilter: 'blur(12px)',
-                transition: 'border 0.3s, background 0.3s',
-                willChange: 'transform, width, height',
-                boxShadow: 'none',
-                outline: 'none',
-                WebkitTapHighlightColor: 'transparent'
+                background: isHub ? 'var(--bg)' : isContributor ? 'var(--code-bg)' : b.color,
+                zIndex: b.isClicked ? 10 : isHub ? 5 : 2,
               }}
             >
-
-
-              {isContributor && b.avatarUrl ? (
-                <img
-                  src={b.avatarUrl}
-                  alt={b.name}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    pointerEvents: 'none',
-                    filter: 'none',
-                    boxShadow: 'none'
-                  }}
-                  draggable="false"
-                />
+              {(isContributor || isHub) && b.avatarUrl ? (
+                <img src={b.avatarUrl} alt="" draggable="false" />
               ) : (
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '100%',
-                  height: '100%',
-                  color: 'var(--text-h)',
-                  fontFamily: 'var(--mono)',
-                  fontSize: b.isClicked ? '22px' : '16px',
-                  fontWeight: 800,
-                  letterSpacing: '0.01em',
-                  pointerEvents: 'none',
-                  textShadow: 'none',
-                  zIndex: 1,
-                  textAlign: 'center',
-                  padding: '8px',
-                  boxSizing: 'border-box',
-                  wordBreak: 'break-word',
-                  lineHeight: '1.25'
-                }}>
-                  {isContributor ? b.name : b.initials}
-                </div>
+                <span className="credits-bubble-text">{isContributor ? b.name : b.initials}</span>
               )}
-              {/* Bubble Name Label (Always Visible) */}
-              <div style={{
-                position: 'absolute',
-                top: 'calc(100% + 4px)',
-                left: '50%',
-                transform: 'translateX(-50%)',
-                color: 'var(--text-h)',
-                fontSize: '11px',
-                fontWeight: 600,
-                textAlign: 'center',
-                whiteSpace: 'nowrap',
-                pointerEvents: 'none',
-                textShadow: '0 1px 2px rgba(0,0,0,0.5)'
-              }}>
-                {b.name}
-              </div>
-            </div>
+            </button>
           );
         })
       )}
 
-      {/* Info Card Drawer (Redesigned Minimal UI) */}
       <AnimatePresence>
         {selectedBubble && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
+          <motion.aside
+            key={selectedBubble.id}
+            className="credits-inspector"
+            aria-live="polite"
+            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
+            exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
             transition={{ duration: 0.2 }}
-            style={{
-              position: 'absolute',
-              bottom: '24px',
-              left: '24px',
-              right: '24px',
-              zIndex: 30,
-              background: 'var(--bg)',
-              border: '1px solid var(--border)',
-              borderRadius: '16px',
-              padding: '20px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              color: 'var(--text-h)',
-              boxShadow: 'none'
-            }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <div className="credits-inspector-id">
               {selectedBubble.avatarUrl ? (
-                <img
-                  src={selectedBubble.avatarUrl}
-                  alt={selectedBubble.name}
-                  style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border)', boxShadow: 'none' }}
-                />
+                <span className="credits-inspector-avatar">
+                  <img src={selectedBubble.avatarUrl} alt="" draggable="false" />
+                </span>
               ) : (
-                <div style={{
-                  width: '56px',
-                  height: '56px',
-                  borderRadius: '50%',
-                  background: selectedBubble.color,
-                  border: '1px solid var(--border)',
-                  color: 'var(--text-h)',
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontFamily: 'var(--mono)',
-                  fontSize: '16px',
-                  fontWeight: 800,
-                  textAlign: 'center',
-                  lineHeight: '1.2',
-                  padding: '4px',
-                  boxShadow: 'none',
-                  wordBreak: 'break-word',
-                  textShadow: 'none'
-                }}>
+                <span
+                  className="credits-inspector-avatar"
+                  style={{ background: selectedBubble.color }}
+                >
                   {selectedBubble.initials}
-                </div>
+                </span>
               )}
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <h4 style={{ margin: 0, fontSize: '16px', fontWeight: 600, letterSpacing: '-0.01em', textShadow: 'none' }}>
-                    {selectedBubble.name}
-                  </h4>
-                  <span style={{
-                    fontSize: '10px',
-                    fontWeight: 500,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                    padding: '2px 6px',
-                    borderRadius: '4px',
-                    background: 'var(--code-bg)',
-                    color: 'var(--text-h)',
-                    border: '1px solid var(--border)',
-                    boxShadow: 'none'
-                  }}>
-                    {selectedBubble.type === 'contributor' ? 'Contributor' : 'Creator'}
-                  </span>
-                </div>
-                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text)', textShadow: 'none' }}>
-                  {selectedBubble.type === 'contributor'
-                    ? `${selectedBubble.count} commit${selectedBubble.count > 1 ? 's' : ''}`
-                    : `${selectedBubble.count} template${selectedBubble.count > 1 ? 's' : ''}`
-                  }
+              <div className="credits-inspector-text">
+                <p className="credits-inspector-name">{selectedBubble.name}</p>
+                <p className="credits-inspector-role">
+                  {selectedBubble.type === 'hub'
+                    ? 'iBooth'
+                    : selectedBubble.type === 'contributor'
+                      ? t('info.roleContributor')
+                      : t('info.roleCreator')}
+                  {' · '}
+                  {countLabel(selectedBubble)}
                 </p>
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div className="credits-inspector-actions">
               {selectedBubble.htmlUrl && (
                 <a
+                  className="credits-link"
                   href={selectedBubble.htmlUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    background: 'var(--code-bg)',
-                    border: '1px solid var(--border)',
-                    color: 'var(--text-h)',
-                    textDecoration: 'none',
-                    fontSize: '13px',
-                    fontWeight: 500,
-                    transition: 'background 0.2s',
-                    boxShadow: 'none',
-                    textShadow: 'none'
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = 'var(--border)'}
-                  onMouseLeave={(e) => e.currentTarget.style.background = 'var(--code-bg)'}
                 >
-                  View Profile <ExternalLink size={14} />
+                  {t('info.viewProfile')}
+                  <ExternalLink size={14} aria-hidden="true" />
                 </a>
               )}
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleBubbleClick(selectedBubble);
-                }}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--text)',
-                  cursor: 'pointer',
-                  padding: '8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'color 0.2s',
-                  boxShadow: 'none'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.color = 'var(--text-h)'}
-                onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text)'}
-                title="Close"
+                type="button"
+                className="credits-close"
+                onClick={closeDetails}
+                aria-label={t('info.closeDetails')}
+                title={t('info.closeDetails')}
               >
-                <X size={20} />
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
-          </motion.div>
+          </motion.aside>
         )}
       </AnimatePresence>
+      </div>
     </div>
   );
 }

@@ -24,6 +24,7 @@ import { AppShell } from '../components/AppShell.jsx';
 import { InteractiveDots } from '../components/InteractiveDots.jsx';
 import { SiteFooter } from '../components/SiteFooter.jsx';
 import './DownloadScreen.css';
+import { sweepToCatalog } from '../utils/sweepToCatalog.js';
 
 export default function ProductsScreen() {
   const { t } = useTranslation();
@@ -35,7 +36,7 @@ export default function ProductsScreen() {
       {[
         { label: t('landingNav.home'), icon: House, active: false, onClick: () => navigate('/') },
         { label: t('landingNav.products'), icon: Cube, active: true, onClick: () => navigate('/products') },
-        { label: t('landingNav.catalog'), icon: SquaresFour, active: false, featured: true, onClick: () => navigate('/catalog') },
+        { label: t('landingNav.catalog'), icon: SquaresFour, active: false, featured: true, onClick: (e) => sweepToCatalog(e, navigate) },
         { label: t('landingNav.downloads'), icon: DownloadSimple, active: false, onClick: () => navigate('/download') },
         { label: t('landingNav.info'), icon: Info, active: false, onClick: () => navigate('/info') }
       ].map((item) => {

@@ -29,6 +29,7 @@ import {
   Info
 } from '@phosphor-icons/react';
 import './DownloadScreen.css';
+import { sweepToCatalog } from '../utils/sweepToCatalog.js';
 
 const RELEASE_TAG = 'v0.0.7';
 const RELEASE_URL = `https://github.com/anywindo/iBooth/releases/tag/${RELEASE_TAG}`;
@@ -183,7 +184,7 @@ export default function DownloadScreen() {
       {[
         { label: t('landingNav.home'), icon: House, active: false, onClick: () => navigate('/') },
         { label: t('landingNav.products'), icon: Cube, active: false, onClick: () => navigate('/products') },
-        { label: t('landingNav.catalog'), icon: SquaresFour, active: false, featured: true, onClick: () => navigate('/catalog') },
+        { label: t('landingNav.catalog'), icon: SquaresFour, active: false, featured: true, onClick: (e) => sweepToCatalog(e, navigate) },
         { label: t('landingNav.downloads'), icon: DownloadSimple, active: true, onClick: () => navigate('/download') },
         { label: t('landingNav.info'), icon: Info, active: false, onClick: () => navigate('/info') }
       ].map((item) => {
@@ -250,59 +251,6 @@ export default function DownloadScreen() {
             animate={{ opacity: 1, y: 0, transition: { duration: reduceMotion ? 0.12 : 0.22, ease: [0.22, 1, 0.36, 1] } }}
             exit={{ opacity: 0, y: reduceMotion ? 0 : -6, transition: { duration: reduceMotion ? 0.08 : 0.14, ease: [0.4, 0, 1, 1] } }}
           >
-          {/* Full-bleed Top Hero: Upcoming Kiosk for Business */}
-          <section id="kiosk-mode" className="dl-kiosk-promo" aria-labelledby="dl-kiosk-heading">
-            <div className="dl-kiosk-top">
-              <div className="dl-kiosk-copy">
-                <h2 id="dl-kiosk-heading">
-                  <span className="dl-kiosk-title-lead">{t('download.kioskTitleLead')}</span>{' '}
-                  {t('download.kioskTitle')}
-                </h2>
-                <p className="dl-kiosk-desc">{t('download.kioskDesc')}</p>
-
-                <div className="dl-kiosk-actions">
-                  <a
-                    className="dl-btn dl-btn-light"
-                    href="https://github.com/anywindo/iBooth"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t('download.kioskCtaGithub')}
-                  </a>
-                </div>
-              </div>
-
-              <div className="dl-promo-media">
-                <div className="dl-hero-slides">
-                  {KIOSK_HERO_IMAGES.map((src, idx) => (
-                    <img
-                      key={src}
-                      src={src}
-                      alt={`${t('download.kioskPreviewAlt')} (${idx + 1}/${KIOSK_HERO_IMAGES.length})`}
-                      className={`dl-promo-img${idx === heroIndex ? ' is-active' : ''}`}
-                      loading={idx === 0 ? 'eager' : 'lazy'}
-                    />
-                  ))}
-                </div>
-                {KIOSK_HERO_IMAGES.length > 1 && (
-                  <div className="dl-hero-dots" role="tablist" aria-label={t('download.kioskPreviewAlt')}>
-                    {KIOSK_HERO_IMAGES.map((_, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        role="tab"
-                        aria-selected={idx === heroIndex}
-                        aria-label={`Slide ${idx + 1}`}
-                        className={`dl-hero-dot${idx === heroIndex ? ' is-active' : ''}`}
-                        onClick={() => setHeroIndex(idx)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-
           <div className="dl-container">
           {/* Direct Download */}
           <section className="dl-hero" aria-labelledby="dl-hero-title">
@@ -450,6 +398,62 @@ export default function DownloadScreen() {
             </div>
           </section>
 
+          </div>
+
+          {/* Full-bleed Hero: Upcoming Kiosk for Business */}
+          <section id="kiosk-mode" className="dl-kiosk-promo" aria-labelledby="dl-kiosk-heading">
+            <div className="dl-kiosk-top">
+              <div className="dl-kiosk-copy">
+                <h2 id="dl-kiosk-heading">
+                  <span className="dl-kiosk-title-lead">{t('download.kioskTitleLead')}</span>{' '}
+                  {t('download.kioskTitle')}
+                </h2>
+                <p className="dl-kiosk-desc">{t('download.kioskDesc')}</p>
+
+                <div className="dl-kiosk-actions">
+                  <a
+                    className="dl-btn dl-btn-light"
+                    href="https://github.com/anywindo/iBooth"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t('download.kioskCtaGithub')}
+                  </a>
+                </div>
+              </div>
+
+              <div className="dl-promo-media">
+                <div className="dl-hero-slides">
+                  {KIOSK_HERO_IMAGES.map((src, idx) => (
+                    <img
+                      key={src}
+                      src={src}
+                      alt={`${t('download.kioskPreviewAlt')} (${idx + 1}/${KIOSK_HERO_IMAGES.length})`}
+                      className={`dl-promo-img${idx === heroIndex ? ' is-active' : ''}`}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                    />
+                  ))}
+                </div>
+                {KIOSK_HERO_IMAGES.length > 1 && (
+                  <div className="dl-hero-dots" role="tablist" aria-label={t('download.kioskPreviewAlt')}>
+                    {KIOSK_HERO_IMAGES.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === heroIndex}
+                        aria-label={`Slide ${idx + 1}`}
+                        className={`dl-hero-dot${idx === heroIndex ? ' is-active' : ''}`}
+                        onClick={() => setHeroIndex(idx)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <div className="dl-container">
           {/* Kiosk Version (Unavailable at the moment) */}
           <section className="dl-section" aria-labelledby="dl-kiosk-ver-heading">
             <div className="dl-section-header">

@@ -13,6 +13,7 @@ import AuthScreen from './screens/AuthScreen.jsx';
 import PrivacyScreen from './screens/PrivacyScreen.jsx';
 import TermsScreen from './screens/TermsScreen.jsx';
 import CookieScreen from './screens/CookieScreen.jsx';
+import LicenseScreen from './screens/LicenseScreen.jsx';
 import DownloadScreen from './screens/DownloadScreen.jsx';
 import InfoScreen from './screens/InfoScreen.jsx';
 import ProductsScreen from './screens/ProductsScreen.jsx';
@@ -137,6 +138,7 @@ function AppContent() {
         <Route path="/terms" element={<TermsScreen />} />
         <Route path="/cookies" element={<CookieScreen />} />
         <Route path="/id/cookies" element={<CookieScreen />} />
+        <Route path="/license" element={<LicenseScreen />} />
       </Routes>
     </AnimatePresence>
   );
