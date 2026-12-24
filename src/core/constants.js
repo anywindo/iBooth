@@ -90,6 +90,7 @@ export const DEFAULT_KIOSK_SETTINGS = {
   paymentEnabled: true,
   paymentMerchantName: 'iBooth Studio',
   paymentAmountIdr: 25000,
+  paymentReprintAmountIdr: 15000,
   paymentSubtitle: 'Scan the QRIS code with your e-wallet or mobile banking app',
   // Main UI branding overrides (kiosk mode only)
   mainUiAccentColor: '#6d28d9',

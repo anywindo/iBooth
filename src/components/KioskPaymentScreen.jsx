@@ -36,7 +36,8 @@ export function KioskPaymentScreen({
   settings,
   onPaid,
   onCancel,
-  isPreview = false
+  isPreview = false,
+  amount
 }) {
   const { t, i18n } = useTranslation();
   const cfg = { ...DEFAULT_KIOSK_SETTINGS, ...(settings || {}) };
@@ -47,12 +48,13 @@ export function KioskPaymentScreen({
   const displayInstructions = !cfg.paymentSubtitle || cfg.paymentSubtitle === DEFAULT_KIOSK_SETTINGS.paymentSubtitle
     ? t('kiosk.payment.instructions')
     : cfg.paymentSubtitle;
+  const payableAmount = amount != null ? (Number(amount) || 0) : (Number(cfg.paymentAmountIdr) || 0);
 
   useEffect(() => {
     if (!isOpen) return;
     setIsConfirming(false);
     let cancelled = false;
-    const mockPayload = `QRIS-MOCK|MERCHANT:${cfg.paymentMerchantName || 'iBooth Studio'}|AMOUNT:${Number(cfg.paymentAmountIdr) || 0}|TS:${Date.now()}`;
+    const mockPayload = `QRIS-MOCK|MERCHANT:${cfg.paymentMerchantName || 'iBooth Studio'}|AMOUNT:${payableAmount}|TS:${Date.now()}`;
     QRCode.toDataURL(mockPayload, {
       width: 760,
       margin: 0,
@@ -70,7 +72,7 @@ export function KioskPaymentScreen({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, cfg.paymentMerchantName, cfg.paymentAmountIdr]);
+  }, [isOpen, cfg.paymentMerchantName, payableAmount]);
 
   const handleSimulatePaid = () => {
     if (isConfirming) return;
@@ -203,7 +205,7 @@ export function KioskPaymentScreen({
                 </div>
 
                 <div style={{ fontSize: 'clamp(52px, 6vw, 72px)', fontWeight: 800, lineHeight: 1.05, color: '#0f172a' }}>
-                  {formatIdr(cfg.paymentAmountIdr)}
+                  {formatIdr(payableAmount)}
                 </div>
 
                 {displayInstructions && (

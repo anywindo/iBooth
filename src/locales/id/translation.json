@@ -668,7 +668,8 @@
     },
     "print": {
       "printing": "Mencetak...",
-      "printed": "Sudah Dicetak"
+      "printed": "Sudah Dicetak",
+      "reprint": "Cetak Ulang"
     }
   },
   "settingsTabs": {
@@ -794,6 +795,7 @@
     "previewPayment": "Pratinjau Pembayaran",
     "merchantName": "Nama Merchant",
     "priceIdr": "Harga (IDR)",
+    "reprintPriceIdr": "Harga Cetak Ulang (IDR)",
     "paymentInstructions": "Instruksi Pembayaran",
     "brandingTitle": "Branding UI Utama Kiosk",
     "brandingDesc": "Sesuaikan header aplikasi utama dan warna aksen. Hanya diterapkan saat Mode Kiosk aktif dan otomatis kembali normal saat keluar.",

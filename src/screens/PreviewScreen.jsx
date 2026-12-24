@@ -7,6 +7,7 @@ import { AppShell } from '../components/AppShell.jsx';
 import { Button } from '../components/Button.jsx';
 import TemplateCanvas from '../components/TemplateCanvas.jsx';
 import Dialog from '../components/Dialog.jsx';
+import { KioskPaymentScreen } from '../components/KioskPaymentScreen.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Printer, Download, ArrowLeft, RotateCcw, LogOut, SlidersHorizontal, ChevronDown, ZoomIn, ZoomOut, Maximize, Minus, Plus, QrCode, Film, Image as ImageIcon, Images, Copy, Check, Loader2, Play, Pause, Clapperboard } from 'lucide-react';
 import QRCode from 'qrcode';
@@ -228,6 +229,9 @@ export default function PreviewScreen({ navigate }) {
   const [showNewSessionDialog, setShowNewSessionDialog] = useState(false);
   const [printCopies, setPrintCopies] = useState(1);
   const [printState, setPrintState] = useState('idle'); // 'idle' | 'printing' | 'printed'
+  const [showReprintPayment, setShowReprintPayment] = useState(false);
+  const kioskReprintPaymentRequired = Boolean(isKioskActive && kioskSettings?.paymentEnabled);
+  const kioskPrintLocked = Boolean(isKioskActive && printState === 'printed' && !kioskReprintPaymentRequired);
   const isBackToBoothLocked = isKioskActive && printState !== 'idle';
   const configuredMaxCopies = isKioskActive ? (Number(kioskSettings?.maxPrintCopies) || 0) : 0;
   const maxAllowedCopies = configuredMaxCopies > 0 ? Math.min(99, configuredMaxCopies) : 99;
@@ -777,8 +781,18 @@ export default function PreviewScreen({ navigate }) {
     img.src = session.image;
   }
 
-  function printFinal() {
-    if (printState !== 'idle') return;
+  function handlePrintClick() {
+    if (printState === 'printing') return;
+    if (printState === 'printed' && kioskReprintPaymentRequired) {
+      setShowReprintPayment(true);
+      return;
+    }
+    printFinal();
+  }
+
+  function printFinal(force = false) {
+    if (printState === 'printing') return;
+    if (!force && printState !== 'idle') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -1212,7 +1226,7 @@ export default function PreviewScreen({ navigate }) {
                       type="button"
                       className="touch-copies-btn"
                       aria-label={t('preview.decreaseCopies')}
-                      disabled={printState !== 'idle' || printCopies <= 1}
+                      disabled={printState === 'printing' || printCopies <= 1}
                       onClick={() => setPrintCopies((c) => Math.max(1, c - 1))}
                     >
                       <Minus size={18} />
@@ -1222,7 +1236,7 @@ export default function PreviewScreen({ navigate }) {
                       type="button"
                       className="touch-copies-btn"
                       aria-label={t('preview.increaseCopies')}
-                      disabled={printState !== 'idle' || printCopies >= maxAllowedCopies}
+                      disabled={printState === 'printing' || printCopies >= maxAllowedCopies}
                       onClick={() => setPrintCopies((c) => Math.min(maxAllowedCopies, c + 1))}
                     >
                       <Plus size={18} />
@@ -1232,16 +1246,16 @@ export default function PreviewScreen({ navigate }) {
                 <button
                   type="button"
                   className="primary touch-action-btn touch-action-hero"
-                  onClick={printFinal}
-                  disabled={printState !== 'idle'}
-                  style={printState !== 'idle' ? { opacity: 0.65, cursor: 'not-allowed' } : undefined}
+                  onClick={handlePrintClick}
+                  disabled={printState === 'printing' || kioskPrintLocked}
+                  style={(printState === 'printing' || kioskPrintLocked) ? { opacity: 0.5, filter: 'grayscale(1)', cursor: 'not-allowed' } : undefined}
                 >
                   <Printer size={22} />
                   <span>
                     {printState === 'printing'
                       ? t('kiosk.print.printing')
                       : printState === 'printed'
-                        ? t('kiosk.print.printed')
+                        ? (kioskReprintPaymentRequired ? t('kiosk.print.reprint') : t('kiosk.print.printed'))
                         : printCopies > 1
                           ? t('preview.printCopiesCount', { count: printCopies })
                           : t('preview.printPhoto')}
@@ -1635,6 +1649,19 @@ export default function PreviewScreen({ navigate }) {
             )}
           </div>
         </Dialog>
+      )}
+
+      {kioskReprintPaymentRequired && (
+        <KioskPaymentScreen
+          isOpen={showReprintPayment}
+          settings={kioskSettings}
+          amount={kioskSettings?.paymentReprintAmountIdr ?? 15000}
+          onPaid={() => {
+            setShowReprintPayment(false);
+            printFinal(true);
+          }}
+          onCancel={() => setShowReprintPayment(false)}
+        />
       )}
     </AppShell>
   );

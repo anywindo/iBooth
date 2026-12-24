@@ -658,7 +658,8 @@
     },
     "print": {
       "printing": "Printing...",
-      "printed": "Printed"
+      "printed": "Printed",
+      "reprint": "Reprint"
     }
   },
   "settingsTabs": {
@@ -784,6 +785,7 @@
     "previewPayment": "Preview Payment",
     "merchantName": "Merchant Name",
     "priceIdr": "Price (IDR)",
+    "reprintPriceIdr": "Reprint Price (IDR)",
     "paymentInstructions": "Payment Instructions",
     "brandingTitle": "Kiosk Main UI Branding",
     "brandingDesc": "Customize the main app header and accent color. Applied only while Kiosk Mode is active and automatically reverted when you exit.",
