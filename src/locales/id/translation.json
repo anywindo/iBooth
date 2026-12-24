@@ -103,7 +103,7 @@
     "camera": "Kamera {{number}}",
     "allReady": "Semua {{count}} foto siap",
     "shotOf": "Foto {{current}} dari {{total}}",
-    "tapSlot": "Ketuk slot untuk memilih",
+    "tapSlot": "Ketuk untuk pilih · seret untuk tukar",
     "actionsAria": "Foto dan selesai",
     "finish": "Selesai",
     "finishTitle": "Buat strip foto jadi",
