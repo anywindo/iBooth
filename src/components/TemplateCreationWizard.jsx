@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { X, Upload, Sparkles, FileEdit, Check, ArrowRight } from 'lucide-react';
 import { Button } from './Button.jsx';
 import { Select } from './ui/Select.jsx';
@@ -30,6 +31,7 @@ function readImageSize(src) {
 }
 
 export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
+  const { t } = useTranslation();
   const { user } = useAuthStore();
   const [step, setStep] = useState('choose'); // 'choose', 'simplified'
   const [name, setName] = useState('');
@@ -122,13 +124,13 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
 
       if (result.slots && result.slots.length > 0) {
         setAnalyzedSlots(result.slots);
-        showToast(`AI detected ${result.slots.length} slots.`, 'success');
+        showToast(t('templateWizard.toastAiDetected', { count: result.slots.length }), 'success');
       } else {
-        showToast('AI could not detect slots clearly.', 'warning');
+        showToast(t('templateWizard.toastAiNoSlots'), 'warning');
       }
     } catch (err) {
       console.error(err);
-      showToast('Error analyzing image', 'error');
+      showToast(t('templateWizard.toastAnalyzeError'), 'error');
     } finally {
       setIsAnalyzing(false);
     }
@@ -136,19 +138,19 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
 
   const handleSavePublish = async () => {
     if (!name.trim()) {
-      showToast('Please enter a template name', 'warning');
+      showToast(t('templateWizard.toastEnterName'), 'warning');
       return;
     }
     if (!frameImage) {
-      showToast('Please upload a frame image', 'warning');
+      showToast(t('templateWizard.toastUploadFrame'), 'warning');
       return;
     }
     if (analyzedSlots.length === 0) {
-      showToast('No slots detected. Use Advanced Editor to add them manually.', 'warning');
+      showToast(t('templateWizard.toastNoSlotsUseAdvanced'), 'warning');
       return;
     }
     if (!isElectron() && !user?.id) {
-      showToast('Please log in to publish templates to the cloud.', 'warning');
+      showToast(t('templateWizard.toastLoginToPublish'), 'warning');
       return;
     }
 
@@ -176,13 +178,13 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
       };
 
       const { success, error } = await saveTemplate(newTemplate, user?.id || 'local', null);
-      if (!success) throw new Error(error || 'Failed to save');
+      if (!success) throw new Error(error || t('templateWizard.toastSaveFailed'));
 
-      showToast('Template published successfully!', 'success');
+      showToast(t('templateWizard.toastPublished'), 'success');
       handleClose();
     } catch (err) {
       console.error(err);
-      showToast('Error publishing template', 'error');
+      showToast(t('templateWizard.toastPublishError'), 'error');
     } finally {
       setIsSaving(false);
     }
@@ -212,7 +214,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
             {/* Header */}
             <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg)' }}>
               <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: 'var(--text-h)' }}>
-                {step === 'choose' ? 'Create New Template' : 'Simplified Editor'}
+                {step === 'choose' ? t('templateWizard.titleCreate') : t('templateWizard.titleSimplified')}
               </h2>
               <Button variant="ghost" onClick={handleClose} style={{ padding: '6px' }}><X size={18} /></Button>
             </div>
@@ -230,8 +232,8 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                     <div style={{ background: 'var(--accent-bg)', width: '40px', height: '40px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>
                       <Sparkles size={20} />
                     </div>
-                    <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-h)' }}>Simplified Editor</h3>
-                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--text)', lineHeight: 1.5 }}>Upload an image and let AI detect slots automatically. Fast and easy.</p>
+                    <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-h)' }}>{t('templateWizard.simplifiedTitle')}</h3>
+                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--text)', lineHeight: 1.5 }}>{t('templateWizard.simplifiedDesc')}</p>
                   </button>
 
                   <button
@@ -242,8 +244,8 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                     <div style={{ background: 'rgba(255,255,255,0.05)', width: '40px', height: '40px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text)' }}>
                       <FileEdit size={20} />
                     </div>
-                    <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-h)' }}>Advanced Editor</h3>
-                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--text)', lineHeight: 1.5 }}>Start from scratch with full manual control over slots, metadata, and design.</p>
+                    <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-h)' }}>{t('templateWizard.advancedTitle')}</h3>
+                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--text)', lineHeight: 1.5 }}>{t('templateWizard.advancedDesc')}</p>
                   </button>
                 </div>
               )}
@@ -253,29 +255,29 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                   {/* Left Column: Form */}
                   <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '20px' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Template Name</label>
+                      <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>{t('templateWizard.nameLabel')}</label>
                       <input
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="e.g. Vintage Photobooth"
+                        placeholder={t('templateWizard.namePlaceholder')}
                         style={{ boxSizing: 'border-box', height: '42px', padding: '0 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none', width: '100%' }}
                       />
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Description</label>
+                      <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>{t('templateWizard.descriptionLabel')}</label>
                       <textarea
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        placeholder="Template description..."
+                        placeholder={t('templateWizard.descriptionPlaceholder')}
                         style={{ boxSizing: 'border-box', minHeight: '80px', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none', width: '100%', resize: 'vertical' }}
                       />
                     </div>
 
                     <div style={{ display: 'flex', gap: '16px' }}>
                       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Theme</label>
+                        <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>{t('templateWizard.themeLabel')}</label>
                         <Select
                           value={theme}
                           onChange={(e) => setTheme(e.target.value)}
@@ -287,7 +289,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                         </Select>
                       </div>
                       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Color Style</label>
+                        <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>{t('templateWizard.colorStyleLabel')}</label>
                         <Select
                           value={colorStyle}
                           onChange={(e) => setColorStyle(e.target.value)}
@@ -301,12 +303,12 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Tags (comma separated)</label>
+                      <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>{t('templateWizard.tagsLabel')}</label>
                       <input
                         type="text"
                         value={tags}
                         onChange={(e) => setTags(e.target.value)}
-                        placeholder="e.g. minimal, polaroid, clean"
+                        placeholder={t('templateWizard.tagsPlaceholder')}
                         style={{ boxSizing: 'border-box', height: '42px', padding: '0 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', fontSize: '14px', outline: 'none', width: '100%' }}
                       />
                     </div>
@@ -314,7 +316,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
 
                   {/* Right Column: Frame Image */}
                   <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '280px' }}>
-                    <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>Frame Image</label>
+                    <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>{t('templateWizard.frameImageLabel')}</label>
 
 
                     {!frameImage ? (
@@ -337,9 +339,9 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                           <>
                             <Upload size={24} color="var(--text)" />
                             <div style={{ textAlign: 'center' }}>
-                              <p style={{ margin: '0 0 4px 0', fontWeight: 600, color: 'var(--text-h)' }}>Click to upload frame</p>
-                              <p style={{ margin: 0, fontSize: '12px', color: 'var(--text)' }}>PNG with transparent windows</p>
-                              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text)' }}>or drag and drop a file here</p>
+                              <p style={{ margin: '0 0 4px 0', fontWeight: 600, color: 'var(--text-h)' }}>{t('templateWizard.clickUpload')}</p>
+                              <p style={{ margin: 0, fontSize: '12px', color: 'var(--text)' }}>{t('templateWizard.uploadHint')}</p>
+                              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text)' }}>{t('templateWizard.dragDropHint')}</p>
                             </div>
                           </>
                         )}
@@ -347,7 +349,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                     ) : (
                       <div style={{ position: 'relative', border: '1px solid var(--border)', borderRadius: '8px', background: 'var(--code-bg)', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '20px', minHeight: '200px' }}>
                         <div style={{ position: 'relative', width: 'auto', height: '100%', maxHeight: '300px', aspectRatio: `${frameSize.width}/${frameSize.height}` }}>
-                          <img src={frameImage} alt="Frame preview" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                          <img src={frameImage} alt={t('templateWizard.framePreviewAlt')} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                           {/* AI Slots Overlay */}
                           {analyzedSlots.map((slot, index) => (
                             <div key={slot.id} style={{
@@ -360,7 +362,7 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
                               background: 'rgba(var(--accent-rgb), 0.2)',
                               display: 'flex', alignItems: 'center', justifyContent: 'center'
                             }}>
-                              <span style={{ background: 'var(--accent)', color: '#fff', fontSize: '10px', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>Slot {index + 1}</span>
+                              <span style={{ background: 'var(--accent)', color: '#fff', fontSize: '10px', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>{t('templateWizard.slotLabel', { number: index + 1 })}</span>
                             </div>
                           ))}
                         </div>
@@ -384,13 +386,13 @@ export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
             {/* Footer */}
             {step === 'simplified' && (
               <div style={{ padding: '16px 24px', borderTop: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Button variant="ghost" onClick={() => setStep('choose')}>Back</Button>
+                <Button variant="ghost" onClick={() => setStep('choose')}>{t('templateWizard.back')}</Button>
                 <div style={{ display: 'flex', gap: '12px' }}>
                   <Button variant="secondary" onClick={handleOpenAdvanced} disabled={isSaving || isAnalyzing}>
-                    <FileEdit size={16} /> Open in Advanced Editor
+                    <FileEdit size={16} /> {t('templateWizard.openAdvanced')}
                   </Button>
                   <Button variant="primary" onClick={handleSavePublish} disabled={isSaving || isAnalyzing || !frameImage}>
-                    {isSaving ? 'Publishing...' : <><Check size={16} /> Save & Publish</>}
+                    {isSaving ? t('templateWizard.publishing') : <><Check size={16} /> {t('templateWizard.savePublish')}</>}
                   </Button>
                 </div>
               </div>
