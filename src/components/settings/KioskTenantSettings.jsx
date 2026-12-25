@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Copy, Check, QrCode, RefreshCw, LogOut, Link2 } from 'lucide-react';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { HigSettingsPane, HigSettingsHeader, HigSettingsSection, HigSettingsRow, HigSwitch } from '../ui/HigSettings.jsx';
@@ -10,6 +11,7 @@ import { useStore } from '../../core/useStore.js';
 import { formatRupiah } from '../../core/kioskApi.js';
 
 export function KioskTenantSettings() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const login = useAuthStore((s) => s.login);
   const logout = useAuthStore((s) => s.logout);
@@ -81,7 +83,7 @@ export function KioskTenantSettings() {
     e.preventDefault();
     setAuthError('');
     if (turnstileSiteKey && !captchaToken) {
-      setAuthError('Silakan selesaikan verifikasi Turnstile terlebih dahulu.');
+      setAuthError(t('settingsTabs.tenantPayment.turnstileRequired'));
       return;
     }
 
@@ -92,7 +94,7 @@ export function KioskTenantSettings() {
     const res = await login({ email, password, captchaToken: token });
     if (!res.success) {
       resetCaptcha();
-      setAuthError(res.error || 'Login gagal');
+      setAuthError(res.error || t('settingsTabs.tenantPayment.loginFailed'));
       setAuthBusy(false);
       return;
     }
@@ -101,9 +103,9 @@ export function KioskTenantSettings() {
 
     const reg = await registerDevice({ customName });
     if (reg.ok) {
-      showToast('Akun tenant & perangkat berhasil terhubung!', 'success');
+      showToast(t('settingsTabs.tenantPayment.loginAndRegisterSuccess'), 'success');
     } else {
-      showToast(reg.error || 'Login berhasil, tetapi registrasi perangkat gagal.', 'warning');
+      showToast(reg.error || t('settingsTabs.tenantPayment.loginSuccessRegisterFailed'), 'warning');
     }
     setPassword('');
     setAuthBusy(false);
@@ -112,31 +114,33 @@ export function KioskTenantSettings() {
   const handleTenantLogout = async () => {
     await resetLocalBindingOnLogout();
     await logout();
-    showToast('Akun penyewa dikeluarkan. Silakan login dengan akun baru.', 'info');
+    showToast(t('settingsTabs.tenantPayment.logoutSuccess'), 'info');
   };
 
   return (
     <HigSettingsPane>
-      <HigSettingsHeader icon={<QrCode size={20} />} title="Pembayaran QRIS (iBooth Dash)" />
+      <HigSettingsHeader icon={<QrCode size={20} />} title={t('settingsTabs.paymentTitle')} />
 
       <HigSettingsSection
-        title="Mode Operasional Kiosk"
-        footer="Jika aktif, pelanggan wajib membayar QRIS dinamis melalui iBooth Dash sebelum sesi kamera dimulai."
+        title={t('settingsTabs.tenantPayment.operationalSectionTitle')}
+        footer={t('settingsTabs.tenantPayment.operationalSectionFooter')}
       >
-        <HigSettingsRow label="Mode Kiosk Berbayar (QRIS)">
+        <HigSettingsRow label={t('settingsTabs.tenantPayment.paidKioskMode')}>
           <HigSwitch
             checked={kioskModeEnabled}
             disabled={isSyncing}
             onChange={async (checked) => {
               const res = await setKioskModeEnabled(checked);
               if (!res.ok) {
-                showToast(res.error || 'Gagal mengubah mode kiosk', 'error');
+                showToast(res.error || t('settingsTabs.tenantPayment.paidKioskError'), 'error');
               } else {
                 if (setKioskSettings) {
                   setKioskSettings({ ...kioskSettings, paymentEnabled: checked });
                 }
                 showToast(
-                  checked ? 'Mode Kiosk Berbayar diaktifkan.' : 'Mode Kiosk Berbayar dimatikan.',
+                  checked
+                    ? t('settingsTabs.tenantPayment.paidKioskEnabled')
+                    : t('settingsTabs.tenantPayment.paidKioskDisabled'),
                   'success'
                 );
               }
@@ -144,7 +148,7 @@ export function KioskTenantSettings() {
           />
         </HigSettingsRow>
 
-        <HigSettingsRow label="Device ID Mesin">
+        <HigSettingsRow label={t('settingsTabs.tenantPayment.deviceIdLabel')}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <code style={{ fontSize: '12px', opacity: 0.85 }}>{deviceId || '...'}</code>
             <Button type="button" variant="secondary" onClick={handleCopyDeviceId}>
@@ -153,38 +157,43 @@ export function KioskTenantSettings() {
           </div>
         </HigSettingsRow>
 
-        <HigSettingsRow label="Nama Perangkat" htmlFor="kiosk-device-name">
+        <HigSettingsRow label={t('settingsTabs.tenantPayment.deviceNameLabel')} htmlFor="kiosk-device-name">
           <div className="hig-row-control--compact">
             <Input
               id="kiosk-device-name"
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
-              placeholder="Booth 1 - Mall"
+              placeholder={t('settingsTabs.tenantPayment.deviceNamePlaceholder')}
             />
           </div>
         </HigSettingsRow>
 
         {setKioskSettings && (
-          <HigSettingsRow label="Teks Instruksi QRIS" htmlFor="kiosk-payment-subtitle" stacked>
+          <HigSettingsRow label={t('settingsTabs.tenantPayment.qrisInstructionLabel')} htmlFor="kiosk-payment-subtitle" stacked>
             <Input
               id="kiosk-payment-subtitle"
               type="text"
               value={kioskSettings?.paymentSubtitle ?? ''}
               onChange={(e) => setKioskSettings({ ...kioskSettings, paymentSubtitle: e.target.value })}
-              placeholder="Scan menggunakan GoPay, OVO, DANA, ShopeePay, atau mobile banking berlogo QRIS."
+              placeholder={t('settingsTabs.tenantPayment.qrisInstructionPlaceholder')}
             />
           </HigSettingsRow>
         )}
 
-        <HigSettingsRow label="Status & Harga Aktif">
+        <HigSettingsRow label={t('settingsTabs.tenantPayment.statusAndPriceLabel')}>
           <div style={{ fontSize: '13px', textAlign: 'right' }}>
             <div>
-              <strong>{kioskUuid ? 'Terhubung' : 'Belum Terdaftar'}</strong> • Lisensi:{' '}
-              <strong>{licenseStatus}</strong>
-              {maintenanceMode ? ' • Maintenance' : ''}
+              <strong>
+                {kioskUuid
+                  ? t('settingsTabs.tenantPayment.statusConnected')
+                  : t('settingsTabs.tenantPayment.statusUnregistered')}
+              </strong>{' '}
+              • {t('settingsTabs.tenantPayment.licenseLabel')}: <strong>{licenseStatus}</strong>
+              {maintenanceMode ? ` • ${t('settingsTabs.tenantPayment.maintenanceBadge')}` : ''}
             </div>
             <div style={{ opacity: 0.72, fontSize: '12px' }}>
-              {merchantName || '-'} • {formatRupiah(defaultPriceIdr)} • Cetak lokal: {printCount}
+              {merchantName || '-'} • {formatRupiah(defaultPriceIdr)} •{' '}
+              {t('settingsTabs.tenantPayment.localPrints', { count: printCount })}
             </div>
           </div>
         </HigSettingsRow>
@@ -204,11 +213,11 @@ export function KioskTenantSettings() {
                 disabled={isSyncing}
                 onClick={async () => {
                   const res = await sendHeartbeat();
-                  if (res) showToast('Heartbeat & sinkronisasi berhasil.', 'success');
+                  if (res) showToast(t('settingsTabs.tenantPayment.heartbeatSuccess'), 'success');
                 }}
               >
                 <RefreshCw size={14} />
-                <span>Tes Heartbeat</span>
+                <span>{t('settingsTabs.tenantPayment.testHeartbeat')}</span>
               </Button>
               <Button
                 type="button"
@@ -216,12 +225,16 @@ export function KioskTenantSettings() {
                 disabled={isSyncing}
                 onClick={async () => {
                   const res = await registerDevice({ customName });
-                  if (res.ok) showToast('Perangkat tersinkron ke tenant.', 'success');
+                  if (res.ok) showToast(t('settingsTabs.tenantPayment.deviceSynced'), 'success');
                   else showToast(res.error, 'error');
                 }}
               >
                 <Link2 size={14} />
-                <span>{kioskUuid ? 'Perbarui Perangkat' : 'Daftarkan Mesin'}</span>
+                <span>
+                  {kioskUuid
+                    ? t('settingsTabs.tenantPayment.updateDevice')
+                    : t('settingsTabs.tenantPayment.registerDevice')}
+                </span>
               </Button>
             </div>
           </HigSettingsRow>
@@ -229,12 +242,12 @@ export function KioskTenantSettings() {
       </HigSettingsSection>
 
       <HigSettingsSection
-        title="Akun Penyewa (Tenant)"
-        footer="Untuk pindah kepemilikan sewa, lakukan Unbind di dashboard pemilik lama lalu logout di sini."
+        title={t('settingsTabs.tenantPayment.tenantSectionTitle')}
+        footer={t('settingsTabs.tenantPayment.tenantSectionFooter')}
       >
         {!isTenantLoggedIn ? (
           <form onSubmit={handleTenantLogin} style={{ width: '100%' }}>
-            <HigSettingsRow label="Email Tenant" htmlFor="tenant-email">
+            <HigSettingsRow label={t('settingsTabs.tenantPayment.tenantEmailLabel')} htmlFor="tenant-email">
               <div className="hig-row-control--compact">
                 <Input
                   id="tenant-email"
@@ -247,7 +260,7 @@ export function KioskTenantSettings() {
               </div>
             </HigSettingsRow>
 
-            <HigSettingsRow label="Password" htmlFor="tenant-password">
+            <HigSettingsRow label={t('settingsTabs.tenantPayment.passwordLabel')} htmlFor="tenant-password">
               <div className="hig-row-control--compact">
                 <Input
                   id="tenant-password"
@@ -261,8 +274,8 @@ export function KioskTenantSettings() {
             </HigSettingsRow>
 
             <HigSettingsRow
-              label="Ingat Saya (Remember Me)"
-              description="Simpan sesi terenkripsi & email tenant saat aplikasi ditutup"
+              label={t('settingsTabs.tenantPayment.rememberMeLabel')}
+              description={t('settingsTabs.tenantPayment.rememberMeDesc')}
             >
               <HigSwitch
                 checked={rememberMe}
@@ -305,24 +318,26 @@ export function KioskTenantSettings() {
                     if (!res.success) showToast(res.error, 'error');
                   }}
                 >
-                  Login dengan Google
+                  {t('settingsTabs.tenantPayment.signInGoogle')}
                 </Button>
                 <Button type="submit" variant="primary" disabled={authBusy}>
-                  {authBusy ? 'Menghubungkan...' : 'Login & Hubungkan Mesin'}
+                  {authBusy
+                    ? t('settingsTabs.tenantPayment.connecting')
+                    : t('settingsTabs.tenantPayment.signInAndConnect')}
                 </Button>
               </div>
             </HigSettingsRow>
           </form>
         ) : (
           <>
-            <HigSettingsRow label="Akun Aktif">
+            <HigSettingsRow label={t('settingsTabs.tenantPayment.activeAccountLabel')}>
               <div style={{ fontSize: '13px', fontWeight: 600 }}>{user.email}</div>
             </HigSettingsRow>
             <HigSettingsRow>
               <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
                 <Button type="button" variant="danger" onClick={handleTenantLogout}>
                   <LogOut size={14} />
-                  <span>Logout Akun Penyewa</span>
+                  <span>{t('settingsTabs.tenantPayment.logoutTenant')}</span>
                 </Button>
               </div>
             </HigSettingsRow>
