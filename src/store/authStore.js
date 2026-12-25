@@ -312,9 +312,15 @@ export const useAuthStore = create((set, get) => {
           Boolean(window.electronAPI?.auth?.openExternal) &&
           Boolean(window.electronAPI?.localServerPort);
 
-        const redirectTo = useExternal
-          ? `http://127.0.0.1:${window.electronAPI.localServerPort}/auth/callback`
-          : `${window.location.origin}/profile`;
+        let redirectTo = `${window.location.origin}/profile`;
+        if (useExternal) {
+          if (window.electronAPI?.auth?.prepareOAuthCallback) {
+            const prepared = await window.electronAPI.auth.prepareOAuthCallback();
+            redirectTo = prepared.callbackUrl;
+          } else {
+            redirectTo = `http://127.0.0.1:${window.electronAPI.localServerPort}/auth/callback`;
+          }
+        }
 
         const result = await supabase.auth.signInWithOAuth({
           provider: 'google',

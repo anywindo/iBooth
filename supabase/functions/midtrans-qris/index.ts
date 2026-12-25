@@ -27,7 +27,7 @@ function getServiceSupabase() {
 }
 
 function generateOrderId(): string {
-  const bytes = new Uint8Array(2);
+  const bytes = new Uint8Array(6);
   crypto.getRandomValues(bytes);
   const suffix = Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -81,6 +81,33 @@ Deno.serve(async (req) => {
     : "https://api.sandbox.midtrans.com";
   const authHeader = `Basic ${btoa(`${serverKey}:`)}`;
   const supabase = getServiceSupabase();
+
+  if (!supabase) {
+    return jsonResponse({ error: "Supabase service client not configured" }, 500);
+  }
+
+  const reqAuth = req.headers.get("authorization") || "";
+  const bearerMatch = reqAuth.match(/^Bearer\s+(.+)$/i);
+  const jwt = bearerMatch ? bearerMatch[1].trim() : "";
+  if (!jwt) {
+    return jsonResponse({ error: "Unauthorized: missing Bearer token" }, 401);
+  }
+
+  const { data: userData, error: userErr } = await supabase.auth.getUser(jwt);
+  if (userErr || !userData?.user) {
+    return jsonResponse({ error: "Unauthorized: invalid token" }, 401);
+  }
+
+  const { data: membership, error: memberErr } = await supabase
+    .from("tenant_members")
+    .select("tenant_id")
+    .eq("user_id", userData.user.id)
+    .limit(1)
+    .maybeSingle();
+
+  if (memberErr || !membership) {
+    return jsonResponse({ error: "Forbidden: tenant membership required" }, 403);
+  }
 
   try {
     const body = await req.json();

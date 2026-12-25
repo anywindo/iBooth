@@ -1,8 +1,9 @@
 import { app, BrowserWindow, shell, ipcMain, Menu, nativeTheme, net } from 'electron';
-import { join, extname } from 'path';
+import { join, extname, resolve as resolvePath, sep as pathSep } from 'path';
 import http from 'http';
 import fs from 'fs';
 import os from 'os';
+import crypto from 'crypto';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
 import { initStorage, listTemplates, saveTemplate, deleteTemplate, importFrame } from '../services/fileStorage.js';
 import { printImage, convertToCmyk, getPrinterOptions } from '../services/printer.js';
@@ -26,6 +27,64 @@ import logoLight from '../../src/assets/ibootlogo-cb.png?asset';
 let localServerPort = 0;
 let activeMainWindow = null;
 let isKioskMode = false;
+
+const OAUTH_NONCE_TTL_MS = 10 * 60 * 1000;
+let pendingOAuthNonce = null;
+let pendingOAuthNonceExpiresAt = 0;
+
+function createOAuthCallbackNonce() {
+  pendingOAuthNonce = crypto.randomBytes(32).toString('hex');
+  pendingOAuthNonceExpiresAt = Date.now() + OAUTH_NONCE_TTL_MS;
+  return pendingOAuthNonce;
+}
+
+function isValidOAuthNonce(candidate) {
+  if (
+    !pendingOAuthNonce ||
+    Date.now() > pendingOAuthNonceExpiresAt ||
+    typeof candidate !== 'string' ||
+    candidate.length !== pendingOAuthNonce.length
+  ) {
+    return false;
+  }
+  try {
+    return crypto.timingSafeEqual(
+      Buffer.from(candidate, 'utf8'),
+      Buffer.from(pendingOAuthNonce, 'utf8')
+    );
+  } catch {
+    return false;
+  }
+}
+
+function getAllowedLocalMediaDirs() {
+  const userData = app.getPath('userData');
+  return [
+    resolvePath(userData, 'templates'),
+    resolvePath(userData, 'sessions'),
+  ];
+}
+
+function isPathInsideDir(targetRealPath, dirPath) {
+  let dirRealPath;
+  try {
+    dirRealPath = fs.realpathSync(dirPath);
+  } catch {
+    dirRealPath = resolvePath(dirPath);
+  }
+  return targetRealPath === dirRealPath || targetRealPath.startsWith(dirRealPath + pathSep);
+}
+
+function getAllowedRendererOrigin() {
+  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+    try {
+      return new URL(process.env['ELECTRON_RENDERER_URL']).origin;
+    } catch {
+      return null;
+    }
+  }
+  return `http://127.0.0.1:${localServerPort}`;
+}
 
 function applyKioskMode(win, enabled) {
   if (!win || win.isDestroyed()) return false;
@@ -136,7 +195,8 @@ async function checkForAppUpdate() {
   return getUpdateSnapshot();
 }
 
-function renderAuthCallbackHtml() {
+function renderAuthCallbackHtml(nonce) {
+  const safeNonce = JSON.stringify(String(nonce || ''));
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -159,6 +219,7 @@ function renderAuthCallbackHtml() {
       const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
       const queryParams = new URLSearchParams(window.location.search.replace(/^\\?/, ''));
       const payload = {
+        nonce: ${safeNonce},
         access_token: hashParams.get('access_token') || queryParams.get('access_token'),
         refresh_token: hashParams.get('refresh_token') || queryParams.get('refresh_token'),
         code: queryParams.get('code') || hashParams.get('code'),
@@ -166,11 +227,14 @@ function renderAuthCallbackHtml() {
         error_description: hashParams.get('error_description') || queryParams.get('error_description')
       };
       try {
-        await fetch('/auth/callback/token', {
+        const resp = await fetch('/auth/callback/token', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
+        if (!resp.ok) {
+          throw new Error('Callback rejected');
+        }
         if (payload.error) {
           document.getElementById('title').textContent = 'Sign-in failed';
           document.getElementById('desc').textContent = payload.error_description || payload.error;
@@ -193,16 +257,35 @@ function startLocalServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       try {
-        const parsedUrl = new URL(req.url, `http://127.0.0.1`);
+        const expectedHost = `127.0.0.1:${localServerPort}`;
+        if (!localServerPort || req.headers.host !== expectedHost) {
+          res.writeHead(403);
+          res.end('Forbidden');
+          return;
+        }
+
+        const parsedUrl = new URL(req.url, `http://${expectedHost}`);
 
         // Handle OAuth callback from external browser
         if (parsedUrl.pathname === '/auth/callback' && req.method === 'GET') {
+          const nonce = parsedUrl.searchParams.get('nonce') || '';
+          if (!isValidOAuthNonce(nonce)) {
+            res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+            res.end('Invalid or expired sign-in session. Please retry from iBooth.');
+            return;
+          }
           res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-          res.end(renderAuthCallbackHtml());
+          res.end(renderAuthCallbackHtml(nonce));
           return;
         }
 
         if (parsedUrl.pathname === '/auth/callback/token' && req.method === 'POST') {
+          const origin = req.headers.origin;
+          if (origin && origin !== `http://${expectedHost}`) {
+            res.writeHead(403, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: 'Forbidden origin' }));
+            return;
+          }
           let rawBody = '';
           let tooLarge = false;
           req.on('data', (chunk) => {
@@ -220,8 +303,18 @@ function startLocalServer() {
             }
             try {
               const payload = JSON.parse(rawBody || '{}');
+              if (!isValidOAuthNonce(payload?.nonce)) {
+                res.writeHead(403, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: 'Invalid or expired OAuth nonce' }));
+                return;
+              }
+              // Consume nonce immediately (single-use)
+              pendingOAuthNonce = null;
+              pendingOAuthNonceExpiresAt = 0;
+
+              const { nonce: _discarded, ...authPayload } = payload;
               if (activeMainWindow && !activeMainWindow.isDestroyed()) {
-                activeMainWindow.webContents.send('auth:callback', payload);
+                activeMainWindow.webContents.send('auth:callback', authPayload);
                 if (activeMainWindow.isMinimized()) activeMainWindow.restore();
                 activeMainWindow.show();
                 activeMainWindow.focus();
@@ -236,29 +329,58 @@ function startLocalServer() {
           return;
         }
         
-        // Handle local media securely without file://
-        if (parsedUrl.pathname.startsWith('/local-media')) {
+        // Handle local media securely without file:// (restricted to app media dirs)
+        if (parsedUrl.pathname === '/local-media' && req.method === 'GET') {
           const filePath = parsedUrl.searchParams.get('path');
           if (!filePath || !fs.existsSync(filePath)) {
             res.writeHead(404);
             res.end('Not found');
             return;
           }
-          
-          const ext = extname(filePath).toLowerCase();
+
+          let realPath;
+          try {
+            realPath = fs.realpathSync(filePath);
+          } catch {
+            res.writeHead(404);
+            res.end('Not found');
+            return;
+          }
+
+          const allowedDirs = getAllowedLocalMediaDirs();
+          if (!allowedDirs.some((dir) => isPathInsideDir(realPath, dir))) {
+            res.writeHead(403);
+            res.end('Forbidden');
+            return;
+          }
+
+          const ext = extname(realPath).toLowerCase();
           const mimeTypes = {
             '.png': 'image/png',
             '.jpg': 'image/jpeg',
             '.jpeg': 'image/jpeg',
             '.gif': 'image/gif',
-            '.svg': 'image/svg+xml'
+            '.svg': 'image/svg+xml',
+            '.webp': 'image/webp'
           };
-          
-          res.writeHead(200, {
-            'Content-Type': mimeTypes[ext] || 'application/octet-stream',
-            'Access-Control-Allow-Origin': '*'
-          });
-          fs.createReadStream(filePath).pipe(res);
+          if (!mimeTypes[ext]) {
+            res.writeHead(403);
+            res.end('Forbidden file type');
+            return;
+          }
+
+          const headers = {
+            'Content-Type': mimeTypes[ext],
+          };
+          const reqOrigin = req.headers.origin;
+          const allowedOrigin = getAllowedRendererOrigin();
+          if (reqOrigin && allowedOrigin && reqOrigin === allowedOrigin) {
+            headers['Access-Control-Allow-Origin'] = allowedOrigin;
+            headers['Vary'] = 'Origin';
+          }
+
+          res.writeHead(200, headers);
+          fs.createReadStream(realPath).pipe(res);
           return;
         }
 
@@ -266,10 +388,15 @@ function startLocalServer() {
         if (!is.dev) {
           let reqPath = parsedUrl.pathname;
           if (reqPath === '/') reqPath = '/index.html';
-          
-          let staticPath = join(__dirname, '../renderer', reqPath);
-          if (!fs.existsSync(staticPath)) {
-            staticPath = join(__dirname, '../renderer/index.html'); // SPA fallback
+
+          const rendererRoot = resolvePath(__dirname, '../renderer');
+          let staticPath = resolvePath(rendererRoot, `.${reqPath}`);
+          if (
+            (!staticPath.startsWith(rendererRoot + pathSep) && staticPath !== rendererRoot) ||
+            !fs.existsSync(staticPath) ||
+            fs.statSync(staticPath).isDirectory()
+          ) {
+            staticPath = join(rendererRoot, 'index.html'); // SPA fallback
           }
           
           const ext = extname(staticPath).toLowerCase();
@@ -560,6 +687,14 @@ app.whenReady().then(async () => {
       return shell.openExternal(url);
     }
     return false;
+  });
+
+  ipcMain.handle('auth:prepareOAuthCallback', () => {
+    const nonce = createOAuthCallbackNonce();
+    return {
+      nonce,
+      callbackUrl: `http://127.0.0.1:${localServerPort}/auth/callback?nonce=${encodeURIComponent(nonce)}`,
+    };
   });
 
   ipcMain.handle('kiosk:set', (_, enabled) => {
