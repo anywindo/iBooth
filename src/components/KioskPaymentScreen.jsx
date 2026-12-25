@@ -1,20 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import QRCode from 'qrcode';
 import {
   AlertCircle,
-  ArrowLeft,
   Check,
   CheckCircle2,
   Clock,
   Copy,
   ExternalLink,
-  Languages,
   Loader2,
   RefreshCw,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { toggleLanguage } from '../i18n.js';
 import { DEFAULT_KIOSK_SETTINGS } from '../core/constants.js';
 import {
   cancelQrisTransaction,
@@ -25,18 +22,13 @@ import { isElectron } from '../core/platform.js';
 import { createKioskQris, fetchKioskQrisStatus } from '../core/kioskApi.js';
 import { useKioskStore } from '../store/kioskStore.js';
 import { supabase } from '../utils/supabase.js';
-
-function getContrastTextColor(hexColor) {
-  if (!hexColor || typeof hexColor !== 'string') return '#ffffff';
-  const clean = hexColor.replace('#', '');
-  if (clean.length !== 6 && clean.length !== 3) return '#ffffff';
-  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
-  const r = parseInt(full.slice(0, 2), 16);
-  const g = parseInt(full.slice(2, 4), 16);
-  const b = parseInt(full.slice(4, 6), 16);
-  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return '#ffffff';
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? '#0f172a' : '#ffffff';
-}
+import {
+  getContrastTextColor,
+  KioskButton,
+  KioskFooter,
+  KioskHeader,
+  KioskSlideOverlay,
+} from './kiosk/index.js';
 
 function formatIdr(amount) {
   const num = Number(amount) || 0;
@@ -67,7 +59,7 @@ export function KioskPaymentScreen({
   amount,
   transactionType = 'session',
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const cfg = { ...DEFAULT_KIOSK_SETTINGS, ...(settings || {}) };
   const timeoutSec = Math.min(900, Math.max(60, Number(cfg.paymentTimeoutSeconds) || 300));
   const accent = cfg.welcomeAccentColor || '#6d28d9';
@@ -519,98 +511,22 @@ export function KioskPaymentScreen({
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ x: '100%' }}
-          animate={{ x: 0 }}
-          exit={{ x: '-100%' }}
-          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9015,
-            WebkitAppRegion: 'no-drag',
-            display: 'flex',
-            flexDirection: 'column',
-            backgroundColor: '#ffffff',
-            color: '#0f172a',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Full-width top header */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 16,
-              padding: '20px 32px',
-              borderBottom: '1px solid #e2e8f0',
-              backgroundColor: '#f8fafc',
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ textAlign: 'left' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <h1 style={{ margin: 0, fontSize: 28, fontWeight: 800, color: '#0f172a' }}>
-                  {t('kiosk.payment.title')}
-                </h1>
-              </div>
-              <p style={{ margin: '2px 0 0', fontSize: 16, color: '#64748b' }}>
-                {isPreview ? t('kiosk.payment.preview') : t('kiosk.payment.subtitle')}
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <button
-                type="button"
-                onClick={toggleLanguage}
-                aria-label={t('common.language')}
-                title={t('common.language')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '12px 14px',
-                  minHeight: 'auto',
-                  minWidth: 'auto',
-                  border: 'none',
-                  borderRadius: 10,
-                  background: 'transparent',
-                  boxShadow: 'none',
-                  color: '#334155',
-                  fontSize: 16,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                <Languages size={22} />
-                <span>{i18n.language === 'id' ? 'ID' : 'EN'}</span>
-              </button>
-              {onCancel && (
-                <button
-                  type="button"
-                  onClick={handleCancelClick}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    padding: '14px 22px',
-                    borderRadius: 12,
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
-                    color: '#334155',
-                    fontSize: 18,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <ArrowLeft size={20} /> {t('kiosk.payment.cancelAndBack')}
-                </button>
-              )}
-            </div>
-          </div>
+    <KioskSlideOverlay
+      isOpen={isOpen}
+      zIndex={9015}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        backgroundColor: '#ffffff',
+        color: '#0f172a',
+      }}
+    >
+          <KioskHeader
+            title={t('kiosk.payment.title')}
+            subtitle={isPreview ? t('kiosk.payment.preview') : t('kiosk.payment.subtitle')}
+            onBack={onCancel ? handleCancelClick : undefined}
+            backLabel={t('kiosk.payment.cancelAndBack')}
+          />
 
           {/* Full-screen balanced body */}
           <div
@@ -923,26 +839,14 @@ export function KioskPaymentScreen({
                     <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.45 }}>
                       {t('kiosk.payment.expiredDesc')}
                     </div>
-                    <button
-                      type="button"
+                    <KioskButton
+                      variant="compact"
+                      accent={accent}
+                      textColor={buttonTextColor}
                       onClick={startLiveCharge}
-                      style={{
-                        marginTop: 6,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        padding: '10px 18px',
-                        borderRadius: 999,
-                        border: 'none',
-                        backgroundColor: accent,
-                        color: buttonTextColor,
-                        fontSize: 14,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
                     >
                       <RefreshCw size={15} /> {t('kiosk.payment.retryQr')}
-                    </button>
+                    </KioskButton>
                   </div>
                 ) : phase === 'error' ? (
                   <div
@@ -965,26 +869,14 @@ export function KioskPaymentScreen({
                     <div style={{ fontSize: 12, color: '#dc2626', lineHeight: 1.45, wordBreak: 'break-word' }}>
                       {errorMessage}
                     </div>
-                    <button
-                      type="button"
+                    <KioskButton
+                      variant="compact"
+                      accent={accent}
+                      textColor={buttonTextColor}
                       onClick={startLiveCharge}
-                      style={{
-                        marginTop: 6,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        padding: '10px 18px',
-                        borderRadius: 999,
-                        border: 'none',
-                        backgroundColor: accent,
-                        color: buttonTextColor,
-                        fontSize: 14,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
                     >
                       <RefreshCw size={15} /> {t('kiosk.payment.retryQr')}
-                    </button>
+                    </KioskButton>
                   </div>
                 ) : qrDataUrl ? (
                   <motion.div
@@ -1062,21 +954,7 @@ export function KioskPaymentScreen({
             </div>
           </div>
 
-          {/* Full-width sticky footer */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 16,
-              height: 96,
-              boxSizing: 'border-box',
-              padding: '0 32px',
-              borderTop: '1px solid #e2e8f0',
-              backgroundColor: '#f8fafc',
-              flexShrink: 0,
-            }}
-          >
+          <KioskFooter>
             <span
               style={{
                 display: 'inline-flex',
@@ -1111,32 +989,18 @@ export function KioskPaymentScreen({
             </span>
 
             {isPreview ? (
-              <button
-                type="button"
+              <KioskButton
+                variant="accentBusy"
+                accent={accent}
+                textColor={buttonTextColor}
                 disabled={isConfirming}
                 onClick={handleSimulatePaid}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                  padding: '16px 40px',
-                  borderRadius: 999,
-                  border: 'none',
-                  backgroundColor: accent,
-                  color: buttonTextColor,
-                  fontSize: 18,
-                  fontWeight: 700,
-                  cursor: isConfirming ? 'wait' : 'pointer',
-                }}
               >
                 <CheckCircle2 size={20} />
                 {isConfirming ? t('kiosk.payment.confirming') : t('kiosk.payment.simulatePaid')}
-              </button>
+              </KioskButton>
             ) : null}
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </KioskFooter>
+    </KioskSlideOverlay>
   );
 }
