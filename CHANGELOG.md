@@ -1,3 +1,8 @@
+## [0.0.9] - 2026-12-26 - Release Metadata
+
+### Changelogs
+- Updated release metadata and download links to `0.0.9`.
+
 ## [0.0.6] - 2026-12-23 - HIG Settings, Linux Build Support & UI Polish
 
 ### Changelogs
