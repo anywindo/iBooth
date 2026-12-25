@@ -1,4 +1,5 @@
 import { app, dialog } from 'electron';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
@@ -34,11 +35,101 @@ export function initStorage() {
   }
 }
 
-export function listTemplates() {
+const MAX_SYNC_FRAME_BYTES = 10 * 1024 * 1024;
+
+function readTemplatesIndex() {
   const templatesIndex = path.join(userDataPath, 'templates/index.json');
   try {
     const data = fs.readFileSync(templatesIndex, 'utf8');
-    return JSON.parse(data);
+    const parsed = JSON.parse(data);
+    if (!Array.isArray(parsed)) return [];
+    let repaired = false;
+    const normalized = parsed.map((t) => {
+      if (t && typeof t === 'object' && (typeof t.id !== 'string' || !t.id.trim())) {
+        repaired = true;
+        return { ...t, id: crypto.randomUUID() };
+      }
+      return t;
+    });
+    if (repaired) {
+      fs.writeFileSync(templatesIndex, JSON.stringify(normalized, null, 2));
+    }
+    return normalized;
+  } catch {
+    return [];
+  }
+}
+
+function writeTemplatesIndex(templates) {
+  const templatesIndex = path.join(userDataPath, 'templates/index.json');
+  fs.writeFileSync(templatesIndex, JSON.stringify(templates, null, 2));
+}
+
+function readDeletedIds() {
+  const deletedFile = path.join(userDataPath, 'templates/deleted_ids.json');
+  try {
+    const data = fs.readFileSync(deletedFile, 'utf8');
+    const parsed = JSON.parse(data);
+    return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string' && id.trim()) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeDeletedIds(ids) {
+  const deletedFile = path.join(userDataPath, 'templates/deleted_ids.json');
+  const unique = Array.from(new Set(ids.filter((id) => typeof id === 'string' && id.trim())));
+  fs.writeFileSync(deletedFile, JSON.stringify(unique, null, 2));
+}
+
+function resolveFrameForDashPush(tpl) {
+  const rawFrame = typeof tpl?.frameImage === 'string' ? tpl.frameImage.trim() : '';
+  if (!rawFrame) return '';
+  if (
+    rawFrame.startsWith('data:image/') ||
+    rawFrame.startsWith('https://') ||
+    rawFrame.startsWith('http://')
+  ) {
+    return rawFrame;
+  }
+
+  let localPath = rawFrame;
+  if (localPath.startsWith('file://')) {
+    localPath = localPath.replace(/^file:\/\//, '');
+  }
+
+  if (tpl?.remoteFrameUrl && path.basename(localPath).startsWith('dash_')) {
+    return tpl.remoteFrameUrl;
+  }
+
+  try {
+    if (!fs.existsSync(localPath)) {
+      return tpl?.remoteFrameUrl || '';
+    }
+    const stat = fs.statSync(localPath);
+    if (stat.size > MAX_SYNC_FRAME_BYTES) {
+      return '';
+    }
+    const ext = path.extname(localPath).toLowerCase();
+    const mime =
+      ext === '.png'
+        ? 'image/png'
+        : ext === '.jpg' || ext === '.jpeg'
+          ? 'image/jpeg'
+          : ext === '.webp'
+            ? 'image/webp'
+            : null;
+    if (!mime) return '';
+    const b64 = fs.readFileSync(localPath).toString('base64');
+    return `data:${mime};base64,${b64}`;
+  } catch {
+    return tpl?.remoteFrameUrl || '';
+  }
+}
+
+export function listTemplates() {
+  try {
+    return readTemplatesIndex();
   } catch (error) {
     console.error('Failed to list templates', error);
     return [];
@@ -46,42 +137,91 @@ export function listTemplates() {
 }
 
 export async function saveTemplate(template) {
-  const templatesIndex = path.join(userDataPath, 'templates/index.json');
-  let templates = [];
-  try {
-    const data = fs.readFileSync(templatesIndex, 'utf8');
-    templates = JSON.parse(data);
-  } catch (error) {
-    // Ignore, use empty array
-  }
+  const templates = readTemplatesIndex();
+  const normalizedId =
+    !template.id || template.id === 'default-template'
+      ? crypto.randomUUID()
+      : template.id;
+  const existingIndex = templates.findIndex((t) => t.id === normalizedId);
+  const existing = existingIndex >= 0 ? templates[existingIndex] : null;
+  const nowIso = new Date().toISOString();
 
-  const existingIndex = templates.findIndex(t => t.id === template.id);
+  const savedRecord = {
+    ...(existing || {}),
+    ...template,
+    id: normalizedId,
+    managedByDash:
+      template.managedByDash !== undefined
+        ? template.managedByDash
+        : existing?.managedByDash ?? false,
+    tenantTemplateId:
+      template.tenantTemplateId !== undefined
+        ? template.tenantTemplateId
+        : existing?.tenantTemplateId,
+    remoteFrameUrl:
+      template.remoteFrameUrl !== undefined
+        ? template.remoteFrameUrl
+        : existing?.remoteFrameUrl,
+    dashUpdatedAt:
+      template.dashUpdatedAt !== undefined
+        ? template.dashUpdatedAt
+        : existing?.dashUpdatedAt,
+    dirtyForDash: template.dirtyForDash === false ? false : true,
+    updated_at: template.updated_at || nowIso,
+  };
+
   if (existingIndex >= 0) {
-    templates[existingIndex] = { ...templates[existingIndex], ...template, updated_at: new Date().toISOString() };
+    templates[existingIndex] = savedRecord;
   } else {
-    templates.push({ ...template, updated_at: new Date().toISOString() });
+    templates.push(savedRecord);
   }
 
-  fs.writeFileSync(templatesIndex, JSON.stringify(templates, null, 2));
-  return template;
+  writeTemplatesIndex(templates);
+
+  const deletedIds = readDeletedIds();
+  const idsToClear = new Set(
+    [savedRecord.id, savedRecord.tenantTemplateId].filter(Boolean)
+  );
+  if (deletedIds.some((id) => idsToClear.has(id))) {
+    writeDeletedIds(deletedIds.filter((id) => !idsToClear.has(id)));
+  }
+
+  return savedRecord;
 }
 
 export async function deleteTemplate(id) {
-  const templatesIndex = path.join(userDataPath, 'templates/index.json');
-  let templates = [];
-  try {
-    const data = fs.readFileSync(templatesIndex, 'utf8');
-    templates = JSON.parse(data);
-  } catch (error) {
-    // Ignore
+  const templates = readTemplatesIndex();
+  const target = templates.find((t) => t.id === id);
+
+  if (target && (target.managedByDash || target.tenantTemplateId)) {
+    const remoteId = target.tenantTemplateId || target.id;
+    const deletedIds = readDeletedIds();
+    if (remoteId && !deletedIds.includes(remoteId)) {
+      deletedIds.push(remoteId);
+      writeDeletedIds(deletedIds);
+    }
   }
 
-  templates = templates.filter(t => t.id !== id);
-  fs.writeFileSync(templatesIndex, JSON.stringify(templates, null, 2));
-  
-  // Try to delete associated frame if exists locally, but we don't track the filename precisely here yet 
+  const remaining = templates.filter((t) => t.id !== id);
+  writeTemplatesIndex(remaining);
+
+  // Try to delete associated frame if exists locally, but we don't track the filename precisely here yet
   // unless it's a file:// URL. We can just leave it for now or implement cleanup later.
   return true;
+}
+
+export function getPendingDashSync() {
+  const templates = readTemplatesIndex();
+  const deletedIds = readDeletedIds();
+
+  const upsertTemplates = templates
+    .filter((t) => t && t.id && (!t.managedByDash || Boolean(t.dirtyForDash)))
+    .map((t) => ({
+      ...t,
+      frameImage: resolveFrameForDashPush(t),
+    }));
+
+  return { upsertTemplates, deletedIds };
 }
 
 export async function importFrame(window) {
@@ -109,18 +249,22 @@ export async function importFrame(window) {
 export async function syncManagedTemplates(payload = {}) {
   const incoming = Array.isArray(payload?.templates) ? payload.templates : [];
   const replaceManaged = payload?.replaceManaged !== false;
-  const templatesIndex = path.join(userDataPath, 'templates/index.json');
+  const ackDeletedIds = Array.isArray(payload?.ackDeletedIds)
+    ? payload.ackDeletedIds.filter((id) => typeof id === 'string')
+    : [];
+  const syncedLocalIds = Array.isArray(payload?.syncedLocalIds)
+    ? payload.syncedLocalIds.filter((id) => typeof id === 'string')
+    : [];
+
   const framesDir = path.join(userDataPath, 'templates/frames');
 
-  let existing = [];
-  try {
-    const data = fs.readFileSync(templatesIndex, 'utf8');
-    const parsed = JSON.parse(data);
-    if (Array.isArray(parsed)) existing = parsed;
-  } catch {
-    existing = [];
+  if (ackDeletedIds.length > 0) {
+    const ackSet = new Set(ackDeletedIds);
+    const currentDeleted = readDeletedIds();
+    writeDeletedIds(currentDeleted.filter((id) => !ackSet.has(id)));
   }
 
+  const existing = readTemplatesIndex();
   const existingById = new Map(existing.map((t) => [t.id, t]));
   const keptFrameFiles = new Set();
   const syncedManaged = [];
@@ -179,23 +323,38 @@ export async function syncManagedTemplates(payload = {}) {
 
     syncedManaged.push({
       ...rawTpl,
+      layers: Array.isArray(rawTpl.layers) ? rawTpl.layers : [],
       owner_id: 'local',
       managedByDash: true,
+      tenantTemplateId: rawTpl.id,
+      dirtyForDash: false,
+      dashUpdatedAt: rawTpl.updated_at || null,
       remoteFrameUrl: rawTpl.frameImage || null,
       frameImage: localFramePath,
     });
   }
 
+  const incomingIdSet = new Set(syncedManaged.map((t) => t.id));
+  const syncedLocalIdSet = new Set(syncedLocalIds);
+
   const manualTemplates = replaceManaged
-    ? existing.filter((t) => !t?.managedByDash)
+    ? existing.filter(
+        (t) =>
+          t &&
+          (!t.managedByDash || Boolean(t.dirtyForDash)) &&
+          !syncedLocalIdSet.has(t.id) &&
+          !incomingIdSet.has(t.id)
+      )
     : existing.filter(
         (t) =>
-          !t?.managedByDash &&
-          !syncedManaged.some((incomingTpl) => incomingTpl.id === t.id)
+          t &&
+          !t.managedByDash &&
+          !syncedLocalIdSet.has(t.id) &&
+          !incomingIdSet.has(t.id)
       );
 
   const merged = [...syncedManaged, ...manualTemplates];
-  fs.writeFileSync(templatesIndex, JSON.stringify(merged, null, 2));
+  writeTemplatesIndex(merged);
 
   try {
     const files = fs.readdirSync(framesDir);

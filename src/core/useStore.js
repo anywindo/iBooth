@@ -836,11 +836,12 @@ export const useStore = create((set, get) => {
         if (isElectron()) {
           const isCloudTemplate = template.is_cloud || (template.owner_id && template.owner_id !== 'local');
           if (!isCloudTemplate) {
-            const finalId = template.id === 'default-template' ? crypto.randomUUID() : template.id;
+            const finalId = !template.id || template.id === 'default-template' ? crypto.randomUUID() : template.id;
             const toSave = {
               ...template,
               id: finalId,
               owner_id: 'local',
+              dirtyForDash: true,
               updated_at: new Date().toISOString()
             };
             if (!toSave.created_at) toSave.created_at = new Date().toISOString();
@@ -849,6 +850,9 @@ export const useStore = create((set, get) => {
             const savedTemplate = normalizeTemplate(savedData);
             get().setTemplate(savedTemplate);
             get().saveTemplateQuietly();
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('ibooth:local-templates-changed'));
+            }
             return { success: true, data: savedTemplate };
           }
         }
@@ -955,6 +959,9 @@ export const useStore = create((set, get) => {
             const isLocal = localTemplates.some(t => t.id === templateId);
             if (isLocal) {
               await window.electronAPI.templates.delete(templateId);
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('ibooth:local-templates-changed'));
+              }
               return { success: true };
             }
           }

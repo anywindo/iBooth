@@ -10,7 +10,6 @@ import Dialog from '../components/Dialog.jsx';
 import { TemplateCreationWizard } from '../components/TemplateCreationWizard.jsx';
 import { useAuthStore } from '../store/authStore';
 import { useKioskStore, isPaywallActive } from '../store/kioskStore';
-import { fetchKioskManagedTemplates } from '../core/kioskApi.js';
 import packageJson from '../../package.json';
 import { AboutModal } from '../components/AboutModal.jsx';
 import { TemplateDrawer, formatTemplateDate } from '../components/TemplateDrawer.jsx';
@@ -292,15 +291,12 @@ export default function CatalogScreen({ navigate }) {
         if (!deviceId) {
           throw new Error('Kiosk device is not registered.');
         }
-        if (!window.electronAPI?.templates?.syncManaged) {
-          throw new Error('Template sync is unavailable.');
+        const syncRes = await useKioskStore
+          .getState()
+          .syncTemplatesWithDash({ silent: true });
+        if (!syncRes?.ok) {
+          throw new Error(syncRes?.error || 'Template sync failed.');
         }
-        const payload = await fetchKioskManagedTemplates({ deviceId });
-        await window.electronAPI.templates.syncManaged({
-          templates: Array.isArray(payload?.templates) ? payload.templates : [],
-          replaceManaged: true,
-          syncedAt: payload?.syncedAt,
-        });
       }
 
       const res = await loadCatalogTemplates({ showLoading: false });
@@ -817,11 +813,11 @@ export default function CatalogScreen({ navigate }) {
                   </button>
                 );
               })}
-              {isElectron() && !hideCloudTemplates && (
+              {isElectron() && (activeTab !== 'cloud' || !hideCloudTemplates) && (
                 <button
                   type="button"
                   className="catalog-tab"
-                  onClick={handleRefreshCloudTemplates}
+                  onClick={activeTab === 'cloud' ? handleRefreshCloudTemplates : handleRefreshTemplates}
                   disabled={refreshingTemplates}
                   aria-label={t('catalog.refreshTemplates')}
                   title={t('catalog.refreshTemplates')}

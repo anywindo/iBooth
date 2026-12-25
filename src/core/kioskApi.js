@@ -149,6 +149,27 @@ export function fetchKioskManagedTemplates({ deviceId }) {
   return callDashApi(`/api/devices/templates?${params.toString()}`, { method: 'GET' });
 }
 
+export function upsertKioskTemplate({ deviceId, template, localId, clientUpdatedAt }) {
+  return callDashApi('/api/devices/templates', {
+    method: 'POST',
+    body: {
+      deviceId,
+      template,
+      localId,
+      clientUpdatedAt,
+    },
+  });
+}
+
+export function deleteKioskTemplate({ deviceId, templateId }) {
+  const params = new URLSearchParams();
+  if (deviceId) params.set('deviceId', deviceId);
+  return callDashApi(
+    `/api/devices/templates/${encodeURIComponent(templateId)}?${params.toString()}`,
+    { method: 'DELETE' }
+  );
+}
+
 export function formatRupiah(amount) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',

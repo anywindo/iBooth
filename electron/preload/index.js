@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     save: (template) => ipcRenderer.invoke('templates:save', template),
     delete: (id) => ipcRenderer.invoke('templates:delete', id),
     importFrame: () => ipcRenderer.invoke('templates:importFrame'),
+    getPendingSync: () => ipcRenderer.invoke('templates:getPendingSync'),
     syncManaged: (payload) => ipcRenderer.invoke('templates:syncManaged', payload)
   },
   print: {

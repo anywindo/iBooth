@@ -1,9 +1,12 @@
 import { create } from 'zustand';
-import { isElectron } from '../core/platform.js';
+import { getLocalMediaUrl, isElectron } from '../core/platform.js';
 import {
   acknowledgeKioskCommand,
+  deleteKioskTemplate,
+  fetchKioskManagedTemplates,
   registerKioskDevice,
   sendKioskHeartbeat,
+  upsertKioskTemplate,
 } from '../core/kioskApi.js';
 import { useAuthStore } from './authStore.js';
 import { getFirstKioskGate, useStore } from '../core/useStore.js';
@@ -11,6 +14,73 @@ import { DEFAULT_EXPORT_SETTINGS, DEFAULT_KIOSK_SETTINGS } from '../core/constan
 import notifSound from '../assets/notif.mp3';
 
 const processedCommandIds = new Set();
+let templateSyncChain = Promise.resolve();
+let hasInitialTemplateSynced = false;
+let localTemplateListenerAttached = false;
+
+async function repairIdlessLocalTemplates() {
+  if (
+    !window.electronAPI?.templates?.list ||
+    !window.electronAPI?.templates?.save
+  ) {
+    return false;
+  }
+  const rawList = await window.electronAPI.templates.list().catch(() => []);
+  if (!Array.isArray(rawList)) return false;
+  const idless = rawList.filter(
+    (t) => t && typeof t === 'object' && (typeof t.id !== 'string' || !t.id.trim())
+  );
+  if (idless.length === 0) return false;
+
+  for (const tpl of idless) {
+    const origId = tpl.id;
+    await window.electronAPI.templates
+      .save({
+        ...tpl,
+        id: crypto.randomUUID(),
+        dirtyForDash: true,
+      })
+      .catch(() => {});
+    if (window.electronAPI?.templates?.delete) {
+      await window.electronAPI.templates.delete(origId).catch(() => {});
+    }
+  }
+  return true;
+}
+
+async function resolveRendererFrameForDashPush(tpl) {
+  const rawFrame = typeof tpl?.frameImage === 'string' ? tpl.frameImage.trim() : '';
+  if (!rawFrame) return '';
+  if (
+    rawFrame.startsWith('data:image/') ||
+    rawFrame.startsWith('https://') ||
+    rawFrame.startsWith('http://')
+  ) {
+    return rawFrame;
+  }
+
+  const baseName = rawFrame.split(/[\\/]/).pop() || '';
+  if (tpl?.remoteFrameUrl && baseName.startsWith('dash_')) {
+    return tpl.remoteFrameUrl;
+  }
+
+  try {
+    const mediaUrl = getLocalMediaUrl(rawFrame);
+    const res = await fetch(mediaUrl);
+    if (!res.ok) return tpl?.remoteFrameUrl || '';
+    const blob = await res.blob();
+    if (blob.size > 10 * 1024 * 1024) return '';
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () =>
+        resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => resolve(tpl?.remoteFrameUrl || '');
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return tpl?.remoteFrameUrl || '';
+  }
+}
 
 function normalizeExportSettings(raw, fallback = DEFAULT_EXPORT_SETTINGS) {
   const base = {
@@ -496,6 +566,13 @@ export const useKioskStore = create((set, get) => ({
       return;
     }
 
+    if (typeof window !== 'undefined' && !localTemplateListenerAttached) {
+      localTemplateListenerAttached = true;
+      window.addEventListener('ibooth:local-templates-changed', () => {
+        get().syncTemplatesWithDash({ silent: true }).catch(() => {});
+      });
+    }
+
     try {
       const diskState = await window.electronAPI.kiosk.getState();
       set({
@@ -810,6 +887,51 @@ export const useKioskStore = create((set, get) => ({
         }
       }
 
+      if (!hasInitialTemplateSynced) {
+        get().syncTemplatesWithDash({ silent: true }).catch(() => {});
+      } else if (window.electronAPI?.templates?.getPendingSync) {
+        window.electronAPI.templates
+          .getPendingSync()
+          .then(async (pending) => {
+            if (
+              (pending?.upsertTemplates?.length || 0) > 0 ||
+              (pending?.deletedIds?.length || 0) > 0
+            ) {
+              get().syncTemplatesWithDash({ silent: true }).catch(() => {});
+              return;
+            }
+            const rawList = await window.electronAPI.templates
+              .list?.()
+              .catch(() => []);
+            if (
+              Array.isArray(rawList) &&
+              rawList.some(
+                (t) =>
+                  t &&
+                  (typeof t.id !== 'string' ||
+                    !t.id.trim() ||
+                    !t.managedByDash ||
+                    Boolean(t.dirtyForDash))
+              )
+            ) {
+              get().syncTemplatesWithDash({ silent: true }).catch(() => {});
+            }
+          })
+          .catch(() => {});
+      } else if (window.electronAPI?.templates?.list) {
+        window.electronAPI.templates
+          .list()
+          .then((rawList) => {
+            if (
+              Array.isArray(rawList) &&
+              rawList.some((t) => t && (!t.managedByDash || Boolean(t.dirtyForDash)))
+            ) {
+              get().syncTemplatesWithDash({ silent: true }).catch(() => {});
+            }
+          })
+          .catch(() => {});
+      }
+
       return res;
     } catch (err) {
       const msg = err?.message || 'Heartbeat gagal';
@@ -819,6 +941,152 @@ export const useKioskStore = create((set, get) => ({
       set({ isSyncing: false, syncError: msg });
       return null;
     }
+  },
+
+  syncTemplatesWithDash: ({ silent = false } = {}) => {
+    const run = templateSyncChain.then(() =>
+      get().syncTemplatesWithDashNow({ silent })
+    );
+    templateSyncChain = run.then(
+      () => {},
+      () => {}
+    );
+    return run;
+  },
+
+  syncTemplatesWithDashNow: async ({ silent = false } = {}) => {
+    if (!isElectron()) {
+      return { ok: false, error: 'Hanya tersedia di aplikasi desktop.' };
+    }
+    const deviceId = get().deviceId;
+    const user = useAuthStore.getState().user;
+    if (!deviceId || !user || user.id === 'local') {
+      return { ok: false, error: 'Perangkat kiosk belum terdaftar atau belum login.' };
+    }
+    if (!window.electronAPI?.templates?.syncManaged) {
+      return { ok: false, error: 'Template sync is unavailable.' };
+    }
+
+    await repairIdlessLocalTemplates().catch(() => false);
+
+    const hasNativePendingSync = Boolean(
+      window.electronAPI?.templates?.getPendingSync
+    );
+
+    let upsertTemplates = [];
+    let deletedIds = [];
+    if (hasNativePendingSync) {
+      const pending = await window.electronAPI.templates.getPendingSync();
+      upsertTemplates = Array.isArray(pending?.upsertTemplates)
+        ? pending.upsertTemplates
+        : [];
+      deletedIds = Array.isArray(pending?.deletedIds)
+        ? pending.deletedIds
+        : [];
+    } else if (window.electronAPI?.templates?.list) {
+      const rawList = await window.electronAPI.templates.list();
+      const dirtyList = Array.isArray(rawList)
+        ? rawList.filter(
+            (t) => t && (!t.managedByDash || Boolean(t.dirtyForDash))
+          )
+        : [];
+      upsertTemplates = await Promise.all(
+        dirtyList.map(async (t) => ({
+          ...t,
+          _origId: t.id,
+          id: t.id || crypto.randomUUID(),
+          frameImage: await resolveRendererFrameForDashPush(t),
+        }))
+      );
+    }
+
+    const syncedLocalIds = [];
+    const deletedOrigIds = [];
+    const pushErrors = [];
+    for (const tpl of upsertTemplates) {
+      const { _origId, ...cleanTpl } = tpl;
+      try {
+        await upsertKioskTemplate({
+          deviceId,
+          template: cleanTpl,
+          localId: cleanTpl.id,
+          clientUpdatedAt: cleanTpl.updated_at,
+        });
+        syncedLocalIds.push(cleanTpl.id);
+        deletedOrigIds.push(_origId);
+      } catch (err) {
+        const msg = err?.message || 'Push failed';
+        pushErrors.push(msg);
+        console.warn(
+          '[KioskStore] Failed to push local template to Dash:',
+          cleanTpl?.id,
+          msg
+        );
+      }
+    }
+
+    if (!hasNativePendingSync && window.electronAPI?.templates?.delete) {
+      for (const origId of deletedOrigIds) {
+        await window.electronAPI.templates.delete(origId).catch(() => {});
+      }
+    }
+
+    const ackDeletedIds = [];
+    for (const delId of deletedIds) {
+      try {
+        await deleteKioskTemplate({ deviceId, templateId: delId });
+        ackDeletedIds.push(delId);
+      } catch (err) {
+        console.warn(
+          '[KioskStore] Failed to delete template on Dash:',
+          delId,
+          err?.message || err
+        );
+      }
+    }
+
+    const payload = await fetchKioskManagedTemplates({ deviceId });
+    const result = await window.electronAPI.templates.syncManaged({
+      templates: Array.isArray(payload?.templates) ? payload.templates : [],
+      replaceManaged: true,
+      syncedAt: payload?.syncedAt,
+      ackDeletedIds,
+      syncedLocalIds,
+    });
+
+    hasInitialTemplateSynced = true;
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('ibooth:templates-synced'));
+    }
+
+    get().sendHeartbeat().catch(() => {});
+
+    if (
+      upsertTemplates.length > 0 &&
+      syncedLocalIds.length === 0 &&
+      pushErrors.length > 0
+    ) {
+      return {
+        ok: false,
+        error: pushErrors[0],
+        count: Number(result?.count) || 0,
+      };
+    }
+
+    const count = Number(result?.count) || 0;
+    if (!silent) {
+      useStore
+        .getState()
+        .showToast(`${count} template lokal disinkronkan dua arah.`, 'success');
+    }
+
+    return {
+      ok: true,
+      count,
+      pushed: syncedLocalIds.length,
+      deleted: ackDeletedIds.length,
+    };
   },
 
   recordPrintJob: async (copies = 1) => {
@@ -1190,6 +1458,18 @@ export const useKioskStore = create((set, get) => ({
       if (isStale) return;
       const payload = cmd.payload && typeof cmd.payload === 'object' ? cmd.payload : {};
       if (isElectron() && window.electronAPI?.templates?.syncManaged) {
+        try {
+          const syncRes = await get().syncTemplatesWithDash({ silent: true });
+          if (syncRes?.ok) {
+            playNotifTone();
+            const count = Number(syncRes.count) || 0;
+            store.showToast(`${count} template lokal disinkronkan dengan Dashboard.`, 'success');
+            return;
+          }
+        } catch (err) {
+          console.warn('[KioskStore] Two-way sync failed on command, falling back to pull:', err?.message || err);
+        }
+
         try {
           const result = await window.electronAPI.templates.syncManaged(payload);
           playNotifTone();
