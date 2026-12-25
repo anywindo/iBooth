@@ -6750,6 +6750,11 @@ body.mobile-page-allowed #app {
   grid-template-columns: 300px 1fr;
 }
 
+.hig-settings-split .workspace {
+  background: var(--bg);
+  background-image: none;
+}
+
 .hig-settings-sidebar .ui-sidebar-header {
   height: auto !important;
   min-height: 82px;
@@ -6829,12 +6834,36 @@ body.mobile-page-allowed #app {
 
 .hig-settings-pane {
   width: 100%;
-  max-width: 720px;
+  max-width: 680px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 22px;
   padding-bottom: 48px;
+}
+
+.hig-settings-pane button:not(.hig-switch) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+
+.hig-settings-pane button.icon-only {
+  width: 32px;
+  padding: 0;
+}
+
+.hig-settings-pane .ui-input {
+  height: 32px !important;
+  padding: 6px 10px !important;
+  font-size: 13px !important;
+  border-radius: 7px !important;
 }
 
 .hig-pane-header {
@@ -6848,17 +6877,17 @@ body.mobile-page-allowed #app {
 .hig-pane-header-main {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
 }
 
 .hig-pane-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--accent-soft);
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
   color: var(--accent);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
@@ -6873,8 +6902,8 @@ body.mobile-page-allowed #app {
 
 .hig-pane-title {
   margin: 0;
-  font-size: 22px;
-  font-weight: 750;
+  font-size: 20px;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-h);
   line-height: 1.2;
@@ -6910,10 +6939,10 @@ body.mobile-page-allowed #app {
 
 .hig-section-title {
   margin: 0;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--muted);
 }
 
@@ -6926,7 +6955,7 @@ body.mobile-page-allowed #app {
 .hig-group {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 10px;
   overflow: hidden;
 }
 
@@ -6995,8 +7024,8 @@ body.mobile-page-allowed #app {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px 16px;
-  min-height: 48px;
+  padding: 10px 14px;
+  min-height: 44px;
   box-sizing: border-box;
 }
 
@@ -7010,11 +7039,16 @@ body.mobile-page-allowed #app {
   gap: 10px;
 }
 
+.hig-row--actions .hig-row-control {
+  width: 100%;
+  justify-content: flex-end;
+}
+
 .hig-row + .hig-row::before {
   content: "";
   position: absolute;
   top: 0;
-  left: 16px;
+  left: 14px;
   right: 0;
   height: 1px;
   background: var(--border);
@@ -7115,10 +7149,10 @@ body.mobile-page-allowed #app {
   position: relative;
   display: inline-flex;
   align-items: center;
-  width: 40px;
-  height: 24px;
-  min-width: 40px;
-  min-height: 24px;
+  width: 38px;
+  height: 22px;
+  min-width: 38px;
+  min-height: 22px;
   padding: 2px;
   border-radius: 999px;
   border: none;
@@ -7144,8 +7178,8 @@ body.mobile-page-allowed #app {
 }
 
 .hig-switch-thumb {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border-radius: 999px;
   background: #ffffff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);

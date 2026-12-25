@@ -51,11 +51,12 @@ export function HigSettingsRow({
   className = '',
 }) {
   const LabelTag = htmlFor ? 'label' : 'span';
+  const hasInfo = Boolean(label || description || icon);
   return (
     <div
-      className={`hig-row ${stacked ? 'hig-row--stacked' : ''} ${align === 'start' ? 'hig-row--align-start' : ''} ${className}`}
+      className={`hig-row ${stacked ? 'hig-row--stacked' : ''} ${align === 'start' ? 'hig-row--align-start' : ''} ${!hasInfo ? 'hig-row--actions' : ''} ${className}`}
     >
-      {(label || description || icon) && (
+      {hasInfo && (
         <div className="hig-row-info">
           {icon && <span className="hig-row-icon">{icon}</span>}
           <div className="hig-row-text">

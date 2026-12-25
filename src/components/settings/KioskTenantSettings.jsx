@@ -150,8 +150,15 @@ export function KioskTenantSettings() {
 
         <HigSettingsRow label={t('settingsTabs.tenantPayment.deviceIdLabel')}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <code style={{ fontSize: '12px', opacity: 0.85 }}>{deviceId || '...'}</code>
-            <Button type="button" variant="secondary" onClick={handleCopyDeviceId}>
+            <code style={{ fontSize: '12px', opacity: 0.85, padding: '3px 8px', borderRadius: '6px' }}>{deviceId || '...'}</code>
+            <Button
+              type="button"
+              variant="secondary"
+              className="icon-only"
+              aria-label="Copy Device ID"
+              title="Copy Device ID"
+              onClick={handleCopyDeviceId}
+            >
               {copiedDeviceId ? <Check size={14} /> : <Copy size={14} />}
             </Button>
           </div>
@@ -179,24 +186,6 @@ export function KioskTenantSettings() {
             />
           </HigSettingsRow>
         )}
-
-        <HigSettingsRow label={t('settingsTabs.tenantPayment.statusAndPriceLabel')}>
-          <div style={{ fontSize: '13px', textAlign: 'right' }}>
-            <div>
-              <strong>
-                {kioskUuid
-                  ? t('settingsTabs.tenantPayment.statusConnected')
-                  : t('settingsTabs.tenantPayment.statusUnregistered')}
-              </strong>{' '}
-              • {t('settingsTabs.tenantPayment.licenseLabel')}: <strong>{licenseStatus}</strong>
-              {maintenanceMode ? ` • ${t('settingsTabs.tenantPayment.maintenanceBadge')}` : ''}
-            </div>
-            <div style={{ opacity: 0.72, fontSize: '12px' }}>
-              {merchantName || '-'} • {formatRupiah(defaultPriceIdr)} •{' '}
-              {t('settingsTabs.tenantPayment.localPrints', { count: printCount })}
-            </div>
-          </div>
-        </HigSettingsRow>
 
         {syncError && (
           <HigSettingsRow stacked>
@@ -239,6 +228,66 @@ export function KioskTenantSettings() {
             </div>
           </HigSettingsRow>
         )}
+      </HigSettingsSection>
+
+      <HigSettingsSection title={t('settingsTabs.tenantPayment.statusSectionTitle')}>
+        <HigSettingsRow label={t('settingsTabs.tenantPayment.connectionStatusLabel')}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+            <span
+              style={{
+                width: '8px',
+                height: '8px',
+                borderRadius: '999px',
+                background: maintenanceMode ? '#d97706' : kioskUuid ? '#16a34a' : 'var(--line-strong)',
+                flexShrink: 0,
+              }}
+            />
+            <span style={{ fontWeight: 600, color: 'var(--text-h)' }}>
+              {kioskUuid
+                ? t('settingsTabs.tenantPayment.statusConnected')
+                : t('settingsTabs.tenantPayment.statusUnregistered')}
+            </span>
+            {maintenanceMode && (
+              <span style={{ fontWeight: 600, color: '#d97706' }}>
+                · {t('settingsTabs.tenantPayment.maintenanceBadge')}
+              </span>
+            )}
+          </div>
+        </HigSettingsRow>
+
+        <HigSettingsRow label={t('settingsTabs.tenantPayment.licenseLabel')}>
+          <span
+            style={{
+              fontSize: '13px',
+              fontWeight: 600,
+              textTransform: 'capitalize',
+              color: licenseStatus === 'active' ? '#16a34a' : 'var(--danger)',
+            }}
+          >
+            {licenseStatus}
+          </span>
+        </HigSettingsRow>
+
+        <HigSettingsRow label={t('settingsTabs.tenantPayment.merchantLabel')}>
+          <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-h)' }}>
+            {merchantName || '-'}
+          </span>
+        </HigSettingsRow>
+
+        <HigSettingsRow label={t('settingsTabs.tenantPayment.sessionPriceLabel')}>
+          <span style={{ fontSize: '13px', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'var(--text-h)' }}>
+            {formatRupiah(defaultPriceIdr)}
+          </span>
+        </HigSettingsRow>
+
+        <HigSettingsRow
+          label={t('settingsTabs.tenantPayment.printCounterLabel')}
+          description={t('settingsTabs.tenantPayment.printCounterDesc')}
+        >
+          <span style={{ fontSize: '13px', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'var(--text-h)' }}>
+            {t('settingsTabs.tenantPayment.sheetsUnit', { count: printCount })}
+          </span>
+        </HigSettingsRow>
       </HigSettingsSection>
 
       <HigSettingsSection
