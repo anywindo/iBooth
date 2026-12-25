@@ -36,7 +36,8 @@ import { EditorContextMenu } from '../components/editor/EditorContextMenu.jsx';
 
 export default function EditorScreen({ navigate }) {
   const { t } = useTranslation();
-  const { user, isAuthenticated } = useAuthStore();
+  const user = useAuthStore(state => state.user);
+  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
   const location = useLocation();
   const returnTo = location.state?.returnTo || '/';
   const frameRef = useRef(null);

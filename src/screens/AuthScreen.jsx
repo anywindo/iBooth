@@ -33,7 +33,9 @@ export default function AuthScreen({ navigate }) {
   
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
   
-  const { login, register, forgotPassword } = useAuthStore();
+  const login = useAuthStore(state => state.login);
+  const register = useAuthStore(state => state.register);
+  const forgotPassword = useAuthStore(state => state.forgotPassword);
 
   const resetCaptcha = () => {
     setCaptchaToken(null);

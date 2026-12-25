@@ -85,18 +85,26 @@ const EFFECTS = [
   { name: 'Faded', filter: 'contrast(80%) brightness(120%) saturate(80%)' },
 ];
 
-function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, duotoneColors, cellRef, onSelect }) {
+// CPU-filtered thumbnails are throttled and frozen while shooting so the main preview keeps full frame rate
+const EFFECT_THUMB_INTERVAL_MS = 250;
+
+function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, duotoneColors, cellRef, onSelect, paused }) {
   const videoRef = useRef(null);
   const lutCanvasRef = useRef(null);
   const nameWrapRef = useRef(null);
   const nameTextRef = useRef(null);
   const duotoneColorsRef = useRef(duotoneColors);
+  const pausedRef = useRef(paused);
   const [marqueeOverflow, setMarqueeOverflow] = useState(0);
   const usesCanvas = Boolean(effect.lut || effect.duotone);
 
   useEffect(() => {
     duotoneColorsRef.current = duotoneColors;
   }, [duotoneColors]);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
 
   useEffect(() => {
     const wrapEl = nameWrapRef.current;
@@ -135,6 +143,7 @@ function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, duot
       const drawThumb = () => {
         const video = sourceVideoRef?.current;
         const canvas = lutCanvasRef.current;
+        if (pausedRef.current || document.hidden) return;
         if (!video || !canvas || video.readyState < 2) return;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (!ctx) return;
@@ -152,7 +161,7 @@ function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, duot
         ctx.putImageData(imageData, 0, 0);
       };
       drawThumb();
-      intervalId = setInterval(drawThumb, 120);
+      intervalId = setInterval(drawThumb, EFFECT_THUMB_INTERVAL_MS);
       return () => {
         cancelled = true;
         if (intervalId) clearInterval(intervalId);
@@ -164,6 +173,7 @@ function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, duot
       const drawThumb = () => {
         const video = sourceVideoRef?.current;
         const canvas = lutCanvasRef.current;
+        if (pausedRef.current || document.hidden) return;
         if (!video || !canvas || video.readyState < 2) return;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (!ctx) return;
@@ -180,7 +190,7 @@ function EffectCell({ effect, stream, sourceVideoRef, isActive, isMirrored, duot
         ctx.putImageData(imageData, 0, 0);
       };
       drawThumb();
-      intervalId = setInterval(drawThumb, 120);
+      intervalId = setInterval(drawThumb, EFFECT_THUMB_INTERVAL_MS);
     });
 
     return () => {
@@ -313,11 +323,11 @@ export default function BoothScreen({ navigate }) {
   const hasValidBoothPass = useKioskStore((s) => s.hasValidBoothPass);
 
   useEffect(() => {
-    if (!isElectron() || !kioskInitialized || !kioskModeEnabled) return;
+    if (!isElectron() || !kioskInitialized || !kioskModeEnabled || !isKioskActive) return;
     if (!hasValidBoothPass(routeTemplateId || template?.id)) {
       navigate('/', { replace: true });
     }
-  }, [kioskInitialized, kioskModeEnabled, hasValidBoothPass, routeTemplateId, template?.id, navigate]);
+  }, [kioskInitialized, kioskModeEnabled, isKioskActive, hasValidBoothPass, routeTemplateId, template?.id, navigate]);
 
   useEffect(() => {
     if (routeTemplateId && template?.id !== routeTemplateId) {
@@ -1038,6 +1048,7 @@ export default function BoothScreen({ navigate }) {
                     isMirrored={isMirrored}
                     duotoneColors={eff.duotone ? duotoneColors : undefined}
                     cellRef={eff.duotone ? duotoneCellRef : undefined}
+                    paused={isAutoCapturing || Boolean(countdown)}
                     onSelect={(f) => {
                       if (f.duotone) {
                         if (activeEffect.duotone) {

@@ -12,7 +12,8 @@ export default function ResetPasswordScreen() {
   const [isLoading, setIsLoading] = useState(false);
   
   const navigate = useNavigate();
-  const { resetPassword, user } = useAuthStore();
+  const resetPassword = useAuthStore(state => state.resetPassword);
+  const user = useAuthStore(state => state.user);
 
   useEffect(() => {
     // If not authenticated, they shouldn't be here (Supabase logs them in via recovery link)

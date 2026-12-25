@@ -32,7 +32,7 @@ function readImageSize(src) {
 
 export const TemplateCreationWizard = ({ isOpen, onClose, onOpenAdvanced }) => {
   const { t } = useTranslation();
-  const { user } = useAuthStore();
+  const user = useAuthStore(state => state.user);
   const [step, setStep] = useState('choose'); // 'choose', 'simplified'
   const [name, setName] = useState('');
   const [format, setFormat] = useState('4x6');

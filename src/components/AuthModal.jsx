@@ -23,7 +23,9 @@ export default function AuthModal({ onClose, initialView = 'login' }) {
   
   const showToast = useStore((store) => store.showToast);
   
-  const { login, register, forgotPassword } = useAuthStore();
+  const login = useAuthStore(state => state.login);
+  const register = useAuthStore(state => state.register);
+  const forgotPassword = useAuthStore(state => state.forgotPassword);
 
   const resetCaptcha = () => {
     setCaptchaToken(null);

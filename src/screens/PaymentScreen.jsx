@@ -19,6 +19,7 @@ export default function PaymentScreen({ navigate }) {
   const template = useStore((s) => s.template);
   const fetchTemplateById = useStore((s) => s.fetchTemplateById);
   const kioskSettings = useStore((s) => s.kioskSettings);
+  const isKioskActive = useStore((s) => s.isKioskActive);
 
   const initialized = useKioskStore((s) => s.initialized);
   const kioskModeEnabled = useKioskStore((s) => s.kioskModeEnabled);
@@ -56,16 +57,17 @@ export default function PaymentScreen({ navigate }) {
     if (
       !isElectron() ||
       !kioskModeEnabled ||
+      !isKioskActive ||
       operationMode === 'free_event' ||
       hasValidBoothPass(templateId)
     ) {
       navigate(`/booth/${templateId}`, { replace: true, state: { returnTo } });
     }
-  }, [initialized, kioskModeEnabled, operationMode, hasValidBoothPass, navigate, templateId, returnTo]);
+  }, [initialized, kioskModeEnabled, isKioskActive, operationMode, hasValidBoothPass, navigate, templateId, returnTo]);
 
   // Redeem remote free session credit immediately if available
   useEffect(() => {
-    if (!initialized || !kioskModeEnabled || freeSessionCredits <= 0 || handledPaidRef.current) {
+    if (!initialized || !kioskModeEnabled || !isKioskActive || freeSessionCredits <= 0 || handledPaidRef.current) {
       return;
     }
     const ok = consumeFreeSessionForTemplate(templateId);
@@ -86,6 +88,7 @@ export default function PaymentScreen({ navigate }) {
   }, [
     initialized,
     kioskModeEnabled,
+    isKioskActive,
     freeSessionCredits,
     consumeFreeSessionForTemplate,
     templateId,
@@ -131,6 +134,7 @@ export default function PaymentScreen({ navigate }) {
     if (
       !initialized ||
       !kioskModeEnabled ||
+      !isKioskActive ||
       !deviceId ||
       freeSessionCredits > 0 ||
       hasValidBoothPass(templateId)
@@ -145,6 +149,7 @@ export default function PaymentScreen({ navigate }) {
   }, [
     initialized,
     kioskModeEnabled,
+    isKioskActive,
     deviceId,
     freeSessionCredits,
     hasValidBoothPass,

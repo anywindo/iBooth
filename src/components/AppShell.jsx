@@ -18,7 +18,8 @@ import { Button } from './Button.jsx';
 let furthestHistoryIndex = null;
 
 export function AppShell({ title, subtitle, actions, rightActions, menu, statusBar, statusBarRight, statusLabel = 'Clear', children, showBackButton = false, onBack, onLogoClick, onNavigateAttempt, hideAuthButton = false, hideAppearance = false, hideTutorial = false, hideBrandDivider = false }) {
-  const { user, logout } = useAuthStore();
+  const user = useAuthStore(state => state.user);
+  const logout = useAuthStore(state => state.logout);
   const kioskModeEnabled = useKioskStore((s) => s.kioskModeEnabled);
   const isLockedKiosk = isElectron() && kioskModeEnabled;
   const { t, i18n } = useTranslation();

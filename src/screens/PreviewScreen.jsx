@@ -12,7 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Printer, Download, ArrowLeft, RotateCcw, LogOut, SlidersHorizontal, ChevronDown, ZoomIn, ZoomOut, Maximize, Minus, Plus, QrCode, Film, Image as ImageIcon, Images, Copy, Check, Loader2, Play, Pause, Clapperboard } from 'lucide-react';
 import QRCode from 'qrcode';
 import { isElectron } from '../core/platform.js';
-import { useKioskStore } from '../store/kioskStore.js';
+import { useKioskStore, isPaywallActive } from '../store/kioskStore.js';
 import { renderLiveStripMp4, renderLiveReelMp4, renderPhotoLoopGif } from '../core/liveEncoder.js';
 import { uploadSessionToR2 } from '../core/shareService.js';
 import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
@@ -232,7 +232,11 @@ export default function PreviewScreen({ navigate }) {
   const [printState, setPrintState] = useState('idle'); // 'idle' | 'printing' | 'printed'
   const [showReprintPayment, setShowReprintPayment] = useState(false);
   const kioskReprintPaymentRequired = Boolean(isKioskActive && kioskSettings?.paymentEnabled);
-  const kioskReprintAmount = Number(kioskSettings?.paymentReprintAmountIdr ?? 15000) || 0;
+  const dashReprintPriceIdr = useKioskStore((s) => s.reprintPriceIdr);
+  const kioskReprintAmount =
+    Number.isInteger(dashReprintPriceIdr) && dashReprintPriceIdr >= 1000
+      ? dashReprintPriceIdr
+      : Number(kioskSettings?.paymentReprintAmountIdr ?? 15000) || 0;
   const kioskReprintPrice = (() => {
     try {
       return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(kioskReprintAmount);
@@ -1554,7 +1558,7 @@ export default function PreviewScreen({ navigate }) {
               clearSessionMedia();
               clearFinalSession();
               setBooth(null);
-              if (isElectron() && useKioskStore.getState().kioskModeEnabled) {
+              if (isPaywallActive()) {
                 useKioskStore.getState().clearBoothPass();
                 navigate(template?.id ? `/payment/${template.id}` : '/', { state: { returnTo } });
               } else {
@@ -1676,7 +1680,7 @@ export default function PreviewScreen({ navigate }) {
           isOpen={showReprintPayment}
           settings={kioskSettings}
           transactionType="reprint"
-          amount={kioskSettings?.paymentReprintAmountIdr ?? 15000}
+          amount={kioskReprintAmount}
           onPaid={() => {
             setShowReprintPayment(false);
             printFinal(true);

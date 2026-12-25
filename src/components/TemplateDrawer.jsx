@@ -281,7 +281,7 @@ export const TemplateDrawer = ({ template, user, isAuthenticated, hideSocial = f
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}
+            style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)' }}
           />
           <motion.div
             className="template-drawer-panel"

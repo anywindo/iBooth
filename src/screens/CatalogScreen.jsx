@@ -9,7 +9,7 @@ import { Button } from '../components/Button.jsx';
 import Dialog from '../components/Dialog.jsx';
 import { TemplateCreationWizard } from '../components/TemplateCreationWizard.jsx';
 import { useAuthStore } from '../store/authStore';
-import { useKioskStore } from '../store/kioskStore';
+import { useKioskStore, isPaywallActive } from '../store/kioskStore';
 import packageJson from '../../package.json';
 import { AboutModal } from '../components/AboutModal.jsx';
 import { TemplateDrawer, formatTemplateDate } from '../components/TemplateDrawer.jsx';
@@ -97,7 +97,8 @@ export default function CatalogScreen({ navigate }) {
     };
   }, []);
 
-  const { user, isAuthenticated } = useAuthStore();
+  const user = useAuthStore(state => state.user);
+  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
 
   const setTemplate = useStore((store) => store.setTemplate);
   const kioskSettings = useStore((store) => store.kioskSettings);
@@ -473,7 +474,7 @@ export default function CatalogScreen({ navigate }) {
     setTemplate(normalized);
     setSelectedSlotId(normalized.slots?.[0]?.id || null);
 
-    if (isElectron() && useKioskStore.getState().kioskModeEnabled) {
+    if (isPaywallActive()) {
       if (useKioskStore.getState().hasValidBoothPass(normalized.id)) {
         navigate(`/booth/${normalized.id}`, { state: { returnTo: '/' } });
       } else if (useKioskStore.getState().consumeFreeSessionForTemplate(normalized.id)) {
@@ -825,7 +826,7 @@ export default function CatalogScreen({ navigate }) {
           )}
 
           <section ref={workspaceRef} className="workspace catalog-workspace" onScroll={handleWorkspaceScroll} style={{ padding: '28px', overflowY: 'auto', position: 'relative', flex: '1 1 auto' }}>
-            {isElectron() && kioskModeEnabled && freeSessionCredits > 0 && (
+            {isElectron() && kioskModeEnabled && isKioskActive && freeSessionCredits > 0 && (
               <div style={{ marginBottom: '16px', padding: '12px 16px', borderRadius: '12px', background: 'rgba(34, 197, 94, 0.14)', border: '1px solid rgba(34, 197, 94, 0.35)', fontSize: '14px', fontWeight: 700 }}>
                 Sesi Gratis Tersedia ({freeSessionCredits}x) — Pilih template di bawah untuk langsung foto tanpa QRIS.
               </div>

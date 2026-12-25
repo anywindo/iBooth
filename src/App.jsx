@@ -1,22 +1,10 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { Analytics } from '@vercel/analytics/react';
-import LandingScreen from './screens/LandingScreen.jsx';
-import EditorScreen from './screens/EditorScreen.jsx';
 import BoothScreen from './screens/BoothScreen.jsx';
-import PaymentScreen from './screens/PaymentScreen.jsx';
 import PreviewScreen from './screens/PreviewScreen.jsx';
 import CatalogScreen from './screens/CatalogScreen.jsx';
-import ProfileScreen from './screens/ProfileScreen.jsx';
-import ResetPasswordScreen from './screens/ResetPasswordScreen.jsx';
-import AuthScreen from './screens/AuthScreen.jsx';
-import PrivacyScreen from './screens/PrivacyScreen.jsx';
-import TermsScreen from './screens/TermsScreen.jsx';
-import DownloadScreen from './screens/DownloadScreen.jsx';
-import InfoScreen from './screens/InfoScreen.jsx';
-import ProductsScreen from './screens/ProductsScreen.jsx';
-import ShareSessionScreen from './screens/ShareSessionScreen.jsx';
 import Toast from './components/Toast.jsx';
 import { StorageNoticeDialog } from './components/StorageNoticeDialog.jsx';
 import { TutorialOverlay } from './components/TutorialOverlay.jsx';
@@ -38,8 +26,29 @@ import { getRouteSeoConfig } from './utils/seo.js';
 import { setLanguage } from './i18n.js';
 import i18n from './i18n.js';
 
+const loadLanding = () => import('./screens/LandingScreen.jsx');
+const loadEditor = () => import('./screens/EditorScreen.jsx');
+const loadProfile = () => import('./screens/ProfileScreen.jsx');
+
+const LandingScreen = lazy(loadLanding);
+const EditorScreen = lazy(loadEditor);
+const ProfileScreen = lazy(loadProfile);
+const PaymentScreen = lazy(() => import('./screens/PaymentScreen.jsx'));
+const ResetPasswordScreen = lazy(() => import('./screens/ResetPasswordScreen.jsx'));
+const AuthScreen = lazy(() => import('./screens/AuthScreen.jsx'));
+const PrivacyScreen = lazy(() => import('./screens/PrivacyScreen.jsx'));
+const TermsScreen = lazy(() => import('./screens/TermsScreen.jsx'));
+const DownloadScreen = lazy(() => import('./screens/DownloadScreen.jsx'));
+const InfoScreen = lazy(() => import('./screens/InfoScreen.jsx'));
+const ProductsScreen = lazy(() => import('./screens/ProductsScreen.jsx'));
+const ShareSessionScreen = lazy(() => import('./screens/ShareSessionScreen.jsx'));
+
+// Web visitors land on the marketing page, so start fetching it alongside the main bundle
+if (!isElectron()) loadLanding();
+
 const ProtectedRoute = ({ children, redirectTo = '/' }) => {
-  const { isAuthenticated, isLoading } = useAuthStore();
+  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+  const isLoading = useAuthStore(state => state.isLoading);
   const location = useLocation();
 
   if (isLoading && !isElectron()) {
@@ -118,6 +127,21 @@ function AppContent() {
   }, [location.pathname]);
 
   usePageSeo(seoConfig);
+
+  // Warm the operator screens once the kiosk is idle so opening Settings or the Editor never waits on a chunk
+  useEffect(() => {
+    if (!isElectron()) return undefined;
+    const warm = () => {
+      loadProfile();
+      loadEditor();
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, { timeout: 5000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(warm, 2000);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     // The /id routes show the Indonesian site.
@@ -373,6 +397,7 @@ function AppContent() {
 
   return (
     <>
+      <Suspense fallback={null}>
       <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         <Route
@@ -439,6 +464,7 @@ function AppContent() {
         <Route path="/terms" element={<TermsScreen />} />
       </Routes>
       </AnimatePresence>
+      </Suspense>
       <KioskWelcomeScreen
         isOpen={Boolean(isKioskActive && !isSettingsRoute && kioskStep === 'welcome')}
         settings={kioskSettings}

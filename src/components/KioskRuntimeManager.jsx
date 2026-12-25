@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Lock, ShieldAlert, Wrench } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
 import { supabase } from '../utils/supabase.js';
 import { useAuthStore } from '../store/authStore.js';
@@ -142,25 +142,21 @@ export function KioskRuntimeManager() {
   let lockInfo = null;
   if (kioskModeEnabled && !isTenantLoggedIn) {
     lockInfo = {
-      icon: Lock,
       title: 'Sesi Tenant Belum Aktif',
       subtitle: syncError || 'Hubungi operator untuk login akun penyewa di Pengaturan.',
     };
   } else if (kioskModeEnabled && !kioskUuid) {
     lockInfo = {
-      icon: ShieldAlert,
       title: 'Perangkat Belum Terdaftar',
       subtitle: syncError || 'Buka Pengaturan Operator untuk mendaftarkan mesin ini ke tenant.',
     };
   } else if (kioskUuid && licenseStatus !== 'active') {
     lockInfo = {
-      icon: ShieldAlert,
       title: `Lisensi Perangkat ${String(licenseStatus).toUpperCase()}`,
       subtitle: 'Silakan perbarui status lisensi mesin ini melalui iBooth Dash.',
     };
   } else if (kioskUuid && maintenanceMode) {
     lockInfo = {
-      icon: Wrench,
       title: 'Mesin Sedang Maintenance',
       subtitle:
         maintenanceMessage ||
@@ -170,16 +166,13 @@ export function KioskRuntimeManager() {
 
   if (!lockInfo) return null;
 
-  const Icon = lockInfo.icon;
-
   return (
     <div
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 9998,
-        background: 'rgba(10, 10, 14, 0.94)',
-        backdropFilter: 'blur(14px)',
+        background: 'rgba(10, 10, 14, 0.96)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -189,22 +182,6 @@ export function KioskRuntimeManager() {
         textAlign: 'center',
       }}
     >
-      <div
-        style={{
-          width: '72px',
-          height: '72px',
-          borderRadius: '20px',
-          background: 'rgba(255, 255, 255, 0.08)',
-          border: '1px solid rgba(255, 255, 255, 0.16)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: '20px',
-        }}
-      >
-        <Icon size={34} />
-      </div>
-
       <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '0 0 10px' }}>
         {lockInfo.title}
       </h1>

@@ -292,6 +292,21 @@ function getUserMediaWithTimeout(constraints, timeoutMs = 6000) {
   });
 }
 
+// The test photo only needs to reach the dashboard once; afterwards it's dropped from hardware_config
+const CAMERA_TEST_SNAPSHOT_TTL_MS = 2 * 60 * 1000;
+const HARDWARE_CONFIG_RESEND_MS = 10 * 60 * 1000;
+let lastSentHardwareConfig = { json: null, at: 0 };
+
+function cameraTestForHeartbeat(test) {
+  if (!test?.snapshotDataUrl) return test;
+  const testedAtMs = new Date(test.testedAt).getTime();
+  if (Number.isFinite(testedAtMs) && Date.now() - testedAtMs <= CAMERA_TEST_SNAPSHOT_TTL_MS) {
+    return test;
+  }
+  const { snapshotDataUrl: _snapshot, ...rest } = test;
+  return rest;
+}
+
 async function captureCameraTestSnapshot(
   targetDeviceId,
   { minTimestampMs = 0, commandId = null } = {}
@@ -414,6 +429,15 @@ async function captureCameraTestSnapshot(
       video.parentNode.removeChild(video);
     }
   }
+}
+
+// A registered device only charges while kiosk mode is running; desktop mode is always free
+export function isPaywallActive() {
+  return (
+    isElectron() &&
+    Boolean(useKioskStore.getState().kioskModeEnabled) &&
+    Boolean(useStore.getState().isKioskActive)
+  );
 }
 
 export const useKioskStore = create((set, get) => ({
@@ -582,7 +606,7 @@ export const useKioskStore = create((set, get) => ({
       exportSettings,
       kioskOptions,
       brandingOptions,
-      ...(get().lastCameraTest ? { cameraTest: get().lastCameraTest } : {}),
+      ...(get().lastCameraTest ? { cameraTest: cameraTestForHeartbeat(get().lastCameraTest) } : {}),
     };
 
     set({ cameraStatus, printerStatus });
@@ -599,6 +623,7 @@ export const useKioskStore = create((set, get) => ({
     const targetName = (customName ?? deviceName ?? 'iBooth Kiosk').trim() || 'iBooth Kiosk';
 
     set({ isSyncing: true, syncError: null });
+    lastSentHardwareConfig = { json: null, at: 0 };
     try {
       const res = await registerKioskDevice({
         deviceId,
@@ -668,6 +693,10 @@ export const useKioskStore = create((set, get) => ({
         (await window.electronAPI?.kiosk?.getSystemTelemetry?.().catch(() => null)) || {};
       const printerName = useStore.getState().printerSettings?.deviceName || null;
       const { deviceId, printCount, paperCapacity, kioskModeEnabled } = get();
+      const hardwareConfigJson = JSON.stringify(hardwareConfig);
+      const shouldSendHardwareConfig =
+        hardwareConfigJson !== lastSentHardwareConfig.json ||
+        Date.now() - lastSentHardwareConfig.at >= HARDWARE_CONFIG_RESEND_MS;
       const res = await sendKioskHeartbeat({
         deviceId,
         cameraStatus,
@@ -679,8 +708,11 @@ export const useKioskStore = create((set, get) => ({
         diskFreeMb: telemetry.diskFreeMb,
         uptimeSeconds: telemetry.uptimeSeconds,
         printerName,
-        hardwareConfig,
+        hardwareConfig: shouldSendHardwareConfig ? hardwareConfig : undefined,
       });
+      if (shouldSendHardwareConfig) {
+        lastSentHardwareConfig = { json: hardwareConfigJson, at: Date.now() };
+      }
 
       const hasServerOpMode =
         res.operationMode === 'free_event' || res.operationMode === 'paid';
@@ -920,6 +952,9 @@ export const useKioskStore = create((set, get) => ({
       const minTimestampMs =
         Number.isFinite(cmdCreatedMs) && cmdCreatedMs > 0 ? cmdCreatedMs + 1000 : 0;
 
+      useStore
+        .getState()
+        .showToast('Operator sedang menguji kamera dari jarak jauh. Foto uji akan diambil.', 'info');
       const result = await captureCameraTestSnapshot(targetCamId, {
         minTimestampMs,
         commandId: cmd.id,
@@ -1128,7 +1163,7 @@ export const useKioskStore = create((set, get) => ({
   },
 
   hasValidBoothPass: (templateId) => {
-    if (!isElectron() || !get().kioskModeEnabled) return true;
+    if (!isPaywallActive()) return true;
     if (get().operationMode === 'free_event') return true;
     const pass = get().authorizedBoothPass;
     if (!pass) return false;

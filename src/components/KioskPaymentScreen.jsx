@@ -987,25 +987,48 @@ export function KioskPaymentScreen({
                     </button>
                   </div>
                 ) : qrDataUrl ? (
-                  <motion.img
+                  <motion.div
                     key="qr-ready"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.25 }}
-                    src={qrDataUrl}
-                    alt="QRIS Payment Code"
-                    onError={() => {
-                      if (!isPreview && charge?.qrUrlV2 && qrDataUrl === charge.qrUrlV2) {
-                        renderQrFromPayload(charge.qrString, charge.qrUrl, attemptRef.current);
-                      }
-                    }}
                     style={{
                       width: '100%',
                       height: '100%',
-                      objectFit: 'contain',
-                      display: 'block',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 18,
                     }}
-                  />
+                  >
+                    <img
+                      src={qrDataUrl}
+                      alt="QRIS Payment Code"
+                      onError={() => {
+                        if (!isPreview && charge?.qrUrlV2 && qrDataUrl === charge.qrUrlV2) {
+                          renderQrFromPayload(charge.qrString, charge.qrUrl, attemptRef.current);
+                        }
+                      }}
+                      style={{
+                        flex: '1 1 0',
+                        minHeight: 0,
+                        width: '100%',
+                        objectFit: 'contain',
+                        display: 'block',
+                      }}
+                    />
+                    <img
+                      src="/Logo_QRIS.svg"
+                      alt="QRIS"
+                      style={{
+                        height: 40,
+                        width: 'auto',
+                        display: 'block',
+                        flexShrink: 0,
+                      }}
+                    />
+                  </motion.div>
                 ) : (
                   <div
                     role="status"

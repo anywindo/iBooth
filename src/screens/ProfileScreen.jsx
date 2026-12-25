@@ -109,7 +109,9 @@ export default function ProfileScreen({ navigate }) {
   const { t } = useTranslation();
   const isMobilePortrait = useIsMobilePortrait();
   const location = useLocation();
-  const { user, updateProfile, updatePassword } = useAuthStore();
+  const user = useAuthStore(state => state.user);
+  const updateProfile = useAuthStore(state => state.updateProfile);
+  const updatePassword = useAuthStore(state => state.updatePassword);
   const [helpMenuOpen, setHelpMenuOpen] = useState(false);
   const [showAboutModal, setShowAboutModal] = useState(false);
   const menu = (
@@ -180,10 +182,33 @@ export default function ProfileScreen({ navigate }) {
     () => !isElectron() || useKioskStore.getState().remoteUnlockUntil > Date.now()
   );
 
+  // True while the current unlock came only from a remote command, so it must expire with it
+  const unlockedRemotelyRef = useRef(isElectron() && useKioskStore.getState().remoteUnlockUntil > Date.now());
+
   useEffect(() => {
-    if (remoteUnlockUntil > Date.now()) {
+    if (!isElectron()) return undefined;
+    const remainingMs = remoteUnlockUntil - Date.now();
+    if (remainingMs <= 0) {
+      if (unlockedRemotelyRef.current) {
+        unlockedRemotelyRef.current = false;
+        setIsSettingsUnlocked(false);
+      }
+      return undefined;
+    }
+
+    if (!isSettingsUnlocked) {
+      unlockedRemotelyRef.current = true;
       setIsSettingsUnlocked(true);
     }
+
+    const timer = setTimeout(() => {
+      if (!unlockedRemotelyRef.current) return;
+      unlockedRemotelyRef.current = false;
+      setIsSettingsUnlocked(false);
+      setChangePinStatus(null);
+      useStore.getState().showToast('Remote unlock expired. Settings locked.', 'info');
+    }, remainingMs);
+    return () => clearTimeout(timer);
   }, [remoteUnlockUntil]);
 
   // Change PIN state inside Settings (Electron only)
@@ -196,6 +221,7 @@ export default function ProfileScreen({ navigate }) {
   const handleSetupPin = async (pin) => {
     await saveSettingsPin(pin);
     setHasPinConfigured(true);
+    unlockedRemotelyRef.current = false;
     setIsSettingsUnlocked(true);
     useStore.getState().showToast('Settings PIN created.', 'success');
   };
@@ -204,6 +230,7 @@ export default function ProfileScreen({ navigate }) {
     const ok = await verifySettingsPin(pin);
     if (ok) {
       recordSettingsPinLength(pin);
+      unlockedRemotelyRef.current = false;
       setIsSettingsUnlocked(true);
     }
     return ok;
@@ -245,6 +272,7 @@ export default function ProfileScreen({ navigate }) {
   };
 
   const handleLockSettings = () => {
+    unlockedRemotelyRef.current = false;
     setIsSettingsUnlocked(false);
     setChangePinStatus(null);
   };
