@@ -56,10 +56,27 @@ export function KioskRuntimeManager() {
 
     let debounceTimer = null;
     const unsubscribe = useStore.subscribe((state, prev) => {
+      const brandingChanged =
+        state.kioskSettings?.welcomeEnabled !== prev.kioskSettings?.welcomeEnabled ||
+        state.kioskSettings?.welcomeTitle !== prev.kioskSettings?.welcomeTitle ||
+        state.kioskSettings?.welcomeSubtitle !== prev.kioskSettings?.welcomeSubtitle ||
+        state.kioskSettings?.welcomeButtonText !== prev.kioskSettings?.welcomeButtonText ||
+        state.kioskSettings?.welcomeLogoUrl !== prev.kioskSettings?.welcomeLogoUrl ||
+        state.kioskSettings?.welcomeBackgroundType !== prev.kioskSettings?.welcomeBackgroundType ||
+        state.kioskSettings?.welcomeBackgroundColor !== prev.kioskSettings?.welcomeBackgroundColor ||
+        state.kioskSettings?.welcomeBackgroundImage !== prev.kioskSettings?.welcomeBackgroundImage ||
+        state.kioskSettings?.welcomeAccentColor !== prev.kioskSettings?.welcomeAccentColor ||
+        state.kioskSettings?.welcomeTextColor !== prev.kioskSettings?.welcomeTextColor ||
+        state.kioskSettings?.welcomeOverlayOpacity !== prev.kioskSettings?.welcomeOverlayOpacity ||
+        state.kioskSettings?.mainUiBrandName !== prev.kioskSettings?.mainUiBrandName ||
+        state.kioskSettings?.mainUiTheme !== prev.kioskSettings?.mainUiTheme ||
+        state.kioskSettings?.mainUiLogoUrl !== prev.kioskSettings?.mainUiLogoUrl ||
+        state.kioskSettings?.mainUiAccentColor !== prev.kioskSettings?.mainUiAccentColor;
       if (
         state.printerSettings === prev.printerSettings &&
         state.cameraSettings === prev.cameraSettings &&
-        state.exportSettings === prev.exportSettings
+        state.exportSettings === prev.exportSettings &&
+        !brandingChanged
       ) {
         return;
       }

@@ -296,6 +296,25 @@ function getUserMediaWithTimeout(constraints, timeoutMs = 6000) {
 const CAMERA_TEST_SNAPSHOT_TTL_MS = 2 * 60 * 1000;
 const HARDWARE_CONFIG_RESEND_MS = 10 * 60 * 1000;
 let lastSentHardwareConfig = { json: null, at: 0 };
+let heartbeatChain = Promise.resolve();
+let commandChain = Promise.resolve();
+const HARDWARE_SETTING_SLICES = [
+  'cameraSettings',
+  'printerSettings',
+  'exportSettings',
+  'kioskOptions',
+  'brandingOptions',
+];
+const lastHardwareSliceMs = Object.fromEntries(
+  HARDWARE_SETTING_SLICES.map((slice) => [slice, 0])
+);
+
+function shouldApplyHardwareSlice(slice, createdMs) {
+  if (!Number.isFinite(createdMs) || createdMs <= 0) return true;
+  if (createdMs < (lastHardwareSliceMs[slice] || 0)) return false;
+  lastHardwareSliceMs[slice] = createdMs;
+  return true;
+}
 
 function cameraTestForHeartbeat(test) {
   if (!test?.snapshotDataUrl) return test;
@@ -681,12 +700,23 @@ export const useKioskStore = create((set, get) => ({
   },
 
   sendHeartbeat: async () => {
+    // One heartbeat at a time so an older in-flight request cannot overwrite newer hardware_config
+    const run = heartbeatChain.then(() => get().sendHeartbeatNow());
+    heartbeatChain = run.then(
+      () => {},
+      () => {}
+    );
+    return run;
+  },
+
+  sendHeartbeatNow: async () => {
     if (!isElectron() || !get().deviceId) return null;
     const user = useAuthStore.getState().user;
     if (!user || user.id === 'local') return null;
 
     set({ isSyncing: true });
     try {
+      useStore.getState().syncKioskSettingsFromStorage?.();
       const { cameraStatus, printerStatus, hardwareConfig } =
         await get().probeHardwareStatuses();
       const telemetry =
@@ -836,6 +866,15 @@ export const useKioskStore = create((set, get) => ({
   },
 
   handleIncomingCommand: async (cmd) => {
+    const run = commandChain.then(() => get().applyIncomingCommand(cmd));
+    commandChain = run.then(
+      () => {},
+      () => {}
+    );
+    return run;
+  },
+
+  applyIncomingCommand: async (cmd) => {
     if (!cmd?.id || processedCommandIds.has(cmd.id)) return;
     processedCommandIds.add(cmd.id);
 
@@ -981,6 +1020,7 @@ export const useKioskStore = create((set, get) => ({
         acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch(() => {});
       }
       if (isStale) return;
+      const createdMs = cmd.created_at ? new Date(cmd.created_at).getTime() : 0;
       const payload = cmd.payload || {};
       const store = useStore.getState();
       let updatedHardware = false;
@@ -988,7 +1028,11 @@ export const useKioskStore = create((set, get) => ({
       let updatedKioskOptions = false;
       let updatedBranding = false;
 
-      if (payload.cameraSettings && typeof payload.cameraSettings === 'object') {
+      if (
+        payload.cameraSettings &&
+        typeof payload.cameraSettings === 'object' &&
+        shouldApplyHardwareSlice('cameraSettings', createdMs)
+      ) {
         store.setCameraSettings({
           deviceId: String(payload.cameraSettings.deviceId || ''),
           deviceLabel: String(payload.cameraSettings.deviceLabel || ''),
@@ -996,7 +1040,11 @@ export const useKioskStore = create((set, get) => ({
         updatedHardware = true;
       }
 
-      if (payload.printerSettings && typeof payload.printerSettings === 'object') {
+      if (
+        payload.printerSettings &&
+        typeof payload.printerSettings === 'object' &&
+        shouldApplyHardwareSlice('printerSettings', createdMs)
+      ) {
         const curPrinter = store.printerSettings || {};
         const nextOptionsByPrinter =
           payload.printerSettings.optionsByPrinter &&
@@ -1016,7 +1064,11 @@ export const useKioskStore = create((set, get) => ({
         updatedHardware = true;
       }
 
-      if (payload.exportSettings && typeof payload.exportSettings === 'object') {
+      if (
+        payload.exportSettings &&
+        typeof payload.exportSettings === 'object' &&
+        shouldApplyHardwareSlice('exportSettings', createdMs)
+      ) {
         const nextExport = normalizeExportSettings(
           payload.exportSettings,
           store.exportSettings || DEFAULT_EXPORT_SETTINGS
@@ -1025,7 +1077,11 @@ export const useKioskStore = create((set, get) => ({
         updatedExport = true;
       }
 
-      if (payload.kioskOptions && typeof payload.kioskOptions === 'object') {
+      if (
+        payload.kioskOptions &&
+        typeof payload.kioskOptions === 'object' &&
+        shouldApplyHardwareSlice('kioskOptions', createdMs)
+      ) {
         const curKiosk = store.kioskSettings || DEFAULT_KIOSK_SETTINGS;
         const normalized = normalizeKioskOptions(
           payload.kioskOptions,
@@ -1065,11 +1121,24 @@ export const useKioskStore = create((set, get) => ({
         updatedKioskOptions = true;
       }
 
-      if (payload.brandingOptions && typeof payload.brandingOptions === 'object') {
+      if (
+        payload.brandingOptions &&
+        typeof payload.brandingOptions === 'object' &&
+        shouldApplyHardwareSlice('brandingOptions', createdMs)
+      ) {
         const curKiosk = useStore.getState().kioskSettings || DEFAULT_KIOSK_SETTINGS;
         const nextBranding = normalizeBrandingOptions(payload.brandingOptions, curKiosk);
         store.setKioskSettings({ ...curKiosk, ...nextBranding });
         updatedBranding = true;
+      }
+
+      if (
+        !updatedHardware &&
+        !updatedExport &&
+        !updatedKioskOptions &&
+        !updatedBranding
+      ) {
+        return;
       }
 
       playNotifTone();

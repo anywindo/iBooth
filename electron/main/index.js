@@ -28,6 +28,19 @@ let localServerPort = 0;
 let activeMainWindow = null;
 let isKioskMode = false;
 
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    const win = activeMainWindow || BrowserWindow.getAllWindows()[0];
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  });
+}
+
 const OAUTH_NONCE_TTL_MS = 10 * 60 * 1000;
 let pendingOAuthNonce = null;
 let pendingOAuthNonceExpiresAt = 0;
@@ -525,6 +538,7 @@ function createWindow() {
 app.setName('iBooth');
 
 app.whenReady().then(async () => {
+  if (!gotSingleInstanceLock) return;
   await startLocalServer();
   // Set app user model id for Windows
   electronApp.setAppUserModelId('com.ibooth.app');

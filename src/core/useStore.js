@@ -520,6 +520,17 @@ export const useStore = create((set, get) => {
       } catch {}
     },
 
+    // Another window may have applied a dashboard branding command into shared storage
+    syncKioskSettingsFromStorage: () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(KIOSK_SETTINGS_KEY));
+        if (!saved || typeof saved !== 'object') return;
+        const merged = { ...DEFAULT_KIOSK_SETTINGS, ...saved };
+        if (JSON.stringify(get().kioskSettings) === JSON.stringify(merged)) return;
+        set({ kioskSettings: merged });
+      } catch {}
+    },
+
     setIsKioskActive: (active) => {
       const isActive = Boolean(active);
       set({ isKioskActive: isActive });
