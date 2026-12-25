@@ -427,3 +427,9 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/midtrans-webhook/deno.json"
 entrypoint = "./functions/midtrans-webhook/index.ts"
+
+[functions.r2-presign]
+enabled = true
+verify_jwt = true
+import_map = "./functions/r2-presign/deno.json"
+entrypoint = "./functions/r2-presign/index.ts"

@@ -6,23 +6,46 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const ALLOWED_FILENAMES = new Set([
-  "strip.png",
-  "strip.jpg",
-  "live.mp4",
-  "live.webm",
-  "live-reel.mp4",
-  "live-reel.webm",
-  "loop.gif",
-  "manifest.json",
-]);
-
-function isAllowedFilename(name: string): boolean {
-  return ALLOWED_FILENAMES.has(name) || /^photo_([1-9]|1[0-6])\.(jpg|png)$/.test(name);
-}
-
 const MAX_FILE_SIZE_BYTES = 30 * 1024 * 1024; // 30 MB
 const PRESIGN_EXPIRES_SECONDS = 600; // 10 minutes
+const PRESIGN_RATE_LIMIT = 30; // requests per IP per minute (per isolate)
+
+const CANONICAL_CONTENT_TYPES: Record<string, string> = {
+  "strip.png": "image/png",
+  "strip.jpg": "image/jpeg",
+  "live.mp4": "video/mp4",
+  "live.webm": "video/webm",
+  "live-reel.mp4": "video/mp4",
+  "live-reel.webm": "video/webm",
+  "loop.gif": "image/gif",
+  "manifest.json": "application/json",
+};
+
+function getCanonicalContentType(name: string): string | null {
+  if (CANONICAL_CONTENT_TYPES[name]) return CANONICAL_CONTENT_TYPES[name];
+  if (/^photo_([1-9]|1[0-6])\.jpg$/.test(name)) return "image/jpeg";
+  if (/^photo_([1-9]|1[0-6])\.png$/.test(name)) return "image/png";
+  return null;
+}
+
+const presignRateBuckets = new Map<string, number[]>();
+
+function checkPresignRateLimit(req: Request): boolean {
+  const ip =
+    req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown";
+  const now = Date.now();
+  const cutoff = now - 60_000;
+  const active = (presignRateBuckets.get(ip) ?? []).filter((ts) => ts > cutoff);
+  if (active.length >= PRESIGN_RATE_LIMIT) {
+    presignRateBuckets.set(ip, active);
+    return false;
+  }
+  active.push(now);
+  presignRateBuckets.set(ip, active);
+  return true;
+}
 
 const encoder = new TextEncoder();
 
@@ -74,6 +97,8 @@ async function createPresignedPutUrl({
   accessKeyId,
   secretAccessKey,
   objectKey,
+  contentType,
+  contentLength,
   expiresSeconds = PRESIGN_EXPIRES_SECONDS,
 }: {
   accountId: string;
@@ -81,6 +106,8 @@ async function createPresignedPutUrl({
   accessKeyId: string;
   secretAccessKey: string;
   objectKey: string;
+  contentType: string;
+  contentLength?: number;
   expiresSeconds?: number;
 }): Promise<string> {
   const region = "auto";
@@ -95,21 +122,37 @@ async function createPresignedPutUrl({
   const encodedKey = objectKey.split("/").map(encodeRfc3986).join("/");
   const canonicalUri = `/${encodeRfc3986(bucket)}/${encodedKey}`;
 
+  // Headers are signed in lexicographic order: content-length, content-type, host.
+  // content-length is only signed for media files (exact blob size known up front);
+  // manifest.json declares a placeholder size client-side, so it stays unsigned.
+  const signedHeaderNames: string[] = [];
+  const canonicalHeaderLines: string[] = [];
+  if (typeof contentLength === "number") {
+    signedHeaderNames.push("content-length");
+    canonicalHeaderLines.push(`content-length:${contentLength}`);
+  }
+  signedHeaderNames.push("content-type");
+  canonicalHeaderLines.push(`content-type:${contentType.trim().toLowerCase()}`);
+  signedHeaderNames.push("host");
+  canonicalHeaderLines.push(`host:${host}`);
+
+  const signedHeadersValue = signedHeaderNames.join("%3B");
+
   const queryParams: [string, string][] = [
     ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
     ["X-Amz-Credential", `${accessKeyId}/${credentialScope}`],
     ["X-Amz-Date", amzDate],
     ["X-Amz-Expires", String(expiresSeconds)],
-    ["X-Amz-SignedHeaders", "host"],
+    ["X-Amz-SignedHeaders", signedHeadersValue],
   ];
 
   const canonicalQueryString = queryParams
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([k, v]) => `${encodeRfc3986(k)}=${encodeRfc3986(v)}`)
+    .map(([k, v]) => `${encodeRfc3986(k)}=${v}`)
     .join("&");
 
-  const canonicalHeaders = `host:${host}\n`;
-  const signedHeaders = "host";
+  const canonicalHeaders = `${canonicalHeaderLines.join("\n")}\n`;
+  const signedHeaders = signedHeaderNames.join(";");
 
   const canonicalRequest = [
     "PUT",
@@ -160,16 +203,19 @@ Deno.serve(async (req) => {
       );
     }
 
+    if (!checkPresignRateLimit(req)) {
+      return new Response(
+        JSON.stringify({ error: "Too many presign requests, slow down" }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const body = await req.json();
-    const sessionId = String(body?.sessionId || "");
     const files = Array.isArray(body?.files) ? body.files : [];
 
-    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(sessionId)) {
-      return new Response(JSON.stringify({ error: "Invalid sessionId format" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    // sessionId is minted server-side and never trusted from the client, so a
+    // caller who knows a victim's share link cannot obtain PUT URLs for it.
+    const sessionId = crypto.randomUUID();
 
     if (files.length === 0 || files.length > 24) {
       return new Response(JSON.stringify({ error: "Invalid files payload" }), {
@@ -182,14 +228,23 @@ Deno.serve(async (req) => {
     for (const file of files) {
       const name = String(file?.name || "");
       const size = Number(file?.size || 0);
-      if (!isAllowedFilename(name)) {
+      const canonicalContentType = getCanonicalContentType(name);
+      if (!canonicalContentType) {
         return new Response(JSON.stringify({ error: `Disallowed file name: ${name}` }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      if (size < 0 || size > MAX_FILE_SIZE_BYTES) {
-        return new Response(JSON.stringify({ error: `File too large: ${name}` }), {
+      const isManifest = name === "manifest.json";
+      if (isManifest) {
+        if (size < 0 || size > MAX_FILE_SIZE_BYTES) {
+          return new Response(JSON.stringify({ error: `File too large: ${name}` }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+      } else if (!Number.isInteger(size) || size < 1 || size > MAX_FILE_SIZE_BYTES) {
+        return new Response(JSON.stringify({ error: `Invalid file size: ${name}` }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -202,6 +257,8 @@ Deno.serve(async (req) => {
         accessKeyId,
         secretAccessKey,
         objectKey: key,
+        contentType: canonicalContentType,
+        contentLength: isManifest ? undefined : size,
       });
 
       uploads.push({
@@ -215,6 +272,7 @@ Deno.serve(async (req) => {
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
     return new Response(
       JSON.stringify({
+        sessionId,
         uploads,
         expiresAt,
       }),
