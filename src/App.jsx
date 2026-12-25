@@ -221,10 +221,12 @@ function AppContent() {
     };
   }, [isKioskActive, kioskSettings?.mainUiAccentColor, kioskSettings?.mainUiTheme]);
 
-  // Clear single-use booth pass whenever kiosk returns to welcome/terms gate screens
+  // Clear single-use booth pass & pending voucher whenever kiosk returns to welcome screen
   useEffect(() => {
-    if (isKioskActive && (kioskStep === 'welcome' || kioskStep === 'terms')) {
-      useKioskStore.getState().clearBoothPass();
+    if (isKioskActive && kioskStep === 'welcome') {
+      const ks = useKioskStore.getState();
+      ks.clearBoothPass();
+      ks.clearPendingVoucher();
     }
   }, [isKioskActive, kioskStep]);
 
@@ -341,9 +343,16 @@ function AppContent() {
 
   const advanceFromGate = (current) => {
     let next = getNextKioskGate(current, kioskSettings);
-    if (next === 'payment' && useKioskStore.getState().freeSessionCredits > 0) {
-      useKioskStore.getState().consumeFreeSessionForTemplate(null);
-      next = getNextKioskGate('payment', kioskSettings);
+    if (next === 'payment') {
+      const kioskState = useKioskStore.getState();
+      if (kioskState.operationMode === 'free_event') {
+        next = getNextKioskGate('payment', kioskSettings);
+      } else if (kioskState.authorizedBoothPass) {
+        next = getNextKioskGate('payment', kioskSettings);
+      } else if (kioskState.freeSessionCredits > 0) {
+        kioskState.consumeFreeSessionForTemplate(null);
+        next = getNextKioskGate('payment', kioskSettings);
+      }
     }
     setKioskStep(next);
     if (next === 'active') {

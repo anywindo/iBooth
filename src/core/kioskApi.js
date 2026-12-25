@@ -7,6 +7,30 @@ export function getDashApiUrl() {
   return (import.meta.env.VITE_DASH_API_URL || DEFAULT_DASH_API_URL).replace(/\/+$/, '');
 }
 
+async function executeDashRequest(apiPath, { method = 'GET', body, token }) {
+  if (isElectron() && window.electronAPI?.kiosk?.apiRequest) {
+    return window.electronAPI.kiosk.apiRequest({
+      baseUrl: getDashApiUrl(),
+      path: apiPath,
+      method,
+      token,
+      body,
+    });
+  }
+
+  const res = await fetch(`${getDashApiUrl()}${apiPath}`, {
+    method,
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
 async function callDashApi(apiPath, { method = 'GET', body } = {}) {
   const {
     data: { session },
@@ -18,27 +42,21 @@ async function callDashApi(apiPath, { method = 'GET', body } = {}) {
     throw err;
   }
 
-  let result;
-  if (isElectron() && window.electronAPI?.kiosk?.apiRequest) {
-    result = await window.electronAPI.kiosk.apiRequest({
-      baseUrl: getDashApiUrl(),
-      path: apiPath,
-      method,
-      token: session.access_token,
-      body,
-    });
-  } else {
-    const res = await fetch(`${getDashApiUrl()}${apiPath}`, {
-      method,
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${session.access_token}`,
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
-    const data = await res.json().catch(() => ({}));
-    result = { ok: res.ok, status: res.status, data };
+  let result = await executeDashRequest(apiPath, {
+    method,
+    body,
+    token: session.access_token,
+  });
+
+  if (!result.ok && result.status === 401) {
+    const { data: refreshed } = await supabase.auth.refreshSession().catch(() => ({ data: null }));
+    if (refreshed?.session?.access_token && refreshed.session.access_token !== session.access_token) {
+      result = await executeDashRequest(apiPath, {
+        method,
+        body,
+        token: refreshed.session.access_token,
+      });
+    }
   }
 
   if (!result.ok) {
@@ -58,20 +76,49 @@ export function registerKioskDevice({ deviceId, deviceName, paperCapacity }) {
   });
 }
 
-export function sendKioskHeartbeat({ deviceId, cameraStatus, printerStatus, printCount, paperCapacity }) {
+export function sendKioskHeartbeat({
+  deviceId,
+  cameraStatus,
+  printerStatus,
+  printCount,
+  paperCapacity,
+  appVersion,
+  osPlatform,
+  diskFreeMb,
+  uptimeSeconds,
+  printerName,
+  hardwareConfig,
+}) {
+  const body = { deviceId, cameraStatus, printerStatus, printCount, paperCapacity };
+  if (appVersion) body.appVersion = appVersion;
+  if (osPlatform) body.osPlatform = osPlatform;
+  if (typeof diskFreeMb === 'number') body.diskFreeMb = diskFreeMb;
+  if (typeof uptimeSeconds === 'number') body.uptimeSeconds = uptimeSeconds;
+  if (printerName) body.printerName = printerName;
+  if (hardwareConfig && typeof hardwareConfig === 'object') {
+    body.hardwareConfig = hardwareConfig;
+  }
   return callDashApi('/api/devices/heartbeat', {
     method: 'POST',
-    body: { deviceId, cameraStatus, printerStatus, printCount, paperCapacity },
+    body,
   });
 }
 
-export function createKioskQris({ deviceId, transactionType, amountIdr }) {
+export function createKioskQris({ deviceId, transactionType, amountIdr, voucherCode }) {
   const body = { deviceId };
   if (transactionType) body.transactionType = transactionType;
   if (amountIdr != null) body.amountIdr = amountIdr;
+  if (voucherCode) body.voucherCode = voucherCode;
   return callDashApi('/api/qris/create', {
     method: 'POST',
     body,
+  });
+}
+
+export function redeemKioskVoucher({ deviceId, code, dryRun = false }) {
+  return callDashApi('/api/vouchers/redeem', {
+    method: 'POST',
+    body: { deviceId, code, dryRun },
   });
 }
 

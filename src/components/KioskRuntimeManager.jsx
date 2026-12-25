@@ -34,7 +34,9 @@ export function KioskRuntimeManager() {
   }, [initKiosk]);
 
   useEffect(() => {
-    if (!isElectron() || !initialized || !kioskModeEnabled || !isTenantLoggedIn) return;
+    if (!isElectron() || !initialized || !isTenantLoggedIn || !kioskUuid) {
+      return;
+    }
 
     sendHeartbeat();
     const timer = setInterval(() => {
@@ -42,10 +44,10 @@ export function KioskRuntimeManager() {
     }, HEARTBEAT_INTERVAL_MS);
 
     return () => clearInterval(timer);
-  }, [initialized, kioskModeEnabled, isTenantLoggedIn, sendHeartbeat]);
+  }, [initialized, kioskUuid, isTenantLoggedIn, sendHeartbeat]);
 
   useEffect(() => {
-    if (!isElectron() || !initialized || !kioskModeEnabled || !isTenantLoggedIn || !kioskUuid) {
+    if (!isElectron() || !initialized || !isTenantLoggedIn || !kioskUuid) {
       return;
     }
 
@@ -60,7 +62,7 @@ export function KioskRuntimeManager() {
           filter: `id=eq.${kioskUuid}`,
         },
         (payload) => {
-          applyRealtimeDeviceUpdate(payload.new);
+          useKioskStore.getState().applyRealtimeDeviceUpdate(payload.new);
         }
       )
       .on(
@@ -72,7 +74,7 @@ export function KioskRuntimeManager() {
           filter: `id=eq.${kioskUuid}`,
         },
         () => {
-          applyRealtimeDeviceUnbind();
+          useKioskStore.getState().applyRealtimeDeviceUnbind();
         }
       )
       .subscribe();
@@ -88,7 +90,7 @@ export function KioskRuntimeManager() {
           filter: `device_id=eq.${kioskUuid}`,
         },
         (payload) => {
-          handleIncomingCommand(payload.new);
+          useKioskStore.getState().handleIncomingCommand(payload.new);
         }
       )
       .subscribe();
@@ -97,17 +99,9 @@ export function KioskRuntimeManager() {
       supabase.removeChannel(deviceChannel);
       supabase.removeChannel(commandChannel);
     };
-  }, [
-    initialized,
-    kioskModeEnabled,
-    isTenantLoggedIn,
-    kioskUuid,
-    applyRealtimeDeviceUpdate,
-    applyRealtimeDeviceUnbind,
-    handleIncomingCommand,
-  ]);
+  }, [initialized, isTenantLoggedIn, kioskUuid]);
 
-  if (!isElectron() || !initialized || !kioskModeEnabled) {
+  if (!isElectron() || !initialized || (!kioskModeEnabled && !kioskUuid)) {
     return null;
   }
 
@@ -117,25 +111,25 @@ export function KioskRuntimeManager() {
   }
 
   let lockInfo = null;
-  if (!isTenantLoggedIn) {
+  if (kioskModeEnabled && !isTenantLoggedIn) {
     lockInfo = {
       icon: Lock,
       title: 'Sesi Tenant Belum Aktif',
       subtitle: syncError || 'Hubungi operator untuk login akun penyewa di Pengaturan.',
     };
-  } else if (!kioskUuid) {
+  } else if (kioskModeEnabled && !kioskUuid) {
     lockInfo = {
       icon: ShieldAlert,
       title: 'Perangkat Belum Terdaftar',
       subtitle: syncError || 'Buka Pengaturan Operator untuk mendaftarkan mesin ini ke tenant.',
     };
-  } else if (licenseStatus !== 'active') {
+  } else if (kioskUuid && licenseStatus !== 'active') {
     lockInfo = {
       icon: ShieldAlert,
       title: `Lisensi Perangkat ${String(licenseStatus).toUpperCase()}`,
       subtitle: 'Silakan perbarui status lisensi mesin ini melalui iBooth Dash.',
     };
-  } else if (maintenanceMode) {
+  } else if (kioskUuid && maintenanceMode) {
     lockInfo = {
       icon: Wrench,
       title: 'Mesin Sedang Maintenance',

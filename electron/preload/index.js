@@ -35,7 +35,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getAuthItem: (key) => ipcRenderer.invoke('kiosk:getAuthItem', key),
     setAuthItem: (key, value) => ipcRenderer.invoke('kiosk:setAuthItem', { key, value }),
     removeAuthItem: (key) => ipcRenderer.invoke('kiosk:removeAuthItem', key),
-    apiRequest: (payload) => ipcRenderer.invoke('kiosk:apiRequest', payload)
+    apiRequest: (payload) => ipcRenderer.invoke('kiosk:apiRequest', payload),
+    reload: () => ipcRenderer.invoke('kiosk:reload'),
+    restart: () => ipcRenderer.invoke('kiosk:restart'),
+    getSystemTelemetry: () => ipcRenderer.invoke('kiosk:getSystemTelemetry')
   },
   media: {
     isFfmpegAvailable: () => ipcRenderer.invoke('media:isFfmpegAvailable'),

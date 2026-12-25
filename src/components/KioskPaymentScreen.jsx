@@ -108,6 +108,7 @@ export function KioskPaymentScreen({
 
   const showPaidThenContinue = useCallback((attemptId) => {
     if (attemptRef.current !== attemptId) return;
+    useKioskStore.getState().clearPendingVoucher();
     updatePhase('paid');
     setTimeout(() => {
       if (attemptRef.current === attemptId) {
@@ -141,6 +142,10 @@ export function KioskPaymentScreen({
     if (useKioskStore.getState().freeSessionCredits > 0) {
       return;
     }
+    if (!isReprint && useKioskStore.getState().authorizedBoothPass) {
+      onPaid?.();
+      return;
+    }
 
     const attemptId = ++attemptRef.current;
     activeOrderIdRef.current = null;
@@ -153,10 +158,14 @@ export function KioskPaymentScreen({
 
     try {
       if (useDashApi) {
+        const pendingVoucherCode = !isReprint
+          ? useKioskStore.getState().pendingVoucherCode
+          : null;
         const res = await createKioskQris({
           deviceId,
           transactionType,
           ...(isReprint ? { amountIdr: Math.max(1000, Math.round(payableAmount)) } : {}),
+          ...(pendingVoucherCode ? { voucherCode: pendingVoucherCode } : {}),
         });
         if (attemptRef.current !== attemptId) return;
 

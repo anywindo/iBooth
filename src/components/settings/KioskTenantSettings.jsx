@@ -22,7 +22,6 @@ export function KioskTenantSettings() {
 
   const deviceId = useKioskStore((s) => s.deviceId);
   const deviceName = useKioskStore((s) => s.deviceName);
-  const kioskModeEnabled = useKioskStore((s) => s.kioskModeEnabled);
   const kioskUuid = useKioskStore((s) => s.kioskUuid);
   const merchantName = useKioskStore((s) => s.merchantName);
   const defaultPriceIdr = useKioskStore((s) => s.defaultPriceIdr);
@@ -33,7 +32,6 @@ export function KioskTenantSettings() {
   const isSyncing = useKioskStore((s) => s.isSyncing);
   const initKiosk = useKioskStore((s) => s.initKiosk);
   const registerDevice = useKioskStore((s) => s.registerDevice);
-  const setKioskModeEnabled = useKioskStore((s) => s.setKioskModeEnabled);
   const sendHeartbeat = useKioskStore((s) => s.sendHeartbeat);
   const resetLocalBindingOnLogout = useKioskStore((s) => s.resetLocalBindingOnLogout);
   const rememberMe = useKioskStore((s) => s.rememberMe);
@@ -125,29 +123,6 @@ export function KioskTenantSettings() {
         title={t('settingsTabs.tenantPayment.operationalSectionTitle')}
         footer={t('settingsTabs.tenantPayment.operationalSectionFooter')}
       >
-        <HigSettingsRow label={t('settingsTabs.tenantPayment.paidKioskMode')}>
-          <HigSwitch
-            checked={kioskModeEnabled}
-            disabled={isSyncing}
-            onChange={async (checked) => {
-              const res = await setKioskModeEnabled(checked);
-              if (!res.ok) {
-                showToast(res.error || t('settingsTabs.tenantPayment.paidKioskError'), 'error');
-              } else {
-                if (setKioskSettings) {
-                  setKioskSettings({ ...kioskSettings, paymentEnabled: checked });
-                }
-                showToast(
-                  checked
-                    ? t('settingsTabs.tenantPayment.paidKioskEnabled')
-                    : t('settingsTabs.tenantPayment.paidKioskDisabled'),
-                  'success'
-                );
-              }
-            }}
-          />
-        </HigSettingsRow>
-
         <HigSettingsRow label={t('settingsTabs.tenantPayment.deviceIdLabel')}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <code style={{ fontSize: '12px', opacity: 0.85, padding: '3px 8px', borderRadius: '6px' }}>{deviceId || '...'}</code>

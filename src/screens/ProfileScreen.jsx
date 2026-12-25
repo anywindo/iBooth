@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { AppShell } from '../components/AppShell';
 import { useAuthStore } from '../store/authStore';
+import { useKioskStore } from '../store/kioskStore';
 import { useStore, normalizeTemplate, getFirstKioskGate, getNextKioskGate } from '../core/useStore';
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_KIOSK_SETTINGS } from '../core/constants.js';
 import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon, RefreshCw, Maximize2, Minimize2, Eye, Upload, Clock, FileText, QrCode, Palette, RotateCcw, Download } from 'lucide-react';
@@ -174,7 +175,16 @@ export default function ProfileScreen({ navigate }) {
 
   // Settings PIN lock state (Electron only)
   const [hasPinConfigured, setHasPinConfigured] = useState(() => (isElectron() ? hasSettingsPin() : false));
-  const [isSettingsUnlocked, setIsSettingsUnlocked] = useState(() => !isElectron());
+  const remoteUnlockUntil = useKioskStore((s) => s.remoteUnlockUntil);
+  const [isSettingsUnlocked, setIsSettingsUnlocked] = useState(
+    () => !isElectron() || useKioskStore.getState().remoteUnlockUntil > Date.now()
+  );
+
+  useEffect(() => {
+    if (remoteUnlockUntil > Date.now()) {
+      setIsSettingsUnlocked(true);
+    }
+  }, [remoteUnlockUntil]);
 
   // Change PIN state inside Settings (Electron only)
   const [currentPin, setCurrentPin] = useState('');

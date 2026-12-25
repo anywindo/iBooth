@@ -2,6 +2,7 @@ import { app, BrowserWindow, shell, ipcMain, Menu, nativeTheme, net } from 'elec
 import { join, extname } from 'path';
 import http from 'http';
 import fs from 'fs';
+import os from 'os';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
 import { initStorage, listTemplates, saveTemplate, deleteTemplate, importFrame } from '../services/fileStorage.js';
 import { printImage, convertToCmyk, getPrinterOptions } from '../services/printer.js';
@@ -479,7 +480,11 @@ app.whenReady().then(async () => {
     }
   });
   ipcMain.handle('print:getPrinters', async () => {
-    const printers = await mainWindow.webContents.getPrintersAsync();
+    const win =
+      activeMainWindow && !activeMainWindow.isDestroyed()
+        ? activeMainWindow
+        : BrowserWindow.getAllWindows()[0];
+    const printers = win ? await win.webContents.getPrintersAsync() : [];
     const list = printers.map(p => ({ name: p.name, isDefault: p.isDefault }));
     list.push({ name: 'Save as PDF', isDefault: false });
     list.push({ name: 'Dummy Printer (Test)', isDefault: false });
@@ -498,6 +503,52 @@ app.whenReady().then(async () => {
   ipcMain.handle('kiosk:setAuthItem', (_, { key, value }) => setAuthItem(key, value));
   ipcMain.handle('kiosk:removeAuthItem', (_, key) => removeAuthItem(key));
   ipcMain.handle('kiosk:apiRequest', (_, payload) => dashApiRequest(payload));
+  ipcMain.handle('kiosk:reload', () => {
+    if (activeMainWindow && !activeMainWindow.isDestroyed()) {
+      activeMainWindow.webContents.reloadIgnoringCache();
+      return { ok: true };
+    }
+    return { ok: false };
+  });
+  ipcMain.handle('kiosk:restart', () => {
+    setTimeout(() => {
+      isKioskMode = false;
+      if (is.dev) {
+        const oldWin = activeMainWindow;
+        const nextWin = createWindow();
+        activeMainWindow = nextWin;
+        nextWin.on('closed', () => {
+          if (activeMainWindow === nextWin) {
+            activeMainWindow = null;
+          }
+        });
+        if (oldWin && !oldWin.isDestroyed()) {
+          oldWin.destroy();
+        }
+      } else {
+        app.relaunch();
+        app.exit(0);
+      }
+    }, 150);
+    return { ok: true };
+  });
+  ipcMain.handle('kiosk:getSystemTelemetry', () => {
+    let diskFreeMb = null;
+    try {
+      const stat = fs.statfsSync(app.getPath('userData'));
+      if (stat && typeof stat.bavail === 'number' && typeof stat.bsize === 'number') {
+        diskFreeMb = Math.floor((stat.bavail * stat.bsize) / (1024 * 1024));
+      }
+    } catch {
+      diskFreeMb = null;
+    }
+    return {
+      appVersion: app.getVersion(),
+      osPlatform: `${process.platform} (${os.arch()})`,
+      uptimeSeconds: Math.floor(process.uptime()),
+      diskFreeMb,
+    };
+  });
 
   ipcMain.handle('media:isFfmpegAvailable', () => isFfmpegAvailable());
   ipcMain.handle('media:encodeLiveStripMp4', (_, payload) => encodeLiveStripMp4(payload));

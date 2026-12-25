@@ -6,7 +6,7 @@ import { AppShell } from '../components/AppShell.jsx';
 import { Button } from '../components/Button.jsx';
 import { useStore } from '../core/useStore.js';
 import { isElectron } from '../core/platform.js';
-import { createKioskQris, fetchKioskQrisStatus, formatRupiah } from '../core/kioskApi.js';
+import { createKioskQris, fetchKioskQrisStatus, formatRupiah, redeemKioskVoucher } from '../core/kioskApi.js';
 import { useKioskStore } from '../store/kioskStore.js';
 import { supabase } from '../utils/supabase.js';
 import notifSound from '../assets/notif.mp3';
@@ -22,10 +22,14 @@ export default function PaymentScreen({ navigate }) {
 
   const initialized = useKioskStore((s) => s.initialized);
   const kioskModeEnabled = useKioskStore((s) => s.kioskModeEnabled);
+  const operationMode = useKioskStore((s) => s.operationMode);
   const deviceId = useKioskStore((s) => s.deviceId);
   const merchantName = useKioskStore((s) => s.merchantName);
   const defaultPriceIdr = useKioskStore((s) => s.defaultPriceIdr);
   const freeSessionCredits = useKioskStore((s) => s.freeSessionCredits);
+  const pendingVoucherCode = useKioskStore((s) => s.pendingVoucherCode);
+  const hasValidBoothPass = useKioskStore((s) => s.hasValidBoothPass);
+  const clearPendingVoucher = useKioskStore((s) => s.clearPendingVoucher);
   const grantBoothPass = useKioskStore((s) => s.grantBoothPass);
   const consumeFreeSessionForTemplate = useKioskStore((s) => s.consumeFreeSessionForTemplate);
 
@@ -34,6 +38,10 @@ export default function PaymentScreen({ navigate }) {
   const [tx, setTx] = useState(null);
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [voucherInput, setVoucherInput] = useState('');
+  const [voucherBusy, setVoucherBusy] = useState(false);
+  const [voucherError, setVoucherError] = useState('');
+  const [appliedVoucherCode, setAppliedVoucherCode] = useState('');
   const handledPaidRef = useRef(false);
 
   useEffect(() => {
@@ -42,13 +50,18 @@ export default function PaymentScreen({ navigate }) {
     }
   }, [templateId, template?.id, fetchTemplateById]);
 
-  // If not in paid kiosk mode, go straight to booth
+  // If not in paid kiosk mode (or device is in free_event mode, or pass already granted), go straight to booth
   useEffect(() => {
     if (!initialized) return;
-    if (!isElectron() || !kioskModeEnabled) {
+    if (
+      !isElectron() ||
+      !kioskModeEnabled ||
+      operationMode === 'free_event' ||
+      hasValidBoothPass(templateId)
+    ) {
       navigate(`/booth/${templateId}`, { replace: true, state: { returnTo } });
     }
-  }, [initialized, kioskModeEnabled, navigate, templateId, returnTo]);
+  }, [initialized, kioskModeEnabled, operationMode, hasValidBoothPass, navigate, templateId, returnTo]);
 
   // Redeem remote free session credit immediately if available
   useEffect(() => {
@@ -80,7 +93,7 @@ export default function PaymentScreen({ navigate }) {
     returnTo,
   ]);
 
-  const startQrisCharge = useCallback(async () => {
+  const startQrisCharge = useCallback(async (overrideVoucherCode) => {
     if (!deviceId || handledPaidRef.current) return;
     setStatus('creating');
     setErrorMsg('');
@@ -88,7 +101,10 @@ export default function PaymentScreen({ navigate }) {
     setQrDataUrl('');
 
     try {
-      const created = await createKioskQris({ deviceId });
+      const created = await createKioskQris({
+        deviceId,
+        ...(overrideVoucherCode ? { voucherCode: overrideVoucherCode } : {}),
+      });
       setTx(created);
 
       if (created.qrString) {
@@ -112,17 +128,37 @@ export default function PaymentScreen({ navigate }) {
   }, [deviceId]);
 
   useEffect(() => {
-    if (!initialized || !kioskModeEnabled || !deviceId || freeSessionCredits > 0) {
+    if (
+      !initialized ||
+      !kioskModeEnabled ||
+      !deviceId ||
+      freeSessionCredits > 0 ||
+      hasValidBoothPass(templateId)
+    ) {
       return;
     }
-    startQrisCharge();
-  }, [initialized, kioskModeEnabled, deviceId, freeSessionCredits, startQrisCharge]);
+    if (pendingVoucherCode) {
+      setAppliedVoucherCode(pendingVoucherCode);
+      setVoucherInput(pendingVoucherCode);
+    }
+    startQrisCharge(pendingVoucherCode || undefined);
+  }, [
+    initialized,
+    kioskModeEnabled,
+    deviceId,
+    freeSessionCredits,
+    hasValidBoothPass,
+    templateId,
+    pendingVoucherCode,
+    startQrisCharge,
+  ]);
 
   const handlePaidTransition = useCallback(
     (transactionId) => {
       if (handledPaidRef.current) return;
       handledPaidRef.current = true;
       setStatus('paid');
+      clearPendingVoucher();
       grantBoothPass({ id: transactionId, templateId, type: 'paid' });
       try {
         const audio = new Audio(notifSound);
@@ -137,6 +173,29 @@ export default function PaymentScreen({ navigate }) {
     },
     [grantBoothPass, navigate, returnTo, templateId]
   );
+
+  const handleApplyVoucher = async (e) => {
+    e.preventDefault();
+    const code = voucherInput.trim().toUpperCase();
+    if (!code || !deviceId || voucherBusy || handledPaidRef.current) return;
+    setVoucherBusy(true);
+    setVoucherError('');
+    try {
+      const preview = await redeemKioskVoucher({ deviceId, code, dryRun: true });
+      if (preview.isFree) {
+        const redeemed = await redeemKioskVoucher({ deviceId, code, dryRun: false });
+        setAppliedVoucherCode(redeemed.code);
+        handlePaidTransition(`VOUCHER-${redeemed.code}`);
+        return;
+      }
+      setAppliedVoucherCode(preview.code);
+      await startQrisCharge(preview.code);
+    } catch (err) {
+      setVoucherError(err?.message || 'Kode voucher tidak valid.');
+    } finally {
+      setVoucherBusy(false);
+    }
+  };
 
   // Countdown timer
   useEffect(() => {
@@ -311,7 +370,60 @@ export default function PaymentScreen({ navigate }) {
           )}
 
           {status !== 'paid' && (
-            <div style={{ marginTop: '18px' }}>
+            <form
+              onSubmit={handleApplyVoucher}
+              style={{
+                marginTop: '18px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+                textAlign: 'left',
+              }}
+            >
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <input
+                  type="text"
+                  placeholder="Punya kode voucher?"
+                  value={voucherInput}
+                  onChange={(e) => setVoucherInput(e.target.value.toUpperCase())}
+                  disabled={voucherBusy}
+                  style={{
+                    flex: 1,
+                    height: '44px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--line, rgba(255,255,255,0.16))',
+                    background: 'var(--bg, rgba(0,0,0,0.2))',
+                    color: 'var(--text, #fff)',
+                    padding: '0 12px',
+                    fontSize: '14px',
+                    fontFamily: 'monospace',
+                    textTransform: 'uppercase',
+                  }}
+                />
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  disabled={voucherBusy || !voucherInput.trim()}
+                  style={{ height: '44px', flexShrink: 0 }}
+                >
+                  {voucherBusy ? 'Cek...' : 'Pakai'}
+                </Button>
+              </div>
+              {appliedVoucherCode && (
+                <div style={{ fontSize: '12px', color: '#22c55e', fontWeight: 600 }}>
+                  Voucher {appliedVoucherCode} diterapkan.
+                </div>
+              )}
+              {voucherError && (
+                <div style={{ fontSize: '12px', color: '#ef4444', fontWeight: 600 }}>
+                  {voucherError}
+                </div>
+              )}
+            </form>
+          )}
+
+          {status !== 'paid' && (
+            <div style={{ marginTop: '14px' }}>
               <Button
                 variant="secondary"
                 onClick={() => navigate(returnTo)}

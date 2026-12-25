@@ -7,6 +7,8 @@ export function Sidebar({ className = '', style, children, ...props }) {
       style={{
         display: 'flex',
         flexDirection: 'column',
+        minHeight: 0,
+        overflowY: 'auto',
         ...style
       }}
       {...props}

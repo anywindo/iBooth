@@ -627,7 +627,15 @@
       "title": "Selamat Datang di iBooth",
       "subtitle": "Ketuk di mana saja untuk memulai sesi foto Anda",
       "button": "Mulai Sesi Foto",
-      "preview": "Mode Pratinjau — Ketuk di mana saja untuk menutup"
+      "preview": "Mode Pratinjau — Ketuk di mana saja untuk menutup",
+      "voucherCta": "Punya kode voucher? Klik di sini",
+      "voucherTitle": "Masukkan Kode Voucher",
+      "voucherSubtitle": "Gunakan kode voucher atau promo untuk potongan harga atau sesi foto gratis.",
+      "voucherPlaceholder": "CONTOH: GRATIS2026",
+      "voucherApply": "Gunakan Voucher",
+      "voucherChecking": "Memeriksa...",
+      "voucherUnavailable": "Kode voucher hanya dapat digunakan saat mesin kiosk terhubung ke iBooth Dash.",
+      "voucherInvalid": "Kode voucher tidak valid atau sudah kedaluwarsa."
     },
     "terms": {
       "title": "Syarat & Privasi",
