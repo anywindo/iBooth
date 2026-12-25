@@ -65,10 +65,13 @@ export function sendKioskHeartbeat({ deviceId, cameraStatus, printerStatus, prin
   });
 }
 
-export function createKioskQris({ deviceId }) {
+export function createKioskQris({ deviceId, transactionType, amountIdr }) {
+  const body = { deviceId };
+  if (transactionType) body.transactionType = transactionType;
+  if (amountIdr != null) body.amountIdr = amountIdr;
   return callDashApi('/api/qris/create', {
     method: 'POST',
-    body: { deviceId },
+    body,
   });
 }
 

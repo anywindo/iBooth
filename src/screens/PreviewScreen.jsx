@@ -1675,6 +1675,7 @@ export default function PreviewScreen({ navigate }) {
         <KioskPaymentScreen
           isOpen={showReprintPayment}
           settings={kioskSettings}
+          transactionType="reprint"
           amount={kioskSettings?.paymentReprintAmountIdr ?? 15000}
           onPaid={() => {
             setShowReprintPayment(false);

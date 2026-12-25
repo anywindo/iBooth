@@ -65,6 +65,7 @@ export function KioskPaymentScreen({
   onCancel,
   isPreview = false,
   amount,
+  transactionType = 'session',
 }) {
   const { t, i18n } = useTranslation();
   const cfg = { ...DEFAULT_KIOSK_SETTINGS, ...(settings || {}) };
@@ -84,7 +85,9 @@ export function KioskPaymentScreen({
   const consumeFreeSessionForTemplate = useKioskStore((s) => s.consumeFreeSessionForTemplate);
   const grantBoothPass = useKioskStore((s) => s.grantBoothPass);
 
-  const useDashApi = Boolean(isElectron() && kioskModeEnabled && deviceId && amount == null);
+  const isReprint = transactionType === 'reprint';
+  // Reprint juga wajib lewat Dash agar transaksinya masuk catatan transaksi.
+  const useDashApi = Boolean(isElectron() && kioskModeEnabled && deviceId && (amount == null || isReprint));
 
   const [phase, setPhase] = useState('loading'); // loading | pending | confirming | paid | expired | error
   const [qrDataUrl, setQrDataUrl] = useState('');
@@ -150,7 +153,11 @@ export function KioskPaymentScreen({
 
     try {
       if (useDashApi) {
-        const res = await createKioskQris({ deviceId });
+        const res = await createKioskQris({
+          deviceId,
+          transactionType,
+          ...(isReprint ? { amountIdr: Math.max(1000, Math.round(payableAmount)) } : {}),
+        });
         if (attemptRef.current !== attemptId) return;
 
         const mapped = {
@@ -180,7 +187,7 @@ export function KioskPaymentScreen({
           : Math.max(1000, Math.round(Number(cfg.paymentAmountIdr) || 25000)),
         merchantName: cfg.paymentMerchantName || 'iBooth Studio',
         acquirer: cfg.paymentAcquirer || 'gopay',
-        itemName: 'iBooth Photo Session',
+        itemName: isReprint ? 'iBooth Cetak Ulang' : 'iBooth Photo Session',
       });
 
       if (attemptRef.current !== attemptId) {
@@ -207,6 +214,8 @@ export function KioskPaymentScreen({
     useDashApi,
     deviceId,
     amount,
+    transactionType,
+    isReprint,
     payableAmount,
     cfg.paymentAmountIdr,
     cfg.paymentMerchantName,
@@ -218,7 +227,7 @@ export function KioskPaymentScreen({
 
   // Redeem operator-granted free session immediately if open (even while waiting on QRIS)
   useEffect(() => {
-    if (!isOpen || isPreview || freeSessionCredits <= 0 || phaseRef.current === 'paid') {
+    if (!isOpen || isPreview || isReprint || freeSessionCredits <= 0 || phaseRef.current === 'paid') {
       return;
     }
     const consumed = consumeFreeSessionForTemplate(null);
@@ -231,7 +240,7 @@ export function KioskPaymentScreen({
       cancelQrisTransaction(pendingOrderId).catch(() => {});
     }
     showPaidThenContinue(attemptId);
-  }, [isOpen, isPreview, freeSessionCredits, consumeFreeSessionForTemplate, useDashApi, showPaidThenContinue]);
+  }, [isOpen, isPreview, isReprint, freeSessionCredits, consumeFreeSessionForTemplate, useDashApi, showPaidThenContinue]);
 
   // Initialize on open; cancel pending Midtrans transaction on close
   useEffect(() => {
@@ -290,7 +299,9 @@ export function KioskPaymentScreen({
                 if (attemptRef.current !== attemptId || phaseRef.current !== 'pending') return;
                 if (res?.status === 'paid') {
                   activeOrderIdRef.current = null;
-                  grantBoothPass({ id: txId, templateId: null, type: 'paid' });
+                  if (!isReprint) {
+                    grantBoothPass({ id: txId, templateId: null, type: 'paid' });
+                  }
                   showPaidThenContinue(attemptId);
                 } else {
                   activeOrderIdRef.current = null;
@@ -332,7 +343,7 @@ export function KioskPaymentScreen({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isOpen, isPreview, phase, useDashApi, charge?.transactionId, grantBoothPass, showPaidThenContinue, updatePhase]);
+  }, [isOpen, isPreview, isReprint, phase, useDashApi, charge?.transactionId, grantBoothPass, showPaidThenContinue, updatePhase]);
 
   // Live mode: Realtime + 3-second polling while pending
   useEffect(() => {
@@ -347,7 +358,9 @@ export function KioskPaymentScreen({
       const handleDashPaid = () => {
         if (attemptRef.current !== attemptId || phaseRef.current !== 'pending') return;
         activeOrderIdRef.current = null;
-        grantBoothPass({ id: txId, templateId: null, type: 'paid' });
+        if (!isReprint) {
+          grantBoothPass({ id: txId, templateId: null, type: 'paid' });
+        }
         showPaidThenContinue(attemptId);
       };
 
@@ -426,7 +439,7 @@ export function KioskPaymentScreen({
 
     const interval = setInterval(poll, 3000);
     return () => clearInterval(interval);
-  }, [isOpen, isPreview, phase, useDashApi, charge?.orderId, charge?.transactionId, grantBoothPass, showPaidThenContinue, updatePhase]);
+  }, [isOpen, isPreview, isReprint, phase, useDashApi, charge?.orderId, charge?.transactionId, grantBoothPass, showPaidThenContinue, updatePhase]);
 
   const handleSimulatePaid = () => {
     if (isConfirming) return;
@@ -616,7 +629,7 @@ export function KioskPaymentScreen({
                     color: '#0f172a',
                   }}
                 >
-                  {formatIdr(charge?.amountIdr ?? (useDashApi ? dashPriceIdr : payableAmount))}
+                  {formatIdr(charge?.amountIdr ?? (useDashApi && !isReprint ? dashPriceIdr : payableAmount))}
                 </div>
 
                 {displayInstructions && (
