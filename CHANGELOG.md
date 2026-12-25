@@ -1,3 +1,17 @@
+## [0.0.8] - 2026-12-25 - Booth Uploads & Drag-Swap, UI Overhaul, Phase 2 SEO & Update Checker
+
+### Changelogs
+- Added photo upload directly on the Booth screen.
+- Added drag-and-drop photo swapping between Booth slots (by @Ramaaaadevs).
+- Fixed stale closure and added guards for Booth keyboard shortcuts (by @Ramaaaadevs).
+- Replaced `electron-updater` with a notify-only GitHub Releases update check and added an **Updates** page in Settings with a changelog version dropdown.
+- Overhauled marketing and app UI with Liquid Glass sweep transitions to Catalog, redesigned Info/Credits Sandbox/Download/Landing views, and a dedicated `/license` page.
+- Shipped Phase 2 SEO: static prerendering (`scripts/prerender.mjs`), dynamic sitemap edge function & `sitemap.xml`, Templates Hub (`/templates`), Blog (`/blog`), Creators directory (`/creators`), SEO landing pages, and OG image.
+- Added localized HTTP error pages (`/error/:code`, `/id/error/:code`, and 404 catch-all) and `ibooth_dash` core Supabase migration.
+- Added English and Indonesian (`i18n`) translations for the Template Creation Wizard.
+- Renamed the `CookieConsent` component to prevent adblocker blocking in development (by @Ramaaaadevs).
+- Updated npm dependencies and bumped release metadata and download links to `0.0.8`.
+
 ## [0.0.7] - 2026-12-24 - Cookie Policy, Desktop Consent & Navbar Alignment
 
 ### Changelogs
