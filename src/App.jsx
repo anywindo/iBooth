@@ -347,9 +347,9 @@ function AppContent() {
       const kioskState = useKioskStore.getState();
       if (kioskState.operationMode === 'free_event') {
         next = getNextKioskGate('payment', kioskSettings);
-      } else if (kioskState.authorizedBoothPass) {
+      } else if (kioskState.authorizedBoothPass && !kioskState.pendingVoucher?.isFree) {
         next = getNextKioskGate('payment', kioskSettings);
-      } else if (kioskState.freeSessionCredits > 0) {
+      } else if (!kioskState.pendingVoucher?.isFree && kioskState.freeSessionCredits > 0) {
         kioskState.consumeFreeSessionForTemplate(null);
         next = getNextKioskGate('payment', kioskSettings);
       }

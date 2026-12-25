@@ -5,8 +5,10 @@ import { isElectron } from '../core/platform.js';
 import { supabase } from '../utils/supabase.js';
 import { useAuthStore } from '../store/authStore.js';
 import { useKioskStore } from '../store/kioskStore.js';
+import { useStore } from '../core/useStore.js';
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
+const SETTINGS_SYNC_DEBOUNCE_MS = 800;
 
 export function KioskRuntimeManager() {
   const location = useLocation();
@@ -45,6 +47,33 @@ export function KioskRuntimeManager() {
 
     return () => clearInterval(timer);
   }, [initialized, kioskUuid, isTenantLoggedIn, sendHeartbeat]);
+
+  // Push local hardware/export setting changes to Dash right away instead of waiting for the next interval
+  useEffect(() => {
+    if (!isElectron() || !initialized || !isTenantLoggedIn || !kioskUuid) {
+      return undefined;
+    }
+
+    let debounceTimer = null;
+    const unsubscribe = useStore.subscribe((state, prev) => {
+      if (
+        state.printerSettings === prev.printerSettings &&
+        state.cameraSettings === prev.cameraSettings &&
+        state.exportSettings === prev.exportSettings
+      ) {
+        return;
+      }
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        useKioskStore.getState().sendHeartbeat().catch(() => {});
+      }, SETTINGS_SYNC_DEBOUNCE_MS);
+    });
+
+    return () => {
+      clearTimeout(debounceTimer);
+      unsubscribe();
+    };
+  }, [initialized, isTenantLoggedIn, kioskUuid]);
 
   useEffect(() => {
     if (!isElectron() || !initialized || !isTenantLoggedIn || !kioskUuid) {

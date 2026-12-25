@@ -96,6 +96,7 @@ export function KioskPaymentScreen({
   const [secondsLeft, setSecondsLeft] = useState(timeoutSec);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [appliedVoucher, setAppliedVoucher] = useState(null);
 
   const attemptRef = useRef(0);
   const activeOrderIdRef = useRef(null);
@@ -257,6 +258,7 @@ export function KioskPaymentScreen({
       attemptRef.current += 1;
       const pendingOrderId = activeOrderIdRef.current;
       activeOrderIdRef.current = null;
+      setAppliedVoucher(null);
       if (!isPreview && !useDashApi && pendingOrderId && phaseRef.current === 'pending') {
         cancelQrisTransaction(pendingOrderId).catch(() => {});
       }
@@ -264,6 +266,8 @@ export function KioskPaymentScreen({
     }
 
     setIsConfirming(false);
+    const currentVoucher = !isReprint ? useKioskStore.getState().pendingVoucher : null;
+    setAppliedVoucher(currentVoucher);
 
     if (isPreview) {
       const attemptId = ++attemptRef.current;
@@ -277,18 +281,40 @@ export function KioskPaymentScreen({
       return undefined;
     }
 
+    if (currentVoucher?.isFree) {
+      const attemptId = ++attemptRef.current;
+      activeOrderIdRef.current = null;
+      setCharge({
+        amountIdr: 0,
+        merchantName: dashMerchantName || cfg.paymentMerchantName || 'iBooth Studio',
+      });
+      setErrorMessage('');
+      setQrDataUrl('');
+      useKioskStore.getState().clearPendingVoucher();
+      updatePhase('paid');
+      const timer = setTimeout(() => {
+        if (attemptRef.current === attemptId) {
+          onPaid?.();
+        }
+      }, 2100);
+      return () => clearTimeout(timer);
+    }
+
     startLiveCharge();
     return undefined;
   }, [
     isOpen,
     isPreview,
+    isReprint,
     useDashApi,
+    dashMerchantName,
     cfg.paymentMerchantName,
     payableAmount,
     timeoutSec,
     renderQrFromPayload,
     startLiveCharge,
     updatePhase,
+    onPaid,
   ]);
 
   // Live mode: 1-second UI countdown & timeout cancellation
@@ -504,6 +530,7 @@ export function KioskPaymentScreen({
             position: 'fixed',
             inset: 0,
             zIndex: 9015,
+            WebkitAppRegion: 'no-drag',
             display: 'flex',
             flexDirection: 'column',
             backgroundColor: '#ffffff',
@@ -579,7 +606,7 @@ export function KioskPaymentScreen({
                     cursor: 'pointer',
                   }}
                 >
-                  <ArrowLeft size={20} /> {t('kiosk.terms.back')}
+                  <ArrowLeft size={20} /> {t('kiosk.payment.cancelAndBack')}
                 </button>
               )}
             </div>
@@ -630,16 +657,113 @@ export function KioskPaymentScreen({
                   {charge?.merchantName || (useDashApi ? dashMerchantName : cfg.paymentMerchantName) || 'iBooth Studio'}
                 </div>
 
-                <div
-                  style={{
-                    fontSize: 'clamp(52px, 6vw, 72px)',
-                    fontWeight: 800,
-                    lineHeight: 1.05,
-                    color: '#0f172a',
-                  }}
-                >
-                  {formatIdr(charge?.amountIdr ?? (useDashApi && !isReprint ? dashPriceIdr : payableAmount))}
-                </div>
+                {(() => {
+                  const defaultAmount = useDashApi && !isReprint ? dashPriceIdr : payableAmount;
+                  const finalAmount = appliedVoucher?.isFree
+                    ? 0
+                    : (charge?.amountIdr ?? appliedVoucher?.finalAmountIdr ?? defaultAmount);
+                  const hasVoucherAnimation = Boolean(
+                    appliedVoucher && !isReprint && (appliedVoucher.isFree || Number(appliedVoucher.discountIdr) > 0)
+                  );
+                  const baseAmount = appliedVoucher?.baseAmountIdr ?? defaultAmount;
+
+                  if (!hasVoucherAnimation) {
+                    return (
+                      <div
+                        style={{
+                          fontSize: 'clamp(52px, 6vw, 72px)',
+                          fontWeight: 800,
+                          lineHeight: 1.05,
+                          color: '#0f172a',
+                        }}
+                      >
+                        {formatIdr(finalAmount)}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
+                      {/* Original price with animated strikethrough */}
+                      <motion.div
+                        initial={{ opacity: 1, scale: 1 }}
+                        animate={{ opacity: 0.5, scale: 0.92 }}
+                        transition={{ delay: 0.35, duration: 0.32, ease: 'easeOut' }}
+                        style={{
+                          position: 'relative',
+                          display: 'inline-block',
+                          transformOrigin: 'left center',
+                          fontSize: 'clamp(28px, 3.2vw, 38px)',
+                          fontWeight: 700,
+                          lineHeight: 1.15,
+                          color: '#64748b',
+                        }}
+                      >
+                        {formatIdr(baseAmount)}
+                        <motion.span
+                          aria-hidden="true"
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: 1 }}
+                          transition={{ delay: 0.15, duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                          style={{
+                            position: 'absolute',
+                            left: -4,
+                            right: -4,
+                            top: '52%',
+                            height: 4,
+                            borderRadius: 999,
+                            background: '#ef4444',
+                            transformOrigin: 'left center',
+                          }}
+                        />
+                      </motion.div>
+
+                      {/* New discounted / free price */}
+                      <motion.div
+                        initial={{ opacity: 0, y: 18, scale: 0.9 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ delay: 0.5, type: 'spring', stiffness: 320, damping: 22 }}
+                        style={{
+                          fontSize: 'clamp(52px, 6vw, 72px)',
+                          fontWeight: 800,
+                          lineHeight: 1.05,
+                          color: appliedVoucher.isFree ? '#15803d' : '#0f172a',
+                        }}
+                      >
+                        {formatIdr(finalAmount)}
+                      </motion.div>
+
+                      {/* Voucher pill */}
+                      {appliedVoucher.code && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.68, duration: 0.25 }}
+                          style={{
+                            marginTop: 4,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            padding: '5px 12px',
+                            borderRadius: 999,
+                            background: appliedVoucher.isFree ? '#dcfce7' : '#f1f5f9',
+                            color: appliedVoucher.isFree ? '#15803d' : '#334155',
+                            fontSize: 14,
+                            fontWeight: 700,
+                            letterSpacing: '0.04em',
+                          }}
+                        >
+                          <span>{appliedVoucher.code}</span>
+                          {Number(appliedVoucher.discountIdr) > 0 && (
+                            <span style={{ opacity: 0.8 }}>
+                              −{formatIdr(appliedVoucher.discountIdr)}
+                            </span>
+                          )}
+                        </motion.div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {displayInstructions && (
                   <p style={{ margin: 0, fontSize: 22, color: '#475569', lineHeight: 1.55 }}>
@@ -723,10 +847,12 @@ export function KioskPaymentScreen({
                 )}
               </div>
 
-              {/* Right: QR Code / State Card */}
+              {/* Right: QR Code / State Card — fixed square slot matching QR size so left column never jumps */}
               <div
                 style={{
                   flex: '0 0 auto',
+                  width: 'min(640px, 60vw, 74vh)',
+                  height: 'min(640px, 60vw, 74vh)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -861,7 +987,11 @@ export function KioskPaymentScreen({
                     </button>
                   </div>
                 ) : qrDataUrl ? (
-                  <img
+                  <motion.img
+                    key="qr-ready"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.25 }}
                     src={qrDataUrl}
                     alt="QRIS Payment Code"
                     onError={() => {
@@ -870,27 +1000,39 @@ export function KioskPaymentScreen({
                       }
                     }}
                     style={{
-                      width: 'min(640px, 60vw)',
-                      height: 'auto',
-                      maxHeight: '74vh',
-                      aspectRatio: isPreview ? '1 / 1' : undefined,
+                      width: '100%',
+                      height: '100%',
                       objectFit: 'contain',
                       display: 'block',
                     }}
                   />
                 ) : (
                   <div
+                    role="status"
+                    aria-label={t('kiosk.payment.generatingQr')}
                     style={{
-                      width: 300,
-                      height: 300,
+                      position: 'relative',
+                      width: '100%',
+                      height: '100%',
+                      borderRadius: 24,
+                      background: '#f1f5f9',
+                      overflow: 'hidden',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: '#64748b',
-                      fontSize: 14,
                     }}
                   >
-                    {t('kiosk.payment.generatingQr')}
+                    <motion.div
+                      aria-hidden="true"
+                      initial={{ x: '-100%' }}
+                      animate={{ x: '100%' }}
+                      transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        background: 'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.75) 50%, transparent 100%)',
+                      }}
+                    />
                   </div>
                 )}
               </div>
@@ -904,8 +1046,9 @@ export function KioskPaymentScreen({
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: 16,
-              flexWrap: 'wrap',
-              padding: '20px 32px',
+              height: 96,
+              boxSizing: 'border-box',
+              padding: '0 32px',
               borderTop: '1px solid #e2e8f0',
               backgroundColor: '#f8fafc',
               flexShrink: 0,
@@ -967,31 +1110,7 @@ export function KioskPaymentScreen({
                 <CheckCircle2 size={20} />
                 {isConfirming ? t('kiosk.payment.confirming') : t('kiosk.payment.simulatePaid')}
               </button>
-            ) : (
-              onCancel && (
-                <button
-                  type="button"
-                  onClick={handleCancelClick}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 8,
-                    padding: '16px 28px',
-                    borderRadius: 999,
-                    border: '1px solid #cbd5e1',
-                    backgroundColor: '#ffffff',
-                    color: '#334155',
-                    fontSize: 18,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <ArrowLeft size={20} />
-                  {t('kiosk.payment.cancelAndBack')}
-                </button>
-              )
-            )}
+            ) : null}
           </div>
         </motion.div>
       )}

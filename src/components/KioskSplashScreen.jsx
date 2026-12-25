@@ -54,6 +54,7 @@ export function KioskSplashScreen({
             position: 'fixed',
             inset: 0,
             zIndex: 9020,
+            WebkitAppRegion: 'no-drag',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
