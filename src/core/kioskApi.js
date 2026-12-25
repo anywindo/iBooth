@@ -143,6 +143,12 @@ export function reportSharedOutput(payload) {
   });
 }
 
+export function fetchKioskManagedTemplates({ deviceId }) {
+  const params = new URLSearchParams();
+  if (deviceId) params.set('deviceId', deviceId);
+  return callDashApi(`/api/devices/templates?${params.toString()}`, { method: 'GET' });
+}
+
 export function formatRupiah(amount) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',

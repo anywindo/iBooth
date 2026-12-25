@@ -5,7 +5,7 @@ import fs from 'fs';
 import os from 'os';
 import crypto from 'crypto';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
-import { initStorage, listTemplates, saveTemplate, deleteTemplate, importFrame } from '../services/fileStorage.js';
+import { initStorage, listTemplates, saveTemplate, deleteTemplate, importFrame, syncManagedTemplates } from '../services/fileStorage.js';
 import { printImage, convertToCmyk, getPrinterOptions } from '../services/printer.js';
 import { getSyncState, saveSyncState } from '../services/sync.js';
 import {
@@ -601,6 +601,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('templates:save', (_, template) => saveTemplate(template));
   ipcMain.handle('templates:delete', (_, id) => deleteTemplate(id));
   ipcMain.handle('templates:importFrame', () => importFrame(mainWindow));
+  ipcMain.handle('templates:syncManaged', (_, payload) => syncManagedTemplates(payload));
   
   ipcMain.handle('print', async (_, options) => {
     const needsDialog = !options?.silent;

@@ -105,3 +105,108 @@ export async function importFrame(window) {
   fs.copyFileSync(sourcePath, destPath);
   return destPath;
 }
+
+export async function syncManagedTemplates(payload = {}) {
+  const incoming = Array.isArray(payload?.templates) ? payload.templates : [];
+  const replaceManaged = payload?.replaceManaged !== false;
+  const templatesIndex = path.join(userDataPath, 'templates/index.json');
+  const framesDir = path.join(userDataPath, 'templates/frames');
+
+  let existing = [];
+  try {
+    const data = fs.readFileSync(templatesIndex, 'utf8');
+    const parsed = JSON.parse(data);
+    if (Array.isArray(parsed)) existing = parsed;
+  } catch {
+    existing = [];
+  }
+
+  const existingById = new Map(existing.map((t) => [t.id, t]));
+  const keptFrameFiles = new Set();
+  const syncedManaged = [];
+
+  for (const rawTpl of incoming) {
+    if (!rawTpl || typeof rawTpl !== 'object' || !rawTpl.id) continue;
+    const safeId = String(rawTpl.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const prev = existingById.get(rawTpl.id);
+    let localFramePath = rawTpl.frameImage || '';
+
+    if (
+      typeof rawTpl.frameImage === 'string' &&
+      (rawTpl.frameImage.startsWith('https://') ||
+        rawTpl.frameImage.startsWith('http://'))
+    ) {
+      let ext = '.webp';
+      try {
+        const parsedUrl = new URL(rawTpl.frameImage);
+        const urlExt = path.extname(parsedUrl.pathname).toLowerCase();
+        if (['.png', '.webp', '.jpg', '.jpeg'].includes(urlExt)) {
+          ext = urlExt;
+        }
+      } catch {
+        // default .webp
+      }
+
+      const fileName = `dash_${safeId}${ext}`;
+      const destPath = path.join(framesDir, fileName);
+      const needsDownload =
+        !fs.existsSync(destPath) ||
+        !prev ||
+        prev.remoteFrameUrl !== rawTpl.frameImage ||
+        prev.updated_at !== rawTpl.updated_at;
+
+      if (needsDownload) {
+        try {
+          const res = await fetch(rawTpl.frameImage);
+          if (res.ok) {
+            const arrBuf = await res.arrayBuffer();
+            fs.writeFileSync(destPath, Buffer.from(arrBuf));
+          }
+        } catch (err) {
+          console.warn(
+            '[fileStorage] Failed to cache managed frame:',
+            rawTpl.id,
+            err?.message || err
+          );
+        }
+      }
+
+      if (fs.existsSync(destPath)) {
+        localFramePath = destPath;
+        keptFrameFiles.add(fileName);
+      }
+    }
+
+    syncedManaged.push({
+      ...rawTpl,
+      owner_id: 'local',
+      managedByDash: true,
+      remoteFrameUrl: rawTpl.frameImage || null,
+      frameImage: localFramePath,
+    });
+  }
+
+  const manualTemplates = replaceManaged
+    ? existing.filter((t) => !t?.managedByDash)
+    : existing.filter(
+        (t) =>
+          !t?.managedByDash &&
+          !syncedManaged.some((incomingTpl) => incomingTpl.id === t.id)
+      );
+
+  const merged = [...syncedManaged, ...manualTemplates];
+  fs.writeFileSync(templatesIndex, JSON.stringify(merged, null, 2));
+
+  try {
+    const files = fs.readdirSync(framesDir);
+    for (const f of files) {
+      if (f.startsWith('dash_') && !keptFrameFiles.has(f)) {
+        fs.unlinkSync(path.join(framesDir, f));
+      }
+    }
+  } catch {
+    // Ignore cleanup errors
+  }
+
+  return { ok: true, count: syncedManaged.length, templates: merged };
+}

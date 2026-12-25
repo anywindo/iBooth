@@ -13,7 +13,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     list: () => ipcRenderer.invoke('templates:list'),
     save: (template) => ipcRenderer.invoke('templates:save', template),
     delete: (id) => ipcRenderer.invoke('templates:delete', id),
-    importFrame: () => ipcRenderer.invoke('templates:importFrame')
+    importFrame: () => ipcRenderer.invoke('templates:importFrame'),
+    syncManaged: (payload) => ipcRenderer.invoke('templates:syncManaged', payload)
   },
   print: {
     printImage: (options) => ipcRenderer.invoke('print', options),

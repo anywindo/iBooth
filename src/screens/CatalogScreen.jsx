@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info, Heart, Star, Share2, SlidersHorizontal } from 'lucide-react';
+import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info, Heart, Star, Share2, SlidersHorizontal, RefreshCw } from 'lucide-react';
 import { getLocalMediaUrl } from '../core/platform';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { useStore, normalizeTemplate, clearFinalSession } from '../core/useStore.js';
@@ -10,6 +10,7 @@ import Dialog from '../components/Dialog.jsx';
 import { TemplateCreationWizard } from '../components/TemplateCreationWizard.jsx';
 import { useAuthStore } from '../store/authStore';
 import { useKioskStore, isPaywallActive } from '../store/kioskStore';
+import { fetchKioskManagedTemplates } from '../core/kioskApi.js';
 import packageJson from '../../package.json';
 import { AboutModal } from '../components/AboutModal.jsx';
 import { TemplateDrawer, formatTemplateDate } from '../components/TemplateDrawer.jsx';
@@ -72,6 +73,7 @@ export default function CatalogScreen({ navigate }) {
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [templateToDelete, setTemplateToDelete] = useState(null);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [refreshingTemplates, setRefreshingTemplates] = useState(false);
 
   const MOBILE_BATCH_SIZE = 8;
   const [mobileVisibleCount, setMobileVisibleCount] = useState(MOBILE_BATCH_SIZE);
@@ -122,6 +124,7 @@ export default function CatalogScreen({ navigate }) {
   const startStageIfFirstVisit = useTutorialStore((s) => s.startStageIfFirstVisit);
   const isKioskActive = useStore((s) => s.isKioskActive);
   const kioskStep = useStore((s) => s.kioskStep);
+  const deviceId = useKioskStore((s) => s.deviceId);
   const isEditingDisabled = Boolean(isKioskActive && kioskSettings?.disableEditing);
   const hideCloudTemplates = Boolean(isKioskActive && kioskSettings?.disableCloudTemplates);
   const hideCatalogFilters = Boolean(isKioskActive && kioskSettings?.disableCatalogFilters);
@@ -231,45 +234,116 @@ export default function CatalogScreen({ navigate }) {
     return () => { cancelled = true; };
   }, [user, fetchTemplatesMethod, fetchCloudTemplates, isOnline]);
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        setLoading(true);
-        setError(null);
-        let res;
-        if (isElectron()) {
-          if (activeTab === 'cloud') {
-            if (!isOnline) {
-              setTemplates([]);
-              setTabCounts((prev) => ({ ...prev, cloud: 0 }));
-              setLoading(false);
-              return;
-            }
-            res = await fetchCloudTemplates();
-          } else {
-            res = await fetchTemplatesMethod();
+  const loadCatalogTemplates = useCallback(async ({ showLoading = true } = {}) => {
+    try {
+      if (showLoading) setLoading(true);
+      setError(null);
+      let res;
+      if (isElectron()) {
+        if (activeTab === 'cloud') {
+          if (!isOnline) {
+            setTemplates([]);
+            setTabCounts((prev) => ({ ...prev, cloud: 0 }));
+            return { success: true, data: [] };
           }
+          res = await fetchCloudTemplates();
         } else {
           res = await fetchTemplatesMethod();
         }
-
-        if (!res.success) throw new Error(res.error);
-        setTemplates(res.data);
-        if (isAuthenticated) {
-          fetchUserLikes();
-          fetchUserRatings();
-        }
-        if (isElectron() && (activeTab === 'local' || activeTab === 'cloud')) {
-          setTabCounts((prev) => ({ ...prev, [activeTab]: res.data.length }));
-        }
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
+      } else {
+        res = await fetchTemplatesMethod();
       }
+
+      if (!res.success) throw new Error(res.error);
+      setTemplates(res.data);
+      if (isAuthenticated) {
+        fetchUserLikes();
+        fetchUserRatings();
+      }
+      if (isElectron() && (activeTab === 'local' || activeTab === 'cloud')) {
+        setTabCounts((prev) => ({ ...prev, [activeTab]: res.data.length }));
+      }
+      return res;
+    } catch (err) {
+      setError(err.message);
+      return { success: false, error: err.message };
+    } finally {
+      if (showLoading) setLoading(false);
     }
-    loadData();
   }, [user, isAuthenticated, fetchTemplatesMethod, fetchCloudTemplates, activeTab, isOnline, fetchUserLikes, fetchUserRatings]);
+
+  useEffect(() => {
+    loadCatalogTemplates();
+  }, [loadCatalogTemplates]);
+
+  useEffect(() => {
+    const handleTemplatesSynced = () => {
+      loadCatalogTemplates({ showLoading: false });
+    };
+    window.addEventListener('ibooth:templates-synced', handleTemplatesSynced);
+    return () => window.removeEventListener('ibooth:templates-synced', handleTemplatesSynced);
+  }, [loadCatalogTemplates]);
+
+  const handleRefreshTemplates = async () => {
+    if (refreshingTemplates) return;
+    setRefreshingTemplates(true);
+    try {
+      if (isElectron() && activeTab !== 'cloud') {
+        if (!deviceId) {
+          throw new Error('Kiosk device is not registered.');
+        }
+        if (!window.electronAPI?.templates?.syncManaged) {
+          throw new Error('Template sync is unavailable.');
+        }
+        const payload = await fetchKioskManagedTemplates({ deviceId });
+        await window.electronAPI.templates.syncManaged({
+          templates: Array.isArray(payload?.templates) ? payload.templates : [],
+          replaceManaged: true,
+          syncedAt: payload?.syncedAt,
+        });
+      }
+
+      const res = await loadCatalogTemplates({ showLoading: false });
+      if (!res?.success) throw new Error(res?.error || 'refresh failed');
+      if (isElectron()) {
+        const [localRes, cloudRes] = await Promise.all([
+          fetchTemplatesMethod(),
+          isOnline ? fetchCloudTemplates() : Promise.resolve({ success: true, data: [] }),
+        ]);
+        setTabCounts({
+          local: localRes?.success ? localRes.data.length : 0,
+          cloud: cloudRes?.success ? cloudRes.data.length : 0,
+        });
+      }
+      showToast(t('catalog.toastTemplatesRefreshed', { count: res.data?.length || 0 }), 'success');
+    } catch (err) {
+      showToast(t('catalog.toastTemplatesRefreshFailed', { error: err.message }), 'error');
+    } finally {
+      setRefreshingTemplates(false);
+    }
+  };
+
+  const handleRefreshCloudTemplates = async () => {
+    if (refreshingTemplates) return;
+    setRefreshingTemplates(true);
+    try {
+      if (!isOnline) {
+        throw new Error(t('catalog.offlineCloud'));
+      }
+      const cloudRes = await fetchCloudTemplates();
+      if (!cloudRes?.success) throw new Error(cloudRes?.error || 'refresh failed');
+      setTabCounts((prev) => ({ ...prev, cloud: cloudRes.data.length }));
+      if (activeTab === 'cloud') {
+        setTemplates(cloudRes.data);
+        setError(null);
+      }
+      showToast(t('catalog.toastTemplatesRefreshed', { count: cloudRes.data.length }), 'success');
+    } catch (err) {
+      showToast(t('catalog.toastTemplatesRefreshFailed', { error: err.message }), 'error');
+    } finally {
+      setRefreshingTemplates(false);
+    }
+  };
 
   const processedTemplates = useMemo(() => {
     return templates.map(t => {
@@ -506,7 +580,7 @@ export default function CatalogScreen({ navigate }) {
       onBack={() => navigate('/')}
       statusLabel={loading ? 'Loading' : 'Clear'}
       menu={menu}
-      actions={!isEditingDisabled && !isMobilePortrait && (isAuthenticated || isElectron()) && !(isElectron() && kioskModeEnabled) ? <Button variant="primary" onClick={handleEditorClick}>{t('catalog.newTemplate')}</Button> : null}
+      actions={!isEditingDisabled && !isMobilePortrait && (isAuthenticated || isElectron()) && !isKioskActive ? <Button variant="primary" onClick={handleEditorClick}>{t('catalog.newTemplate')}</Button> : null}
       statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
@@ -743,6 +817,33 @@ export default function CatalogScreen({ navigate }) {
                   </button>
                 );
               })}
+              {isElectron() && !hideCloudTemplates && (
+                <button
+                  type="button"
+                  className="catalog-tab"
+                  onClick={handleRefreshCloudTemplates}
+                  disabled={refreshingTemplates}
+                  aria-label={t('catalog.refreshTemplates')}
+                  title={t('catalog.refreshTemplates')}
+                  style={{
+                    minHeight: '44px',
+                    width: '44px',
+                    padding: 0,
+                    background: 'var(--panel)',
+                    border: '1px solid var(--line)',
+                    borderRadius: '10px',
+                    color: 'var(--ink)',
+                    cursor: refreshingTemplates ? 'default' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: 'none',
+                    touchAction: 'manipulation'
+                  }}
+                >
+                  <RefreshCw size={18} className={refreshingTemplates ? 'animate-spin' : undefined} />
+                </button>
+              )}
             </div>
             )}
 
@@ -869,9 +970,10 @@ export default function CatalogScreen({ navigate }) {
                 <div className="catalog-state catalog-empty-state">
                   <ImageIcon size={30} />
                   <span>{t('catalog.empty')}</span>
-                  {!isEditingDisabled && (
-                    <Button variant="primary" onClick={handleEditorClick} disabled={!isAuthenticated && !isElectron()}>{t('catalog.openEditor')}</Button>
-                  )}
+                  <Button variant="primary" onClick={handleRefreshTemplates} disabled={refreshingTemplates}>
+                    <RefreshCw size={16} className={refreshingTemplates ? 'animate-spin' : undefined} />
+                    {refreshingTemplates ? t('catalog.refreshingTemplates') : t('catalog.refreshTemplates')}
+                  </Button>
                 </div>
               )}
 

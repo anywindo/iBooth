@@ -609,6 +609,24 @@ export const useKioskStore = create((set, get) => ({
       DEFAULT_KIOSK_SETTINGS
     );
 
+    let localTemplates = [];
+    if (isElectron() && window.electronAPI?.templates?.list) {
+      try {
+        const rawList = await window.electronAPI.templates.list();
+        if (Array.isArray(rawList)) {
+          localTemplates = rawList.slice(0, 100).map((t) => ({
+            id: String(t.id || ''),
+            name: String(t.name || 'Untitled').slice(0, 120),
+            presetId: String(t.presetId || t.preset_id || 'strip-51x152'),
+            updatedAt: t.updated_at || null,
+            managedByDash: Boolean(t.managedByDash),
+          }));
+        }
+      } catch {
+        localTemplates = [];
+      }
+    }
+
     const hardwareConfig = {
       cameras,
       cameraSettings: {
@@ -625,6 +643,7 @@ export const useKioskStore = create((set, get) => ({
       exportSettings,
       kioskOptions,
       brandingOptions,
+      localTemplates,
       ...(get().lastCameraTest ? { cameraTest: cameraTestForHeartbeat(get().lastCameraTest) } : {}),
     };
 
@@ -1167,6 +1186,23 @@ export const useKioskStore = create((set, get) => ({
         store.showToast('Pengaturan perangkat diperbarui dari Dashboard.', 'success');
       }
       get().sendHeartbeat().catch(() => {});
+    } else if (cmd.command_type === 'sync_local_templates') {
+      if (isStale) return;
+      const payload = cmd.payload && typeof cmd.payload === 'object' ? cmd.payload : {};
+      if (isElectron() && window.electronAPI?.templates?.syncManaged) {
+        try {
+          const result = await window.electronAPI.templates.syncManaged(payload);
+          playNotifTone();
+          const count = Number(result?.count) || 0;
+          store.showToast(`${count} template lokal disinkronkan dari Dashboard.`, 'success');
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('ibooth:templates-synced'));
+          }
+          get().sendHeartbeat().catch(() => {});
+        } catch (err) {
+          console.warn('[KioskStore] Failed to sync managed templates:', err?.message || err);
+        }
+      }
     } else if (cmd.command_type === 'force_logout') {
       // Ignore stale force_logout commands older than 10 minutes
       if (isStale) {
