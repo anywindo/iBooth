@@ -15,6 +15,7 @@ import { isElectron } from '../core/platform.js';
 import { useKioskStore, isPaywallActive } from '../store/kioskStore.js';
 import { renderLiveStripMp4, renderLiveReelMp4, renderPhotoLoopGif } from '../core/liveEncoder.js';
 import { uploadSessionToR2 } from '../core/shareService.js';
+import { reportSharedOutput } from '../core/kioskApi.js';
 import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
 
 function slug(value) {
@@ -708,6 +709,27 @@ export default function PreviewScreen({ navigate }) {
       setSessionMedia({ shareInfo });
       setQrDataUrl(dataUrl);
       setQrStatus('ready');
+
+      const dashDeviceId = useKioskStore.getState().deviceId;
+      if (dashDeviceId) {
+        reportSharedOutput({
+          deviceId: dashDeviceId,
+          sessionId: shareInfo.sessionId,
+          templateName: shareInfo.templateName,
+          shareUrl: shareInfo.shareUrl,
+          manifestUrl: shareInfo.manifestUrl,
+          stripUrl: shareInfo.files?.strip || null,
+          liveVideoUrl: shareInfo.files?.liveVideo || null,
+          liveReelUrl: shareInfo.files?.liveReel || null,
+          loopGifUrl: shareInfo.files?.loopGif || null,
+          photoUrls: Array.isArray(shareInfo.files?.photos) ? shareInfo.files.photos : [],
+          r2Keys: Array.isArray(shareInfo.r2Keys) ? shareInfo.r2Keys : [],
+          totalSizeBytes: shareInfo.totalSizeBytes || 0,
+          expiresAt: shareInfo.expiresAt,
+        }).catch((err) => {
+          console.warn('[Preview] Failed to report shared output to Dash:', err);
+        });
+      }
     } catch (err) {
       console.error('[Preview] QR upload failed:', err);
       setQrStatus('error');

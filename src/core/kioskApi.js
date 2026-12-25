@@ -136,6 +136,13 @@ export function acknowledgeKioskCommand({ commandId, deviceId }) {
   });
 }
 
+export function reportSharedOutput(payload) {
+  return callDashApi('/api/devices/shared-outputs', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
 export function formatRupiah(amount) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',

@@ -213,10 +213,22 @@ export async function uploadSessionToR2({
 
   const shareUrl = `${getPublicAppUrl()}/s/${serverSessionId}`;
   const manifestMeta = uploadByName['manifest.json'];
+  const r2Keys = allUploads
+    .map((item) => uploadByName[item.name]?.key)
+    .filter((key) => typeof key === 'string' && key.length > 0);
+  const totalSizeBytes = allUploads.reduce(
+    (sum, item) => sum + (Number(item.blob?.size) || 0),
+    0
+  );
+
   return {
     sessionId: serverSessionId,
+    templateName: manifestDraft.templateName,
     shareUrl,
     expiresAt,
     manifestUrl: manifestMeta?.key ? `${publicBase}/${manifestMeta.key}` : normalizeR2Url(manifestMeta?.publicUrl),
+    files: manifestDraft.files,
+    r2Keys,
+    totalSizeBytes,
   };
 }
