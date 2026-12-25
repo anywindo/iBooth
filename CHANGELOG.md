@@ -1,3 +1,8 @@
+## [0.0.9] - 2026-12-26 - Release Metadata
+
+### Changelogs
+- Updated release metadata and download links to `0.0.9`.
+
 ## [0.0.8] - 2026-12-25 - Booth Uploads & Drag-Swap, UI Overhaul, Phase 2 SEO & Update Checker
 
 ### Changelogs
