@@ -27,6 +27,8 @@ export function KioskRuntimeManager() {
   const applyRealtimeDeviceUpdate = useKioskStore((s) => s.applyRealtimeDeviceUpdate);
   const applyRealtimeDeviceUnbind = useKioskStore((s) => s.applyRealtimeDeviceUnbind);
   const handleIncomingCommand = useKioskStore((s) => s.handleIncomingCommand);
+  const refreshScheduleLock = useKioskStore((s) => s.refreshScheduleLock);
+  const markRemoteCommandCancelled = useKioskStore((s) => s.markRemoteCommandCancelled);
 
   const isTenantLoggedIn = Boolean(user && user.id !== 'local');
 
@@ -41,12 +43,14 @@ export function KioskRuntimeManager() {
     }
 
     sendHeartbeat();
+    refreshScheduleLock();
     const timer = setInterval(() => {
       sendHeartbeat();
+      refreshScheduleLock();
     }, HEARTBEAT_INTERVAL_MS);
 
     return () => clearInterval(timer);
-  }, [initialized, kioskUuid, isTenantLoggedIn, sendHeartbeat]);
+  }, [initialized, kioskUuid, isTenantLoggedIn, sendHeartbeat, refreshScheduleLock]);
 
   // Push local hardware/export setting changes to Dash right away instead of waiting for the next interval
   useEffect(() => {
@@ -137,6 +141,20 @@ export function KioskRuntimeManager() {
         },
         (payload) => {
           useKioskStore.getState().handleIncomingCommand(payload.new);
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'device_commands',
+          filter: `device_id=eq.${kioskUuid}`,
+        },
+        (payload) => {
+          if (payload.new?.status === 'expired') {
+            useKioskStore.getState().markRemoteCommandCancelled(payload.new.id);
+          }
         }
       )
       .subscribe();

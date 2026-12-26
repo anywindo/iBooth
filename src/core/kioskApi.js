@@ -129,6 +129,15 @@ export function fetchKioskQrisStatus({ transactionId, orderId }) {
   return callDashApi(`/api/qris/status?${params.toString()}`, { method: 'GET' });
 }
 
+export function fetchKioskCommand({ commandId, deviceId }) {
+  const params = new URLSearchParams();
+  if (deviceId) params.set('deviceId', deviceId);
+  return callDashApi(
+    `/api/devices/commands/${encodeURIComponent(commandId)}?${params.toString()}`,
+    { method: 'GET' }
+  );
+}
+
 export function acknowledgeKioskCommand({ commandId, deviceId }) {
   return callDashApi(`/api/devices/commands/${encodeURIComponent(commandId)}/ack`, {
     method: 'POST',

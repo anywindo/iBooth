@@ -26,10 +26,10 @@ export function KioskKeypadKey({
         minWidth: 0,
         minHeight: 'auto',
         padding: 0,
-        borderRadius: 10,
-        border: '1px solid rgba(255, 255, 255, 0.1)',
-        background: 'rgba(255, 255, 255, 0.08)',
-        color: '#f8fafc',
+        borderRadius: 12,
+        border: '1px solid #cbd5e1',
+        background: wide ? '#f1f5f9' : '#ffffff',
+        color: wide ? '#334155' : '#0f172a',
         fontSize: 'clamp(22px, 2.2vw, 30px)',
         fontWeight: 700,
         display: 'flex',
@@ -37,7 +37,7 @@ export function KioskKeypadKey({
         justifyContent: 'center',
         cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.45 : 1,
-        boxShadow: 'none',
+        boxShadow: '0 1px 0 #cbd5e1',
         touchAction: 'manipulation',
       }}
     >

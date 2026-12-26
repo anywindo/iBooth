@@ -1,7 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
-import { hexToRgba } from './kioskTheme.js';
 
 export function KioskCodeField({
   value,
@@ -20,10 +19,10 @@ export function KioskCodeField({
       transition={{ duration: 0.42 }}
       style={{
         position: 'relative',
-        height: 86,
-        borderRadius: 18,
-        border: `2px dashed ${error ? 'rgba(248, 113, 113, 0.75)' : value ? hexToRgba(accent, 0.75, 'rgba(255, 255, 255, 0.3)') : 'rgba(255, 255, 255, 0.2)'}`,
-        background: error ? 'rgba(248, 113, 113, 0.08)' : 'rgba(255, 255, 255, 0.04)',
+        height: 80,
+        borderRadius: 16,
+        border: `2px solid ${error ? '#ef4444' : value ? accent : '#cbd5e1'}`,
+        background: error ? '#fef2f2' : '#f8fafc',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -37,7 +36,7 @@ export function KioskCodeField({
           fontWeight: 800,
           letterSpacing: '0.16em',
           fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-          color: value ? '#f8fafc' : 'rgba(248, 250, 252, 0.28)',
+          color: value ? '#0f172a' : '#94a3b8',
           whiteSpace: 'nowrap',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -82,8 +81,8 @@ export function KioskCodeField({
             padding: 0,
             border: 'none',
             borderRadius: 999,
-            background: 'rgba(255, 255, 255, 0.12)',
-            color: 'rgba(248, 250, 252, 0.8)',
+            background: '#e2e8f0',
+            color: '#475569',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

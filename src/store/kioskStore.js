@@ -3,17 +3,20 @@ import { getLocalMediaUrl, isElectron } from '../core/platform.js';
 import {
   acknowledgeKioskCommand,
   deleteKioskTemplate,
+  fetchKioskCommand,
   fetchKioskManagedTemplates,
   registerKioskDevice,
   sendKioskHeartbeat,
   upsertKioskTemplate,
 } from '../core/kioskApi.js';
+import { resolveDeviceLockState } from '../core/deviceSchedule.js';
 import { useAuthStore } from './authStore.js';
 import { getFirstKioskGate, useStore } from '../core/useStore.js';
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_KIOSK_SETTINGS } from '../core/constants.js';
 import notifSound from '../assets/notif.mp3';
 
 const processedCommandIds = new Set();
+const cancelledCommandIds = new Set();
 let templateSyncChain = Promise.resolve();
 let hasInitialTemplateSynced = false;
 let localTemplateListenerAttached = false;
@@ -544,6 +547,12 @@ export const useKioskStore = create((set, get) => ({
   licenseExpiresAt: null,
   maintenanceMode: false,
   maintenanceMessage: null,
+  maintenanceModeRaw: false,
+  maintenanceMessageRaw: null,
+  operatingHoursEnabled: false,
+  openTime: null,
+  closeTime: null,
+  closedBySchedule: false,
   printCount: 0,
   paperCapacity: 0,
   cameraStatus: 'unknown',
@@ -751,6 +760,7 @@ export const useKioskStore = create((set, get) => ({
       const hasOpMode =
         device.operation_mode === 'free_event' || device.operation_mode === 'paid';
       const nextOpMode = hasOpMode ? device.operation_mode : get().operationMode;
+      const lockState = resolveDeviceLockState(device, get());
 
       const persisted = {
         kioskUuid: device.id,
@@ -768,8 +778,7 @@ export const useKioskStore = create((set, get) => ({
         operationMode: nextOpMode,
         licenseStatus: device.license_status,
         licenseExpiresAt: device.license_expires_at,
-        maintenanceMode: Boolean(device.maintenance_mode),
-        maintenanceMessage: device.maintenance_message || null,
+        ...lockState,
         lastHeartbeatAt: new Date().toISOString(),
         syncError: null,
         isSyncing: false,
@@ -858,8 +867,31 @@ export const useKioskStore = create((set, get) => ({
         operationMode: serverOpMode,
         licenseStatus: res.licenseStatus,
         licenseExpiresAt: res.licenseExpiresAt,
-        maintenanceMode: Boolean(res.maintenanceMode),
-        maintenanceMessage: res.maintenanceMessage || null,
+        ...(typeof res.maintenanceModeRaw === 'boolean' ||
+        typeof res.operatingHoursEnabled === 'boolean'
+          ? resolveDeviceLockState(
+              {
+                maintenanceModeRaw:
+                  typeof res.maintenanceModeRaw === 'boolean'
+                    ? res.maintenanceModeRaw
+                    : Boolean(res.maintenanceMode) && !res.closedBySchedule,
+                maintenanceMessageRaw:
+                  res.maintenanceMessageRaw !== undefined
+                    ? res.maintenanceMessageRaw || null
+                    : res.closedBySchedule
+                      ? null
+                      : res.maintenanceMessage || null,
+                operatingHoursEnabled: res.operatingHoursEnabled,
+                openTime: res.openTime,
+                closeTime: res.closeTime,
+              },
+              get()
+            )
+          : {
+              maintenanceMode: Boolean(res.maintenanceMode),
+              maintenanceMessage: res.maintenanceMessage || null,
+              closedBySchedule: Boolean(res.closedBySchedule),
+            }),
         lastHeartbeatAt: new Date().toISOString(),
         syncError: null,
         isSyncing: false,
@@ -1102,6 +1134,33 @@ export const useKioskStore = create((set, get) => ({
     }
   },
 
+  refreshScheduleLock: () => {
+    const lockState = resolveDeviceLockState(
+      {
+        maintenanceModeRaw: get().maintenanceModeRaw,
+        maintenanceMessageRaw: get().maintenanceMessageRaw,
+        operatingHoursEnabled: get().operatingHoursEnabled,
+        openTime: get().openTime,
+        closeTime: get().closeTime,
+      },
+      get()
+    );
+    if (
+      lockState.maintenanceMode === get().maintenanceMode &&
+      lockState.maintenanceMessage === get().maintenanceMessage &&
+      lockState.closedBySchedule === get().closedBySchedule
+    ) {
+      return;
+    }
+    set(lockState);
+  },
+
+  markRemoteCommandCancelled: (commandId) => {
+    if (!commandId) return;
+    cancelledCommandIds.add(commandId);
+    processedCommandIds.add(commandId);
+  },
+
   applyRealtimeDeviceUpdate: (row) => {
     if (!row || typeof row !== 'object') return;
     const hasOpMode =
@@ -1128,8 +1187,7 @@ export const useKioskStore = create((set, get) => ({
           : get().reprintPriceIdr,
       licenseStatus: row.license_status ?? get().licenseStatus,
       licenseExpiresAt: row.license_expires_at ?? null,
-      maintenanceMode: Boolean(row.maintenance_mode),
-      maintenanceMessage: row.maintenance_message || null,
+      ...resolveDeviceLockState(row, get()),
     });
 
     const curKioskSettings = useStore.getState().kioskSettings;
@@ -1161,14 +1219,56 @@ export const useKioskStore = create((set, get) => ({
     return run;
   },
 
-  applyIncomingCommand: async (cmd) => {
-    if (!cmd?.id || processedCommandIds.has(cmd.id)) return;
-    processedCommandIds.add(cmd.id);
+  isRemoteCommandPending: async (cmd) => {
+    if (!cmd?.id || cancelledCommandIds.has(cmd.id)) return false;
+    if (typeof cmd.status === 'string' && cmd.status !== 'pending') return false;
 
     const deviceId = get().deviceId;
+    if (!deviceId) return false;
+
+    try {
+      const res = await fetchKioskCommand({ commandId: cmd.id, deviceId });
+      return res?.command?.status === 'pending';
+    } catch {
+      // Lookup can fail if Dash is briefly unreachable or an older server lacks GET.
+      // Heartbeat only delivers pending rows, so keep the local pending hint.
+      return typeof cmd.status !== 'string' || cmd.status === 'pending';
+    }
+  },
+
+  ackRemoteCommand: async (commandId) => {
+    const deviceId = get().deviceId;
+    if (!deviceId || !commandId) return false;
+    try {
+      await acknowledgeKioskCommand({ commandId, deviceId });
+      return true;
+    } catch (err) {
+      if (err?.code === 'COMMAND_NOT_PENDING' || err?.status === 409) {
+        cancelledCommandIds.add(commandId);
+        return false;
+      }
+      console.warn('[KioskStore] Failed to ack command:', err?.message || err);
+      return false;
+    }
+  },
+
+  applyIncomingCommand: async (cmd) => {
+    if (!cmd?.id || processedCommandIds.has(cmd.id) || cancelledCommandIds.has(cmd.id)) {
+      return;
+    }
+    processedCommandIds.add(cmd.id);
+
     const isStale =
       Boolean(cmd.created_at) &&
       Date.now() - new Date(cmd.created_at).getTime() > 10 * 60 * 1000;
+    if (isStale) return;
+
+    const stillPending = await get().isRemoteCommandPending(cmd);
+    if (!stillPending) return;
+
+    const ackAfterApply = async () => {
+      await get().ackRemoteCommand(cmd.id);
+    };
 
     if (cmd.command_type === 'grant_free_session') {
       const count = Math.min(10, Math.max(1, Number(cmd.payload?.count) || 1));
@@ -1176,41 +1276,34 @@ export const useKioskStore = create((set, get) => ({
         typeof cmd.payload?.note === 'string' && cmd.payload.note.trim()
           ? ` (${cmd.payload.note.trim()})`
           : '';
-      if (deviceId) {
-        acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch((err) => {
-          console.warn('[KioskStore] Failed to ack command:', err?.message || err);
-        });
-      }
       set((state) => ({ freeSessionCredits: state.freeSessionCredits + count }));
       playNotifTone();
       useStore
         .getState()
         .showToast(`${count} Sesi Gratis diberikan oleh operator!${note}`, 'success');
+      await ackAfterApply();
     } else if (cmd.command_type === 'reset_to_idle') {
-      if (deviceId) {
-        acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch(() => {});
-      }
-      if (isStale) return;
       set({ authorizedBoothPass: null });
       useStore.getState().resetKioskSessionToStart();
       useStore.getState().showToast('Layar kiosk di-reset ke awal oleh operator.', 'info');
+      await ackAfterApply();
     } else if (cmd.command_type === 'test_print') {
-      if (deviceId) {
-        acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch(() => {});
-      }
-      if (isStale) return;
       const ps = useStore.getState().printerSettings;
       if (!isElectron() || !window.electronAPI?.print?.printImage || !ps?.deviceName) {
         useStore
           .getState()
           .showToast('Test print gagal: printer belum dipilih di pengaturan kiosk.', 'error');
+        await ackAfterApply();
         return;
       }
       const dataUrl = createTestPrintDataUrl({
         deviceName: get().deviceName,
-        deviceId,
+        deviceId: get().deviceId,
       });
-      if (!dataUrl) return;
+      if (!dataUrl) {
+        await ackAfterApply();
+        return;
+      }
       try {
         await window.electronAPI.print.printImage({
           imagePath: dataUrl,
@@ -1226,50 +1319,33 @@ export const useKioskStore = create((set, get) => ({
           .getState()
           .showToast(err?.message || 'Test print gagal dijalankan.', 'error');
       }
+      await ackAfterApply();
     } else if (cmd.command_type === 'reload_ui') {
-      if (isStale) {
-        if (deviceId) acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch(() => {});
-        return;
-      }
-      if (deviceId) {
-        await acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch(() => {});
-      }
+      // Ack before reload so the command does not run again after the UI comes back.
+      const acked = await get().ackRemoteCommand(cmd.id);
+      if (!acked && cancelledCommandIds.has(cmd.id)) return;
       if (isElectron() && window.electronAPI?.kiosk?.reload) {
         await window.electronAPI.kiosk.reload();
       } else {
         window.location.reload();
       }
     } else if (cmd.command_type === 'restart_app') {
-      if (isStale) {
-        if (deviceId) acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch(() => {});
-        return;
-      }
-      if (deviceId) {
-        await acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch(() => {});
-      }
+      const acked = await get().ackRemoteCommand(cmd.id);
+      if (!acked && cancelledCommandIds.has(cmd.id)) return;
       if (isElectron() && window.electronAPI?.kiosk?.restart) {
         await window.electronAPI.kiosk.restart();
       } else {
         window.location.reload();
       }
     } else if (cmd.command_type === 'unlock_settings') {
-      if (deviceId) {
-        acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch(() => {});
-      }
-      if (isStale) return;
       const minutes = Math.min(30, Math.max(1, Number(cmd.payload?.minutes) || 5));
       set({ remoteUnlockUntil: Date.now() + minutes * 60 * 1000 });
       playNotifTone();
       useStore
         .getState()
         .showToast(`Akses Setelan dibuka jarak jauh selama ${minutes} menit oleh operator.`, 'success');
+      await ackAfterApply();
     } else if (cmd.command_type === 'test_camera') {
-      if (isStale) {
-        if (deviceId) {
-          acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch(() => {});
-        }
-        return;
-      }
       const targetCamId =
         (typeof cmd.payload?.deviceId === 'string' && cmd.payload.deviceId) ||
         useStore.getState().cameraSettings?.deviceId ||
@@ -1299,14 +1375,8 @@ export const useKioskStore = create((set, get) => ({
           .showToast(`Tes kamera gagal: ${result.error}`, 'error');
       }
       await get().sendHeartbeat().catch(() => {});
-      if (deviceId) {
-        await acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch(() => {});
-      }
+      await ackAfterApply();
     } else if (cmd.command_type === 'update_hardware_settings') {
-      if (deviceId) {
-        acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch(() => {});
-      }
-      if (isStale) return;
       const createdMs = cmd.created_at ? new Date(cmd.created_at).getTime() : 0;
       const payload = cmd.payload || {};
       const store = useStore.getState();
@@ -1420,43 +1490,43 @@ export const useKioskStore = create((set, get) => ({
       }
 
       if (
-        !updatedHardware &&
-        !updatedExport &&
-        !updatedKioskOptions &&
-        !updatedBranding
+        updatedHardware ||
+        updatedExport ||
+        updatedKioskOptions ||
+        updatedBranding
       ) {
-        return;
+        playNotifTone();
+        if (
+          updatedBranding &&
+          !updatedHardware &&
+          !updatedExport &&
+          !updatedKioskOptions
+        ) {
+          store.showToast('Pengaturan Branding & Sambutan diperbarui dari Dashboard.', 'success');
+        } else if (
+          updatedKioskOptions &&
+          !updatedHardware &&
+          !updatedExport &&
+          !updatedBranding
+        ) {
+          store.showToast('Opsi Mode Kiosk diperbarui dari Dashboard.', 'success');
+        } else if (
+          updatedExport &&
+          !updatedHardware &&
+          !updatedKioskOptions &&
+          !updatedBranding
+        ) {
+          store.showToast('Setelan ekspor default diperbarui dari Dashboard.', 'success');
+        } else {
+          store.showToast('Pengaturan perangkat diperbarui dari Dashboard.', 'success');
+        }
+        get().sendHeartbeat().catch(() => {});
       }
-
-      playNotifTone();
-      if (
-        updatedBranding &&
-        !updatedHardware &&
-        !updatedExport &&
-        !updatedKioskOptions
-      ) {
-        store.showToast('Pengaturan Branding & Sambutan diperbarui dari Dashboard.', 'success');
-      } else if (
-        updatedKioskOptions &&
-        !updatedHardware &&
-        !updatedExport &&
-        !updatedBranding
-      ) {
-        store.showToast('Opsi Mode Kiosk diperbarui dari Dashboard.', 'success');
-      } else if (
-        updatedExport &&
-        !updatedHardware &&
-        !updatedKioskOptions &&
-        !updatedBranding
-      ) {
-        store.showToast('Setelan ekspor default diperbarui dari Dashboard.', 'success');
-      } else {
-        store.showToast('Pengaturan perangkat diperbarui dari Dashboard.', 'success');
-      }
-      get().sendHeartbeat().catch(() => {});
+      await ackAfterApply();
     } else if (cmd.command_type === 'sync_local_templates') {
-      if (isStale) return;
       const payload = cmd.payload && typeof cmd.payload === 'object' ? cmd.payload : {};
+      const store = useStore.getState();
+      let synced = false;
       if (isElectron() && window.electronAPI?.templates?.syncManaged) {
         try {
           const syncRes = await get().syncTemplatesWithDash({ silent: true });
@@ -1464,40 +1534,37 @@ export const useKioskStore = create((set, get) => ({
             playNotifTone();
             const count = Number(syncRes.count) || 0;
             store.showToast(`${count} template lokal disinkronkan dengan Dashboard.`, 'success');
-            return;
+            synced = true;
           }
         } catch (err) {
           console.warn('[KioskStore] Two-way sync failed on command, falling back to pull:', err?.message || err);
         }
 
-        try {
-          const result = await window.electronAPI.templates.syncManaged(payload);
-          playNotifTone();
-          const count = Number(result?.count) || 0;
-          store.showToast(`${count} template lokal disinkronkan dari Dashboard.`, 'success');
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('ibooth:templates-synced'));
+        if (!synced) {
+          try {
+            const result = await window.electronAPI.templates.syncManaged(payload);
+            playNotifTone();
+            const count = Number(result?.count) || 0;
+            store.showToast(`${count} template lokal disinkronkan dari Dashboard.`, 'success');
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('ibooth:templates-synced'));
+            }
+            get().sendHeartbeat().catch(() => {});
+            synced = true;
+          } catch (err) {
+            console.warn('[KioskStore] Failed to sync managed templates:', err?.message || err);
           }
-          get().sendHeartbeat().catch(() => {});
-        } catch (err) {
-          console.warn('[KioskStore] Failed to sync managed templates:', err?.message || err);
         }
       }
-    } else if (cmd.command_type === 'force_logout') {
-      // Ignore stale force_logout commands older than 10 minutes
-      if (isStale) {
-        if (deviceId) {
-          acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch(() => {});
-        }
+      if (!synced) {
+        processedCommandIds.delete(cmd.id);
         return;
       }
-
+      await ackAfterApply();
+    } else if (cmd.command_type === 'force_logout') {
       // MUST await ack BEFORE logout() revokes the Supabase JWT
-      if (deviceId) {
-        await acknowledgeKioskCommand({ commandId: cmd.id, deviceId }).catch((err) => {
-          console.warn('[KioskStore] Failed to ack force_logout:', err?.message || err);
-        });
-      }
+      const acked = await get().ackRemoteCommand(cmd.id);
+      if (!acked && cancelledCommandIds.has(cmd.id)) return;
       set({
         authorizedBoothPass: null,
         freeSessionCredits: 0,
@@ -1597,6 +1664,12 @@ export const useKioskStore = create((set, get) => ({
       licenseStatus: 'active',
       maintenanceMode: false,
       maintenanceMessage: null,
+      maintenanceModeRaw: false,
+      maintenanceMessageRaw: null,
+      operatingHoursEnabled: false,
+      openTime: null,
+      closeTime: null,
+      closedBySchedule: false,
     });
     await get().persistPartial({
       kioskUuid: null,

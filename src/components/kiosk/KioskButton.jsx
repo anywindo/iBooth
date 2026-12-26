@@ -91,10 +91,10 @@ export function KioskButton({
       width: '100%',
       height: 68,
       marginTop: 6,
-      borderRadius: 18,
+      borderRadius: 999,
       border: 'none',
-      background: accent,
-      color: textColor,
+      backgroundColor: disabled ? '#cbd5e1' : accent,
+      color: disabled ? '#64748b' : textColor,
       fontSize: 20,
       fontWeight: 700,
       display: 'inline-flex',
@@ -102,8 +102,7 @@ export function KioskButton({
       justifyContent: 'center',
       gap: 10,
       cursor: disabled ? 'not-allowed' : 'pointer',
-      opacity: disabled ? 0.5 : 1,
-      transition: 'opacity 0.2s',
+      transition: 'background-color 0.2s ease',
     };
   } else if (variant === 'splash') {
     variantStyle = {

@@ -27,7 +27,7 @@ export function KioskSheet({
             position: 'fixed',
             inset: 0,
             zIndex: 9100,
-            background: 'rgba(2, 6, 23, 0.72)',
+            background: 'rgba(15, 23, 42, 0.56)',
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
@@ -42,12 +42,16 @@ export function KioskSheet({
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
-              borderRadius: 0,
-              background: '#111525',
-              borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-              boxShadow: '0 -24px 60px rgba(0, 0, 0, 0.5)',
-              color: '#f8fafc',
-              padding: '16px 24px 28px',
+              maxWidth: 920,
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              borderBottomLeftRadius: 0,
+              borderBottomRightRadius: 0,
+              background: '#ffffff',
+              borderTop: '1px solid #e2e8f0',
+              boxShadow: '0 -16px 40px rgba(15, 23, 42, 0.12)',
+              color: '#0f172a',
+              padding: '14px 28px 28px',
               textAlign: 'left',
               position: 'relative',
             }}
@@ -58,8 +62,8 @@ export function KioskSheet({
                 width: 44,
                 height: 5,
                 borderRadius: 999,
-                background: 'rgba(255, 255, 255, 0.18)',
-                margin: '0 auto 16px',
+                background: '#cbd5e1',
+                margin: '0 auto 14px',
               }}
             />
             {children}

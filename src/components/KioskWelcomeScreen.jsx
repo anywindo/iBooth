@@ -327,6 +327,7 @@ export function KioskWelcomeScreen({
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.15, ease: 'easeOut' }}
+          whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
           onClick={(e) => {
             e.stopPropagation();
@@ -340,15 +341,18 @@ export function KioskWelcomeScreen({
             zIndex: 2,
             display: 'flex',
             alignItems: 'center',
-            gap: 14,
-            minWidth: 340,
+            gap: 12,
+            minWidth: 'auto',
+            maxWidth: 'calc(100vw - 48px)',
             minHeight: 'auto',
-            padding: '10px 16px 10px 10px',
-            borderRadius: 20,
-            border: `1px solid ${hexToRgba(textColor, 0.2)}`,
-            background: hexToRgba(textColor, 0.14),
-            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.22)',
-            color: textColor,
+            padding: '8px 18px 8px 10px',
+            borderRadius: 999,
+            border: '1px solid #e2e8f0',
+            background: '#ffffff',
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)',
+            backdropFilter: 'none',
+            WebkitBackdropFilter: 'none',
+            color: '#0f172a',
             textAlign: 'left',
             cursor: 'pointer'
           }}
@@ -356,36 +360,28 @@ export function KioskWelcomeScreen({
           <span
             aria-hidden="true"
             style={{
-              width: 48,
-              height: 48,
+              width: 40,
+              height: 40,
               flexShrink: 0,
-              borderRadius: 14,
-              background: accent,
-              color: buttonTextColor,
+              borderRadius: 999,
+              background: '#f1f5f9',
+              color: '#0f172a',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
             }}
           >
-            <Ticket size={22} />
+            <Ticket size={19} />
           </span>
-          <span
-            aria-hidden="true"
-            style={{
-              alignSelf: 'stretch',
-              borderLeft: `2px dashed ${hexToRgba(textColor, 0.28)}`,
-              margin: '2px 0'
-            }}
-          />
           <span style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.25 }}>
+            <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.2 }}>
               {t('kiosk.welcome.voucherCtaTitle')}
             </span>
-            <span style={{ fontSize: 13, lineHeight: 1.3, opacity: 0.72 }}>
+            <span style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.25, color: '#64748b' }}>
               {t('kiosk.welcome.voucherCtaSubtitle')}
             </span>
           </span>
-          <ChevronRight size={20} style={{ opacity: 0.7, flexShrink: 0 }} />
+          <ChevronRight size={18} style={{ color: '#64748b', flexShrink: 0 }} />
         </motion.button>
       )}
 
@@ -403,7 +399,18 @@ export function KioskWelcomeScreen({
             transition={{ duration: 0.18 }}
             style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
           >
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <h2
+                style={{
+                  margin: 0,
+                  fontSize: 20,
+                  fontWeight: 800,
+                  color: '#0f172a',
+                  letterSpacing: '-0.015em',
+                }}
+              >
+                {t('kiosk.welcome.voucherTitle')}
+              </h2>
               <KioskIconButton
                 disabled={voucherBusy}
                 onClick={(e) => {
@@ -432,7 +439,7 @@ export function KioskWelcomeScreen({
 
             <div style={{ minHeight: 20, marginTop: -6 }}>
               {voucherError && (
-                <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#fca5a5', textAlign: 'center' }}>
+                <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#dc2626', textAlign: 'center' }}>
                   {voucherError}
                 </p>
               )}
