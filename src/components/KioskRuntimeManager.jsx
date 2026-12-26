@@ -4,7 +4,7 @@ import { Lock } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
 import { supabase } from '../utils/supabase.js';
 import { useAuthStore } from '../store/authStore.js';
-import { useKioskStore } from '../store/kioskStore.js';
+import { KIOSK_GO_HOME_EVENT, useKioskStore } from '../store/kioskStore.js';
 import { useStore } from '../core/useStore.js';
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
@@ -36,6 +36,12 @@ export function KioskRuntimeManager() {
     if (!isElectron()) return;
     initKiosk();
   }, [initKiosk]);
+
+  useEffect(() => {
+    const goHome = () => navigate('/', { replace: true });
+    window.addEventListener(KIOSK_GO_HOME_EVENT, goHome);
+    return () => window.removeEventListener(KIOSK_GO_HOME_EVENT, goHome);
+  }, [navigate]);
 
   useEffect(() => {
     if (!isElectron() || !initialized || !isTenantLoggedIn || !kioskUuid) {

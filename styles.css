@@ -1314,6 +1314,92 @@ label {
   background: var(--panel-2);
 }
 
+.catalog-layout.catalog-keyboard-open {
+  padding-bottom: 292px;
+}
+
+.kiosk-virtual-keyboard {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1200;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -12px 32px rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(16px);
+}
+
+.kiosk-virtual-keyboard-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.kiosk-virtual-keyboard-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.kiosk-virtual-key {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 72px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.kiosk-virtual-key:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.kiosk-virtual-key:active:not(:disabled) {
+  transform: scale(0.97);
+  background: var(--panel-2);
+}
+
+.kiosk-virtual-keyboard-actions .kiosk-virtual-key {
+  max-width: none;
+}
+
+.kiosk-virtual-key-wide {
+  flex: 2.4 1 0;
+}
+
+.kiosk-virtual-key-muted {
+  flex: 1.3 1 0;
+  background: var(--panel-2);
+}
+
+.kiosk-virtual-key-done {
+  flex: 1.4 1 0;
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+.kiosk-virtual-key-done:active:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(0.96);
+}
+
 .touch-pill-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

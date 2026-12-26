@@ -12,6 +12,7 @@ export { KioskHeader } from './KioskHeader.jsx';
 export { KioskFooter } from './KioskFooter.jsx';
 export { KioskButton } from './KioskButton.jsx';
 export { KioskKeypad, KioskKeypadKey } from './KioskKeypad.jsx';
+export { KioskVirtualKeyboard } from './KioskVirtualKeyboard.jsx';
 export { KioskSheet } from './KioskSheet.jsx';
 export { KioskCodeField } from './KioskCodeField.jsx';
 export { KioskIconButton } from './KioskIconButton.jsx';

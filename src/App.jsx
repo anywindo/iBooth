@@ -216,7 +216,7 @@ function AppContent() {
       return;
     }
 
-    const accent = kioskSettings?.mainUiAccentColor;
+    const accent = kioskSettings?.mainUiAccentColor || kioskSettings?.welcomeAccentColor;
     if (accent) {
       const strong = darkenHex(accent, 0.18);
       const soft = hexToRgba(accent, 0.12);
@@ -243,7 +243,7 @@ function AppContent() {
       KIOSK_ACCENT_VARS.forEach((v) => root.style.removeProperty(v));
       applyTheme(useStore.getState().theme);
     };
-  }, [isKioskActive, kioskSettings?.mainUiAccentColor, kioskSettings?.mainUiTheme]);
+  }, [isKioskActive, kioskSettings?.mainUiAccentColor, kioskSettings?.welcomeAccentColor, kioskSettings?.mainUiTheme]);
 
   // Clear single-use booth pass & pending voucher whenever kiosk returns to welcome screen
   useEffect(() => {

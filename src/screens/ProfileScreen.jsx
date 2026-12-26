@@ -1907,6 +1907,7 @@ export default function ProfileScreen({ navigate }) {
                       welcomeBackgroundColor: DEFAULT_KIOSK_SETTINGS.welcomeBackgroundColor,
                       welcomeBackgroundImage: DEFAULT_KIOSK_SETTINGS.welcomeBackgroundImage,
                       welcomeAccentColor: DEFAULT_KIOSK_SETTINGS.welcomeAccentColor,
+                      mainUiAccentColor: DEFAULT_KIOSK_SETTINGS.welcomeAccentColor,
                       welcomeTextColor: DEFAULT_KIOSK_SETTINGS.welcomeTextColor,
                       welcomeOverlayOpacity: DEFAULT_KIOSK_SETTINGS.welcomeOverlayOpacity
                     })}
@@ -2050,12 +2051,12 @@ export default function ProfileScreen({ navigate }) {
                     type="color"
                     className="hig-color-swatch"
                     value={kioskSettings?.welcomeAccentColor || '#6d28d9'}
-                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeAccentColor: e.target.value })}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeAccentColor: e.target.value, mainUiAccentColor: e.target.value })}
                   />
                   <Input
                     type="text"
                     value={kioskSettings?.welcomeAccentColor || '#6d28d9'}
-                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeAccentColor: e.target.value })}
+                    onChange={(e) => setKioskSettings({ ...kioskSettings, welcomeAccentColor: e.target.value, mainUiAccentColor: e.target.value })}
                     style={{ flex: 1, minWidth: 0 }}
                   />
                 </div>
@@ -2154,7 +2155,6 @@ export default function ProfileScreen({ navigate }) {
                     ...kioskSettings,
                     mainUiBrandName: DEFAULT_KIOSK_SETTINGS.mainUiBrandName,
                     mainUiLogoUrl: DEFAULT_KIOSK_SETTINGS.mainUiLogoUrl,
-                    mainUiAccentColor: DEFAULT_KIOSK_SETTINGS.mainUiAccentColor,
                     mainUiTheme: DEFAULT_KIOSK_SETTINGS.mainUiTheme
                   })}
                 >
@@ -2232,23 +2232,6 @@ export default function ProfileScreen({ navigate }) {
                 </div>
               </HigSettingsRow>
 
-              <HigSettingsRow label={t('settingsTabs.mainUiAccent')} htmlFor="kiosk-main-accent">
-                <div className="hig-row-control--color">
-                  <input
-                    id="kiosk-main-accent"
-                    type="color"
-                    className="hig-color-swatch"
-                    value={kioskSettings?.mainUiAccentColor || '#6d28d9'}
-                    onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiAccentColor: e.target.value })}
-                  />
-                  <Input
-                    type="text"
-                    value={kioskSettings?.mainUiAccentColor || '#6d28d9'}
-                    onChange={(e) => setKioskSettings({ ...kioskSettings, mainUiAccentColor: e.target.value })}
-                    style={{ flex: 1, minWidth: 0 }}
-                  />
-                </div>
-              </HigSettingsRow>
             </HigSettingsSection>
           </HigSettingsPane>
           )}

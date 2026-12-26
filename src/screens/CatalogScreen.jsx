@@ -20,6 +20,7 @@ import { Select } from '../components/ui/Select.jsx';
 import { CatalogCard, EmptySlotCard } from '../components/CatalogCard.jsx';
 import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
 import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
+import { KioskVirtualKeyboard } from '../components/kiosk/KioskVirtualKeyboard.jsx';
 export default function CatalogScreen({ navigate }) {
   const { t } = useTranslation();
   const kioskModeEnabled = useKioskStore((s) => s.kioskModeEnabled);
@@ -63,6 +64,9 @@ export default function CatalogScreen({ navigate }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchKeyboardOpen, setSearchKeyboardOpen] = useState(false);
+  const searchBlurTimerRef = useRef(null);
+  const searchInputRef = useRef(null);
   const [sortOrder, setSortOrder] = useState('newest');
   const [filterFormat, setFilterFormat] = useState('all');
   const [filterSlots, setFilterSlots] = useState('all');
@@ -129,6 +133,48 @@ export default function CatalogScreen({ navigate }) {
   const hideCatalogFilters = Boolean(isKioskActive && kioskSettings?.disableCatalogFilters);
   const hideTemplateSocial = Boolean(isKioskActive && kioskSettings?.disableTemplateSocial);
   const isTutorialDisabled = Boolean(isKioskActive && kioskSettings?.disableTutorial);
+
+  const openSearchKeyboard = () => {
+    if (!isKioskActive) return;
+    if (searchBlurTimerRef.current) {
+      clearTimeout(searchBlurTimerRef.current);
+      searchBlurTimerRef.current = null;
+    }
+    setSearchKeyboardOpen(true);
+  };
+
+  const scheduleCloseSearchKeyboard = () => {
+    if (searchBlurTimerRef.current) clearTimeout(searchBlurTimerRef.current);
+    searchBlurTimerRef.current = setTimeout(() => {
+      if (document.activeElement !== searchInputRef.current) {
+        setSearchKeyboardOpen(false);
+      }
+      searchBlurTimerRef.current = null;
+    }, 140);
+  };
+
+  const closeSearchKeyboard = () => {
+    if (searchBlurTimerRef.current) {
+      clearTimeout(searchBlurTimerRef.current);
+      searchBlurTimerRef.current = null;
+    }
+    setSearchKeyboardOpen(false);
+    searchInputRef.current?.blur();
+  };
+
+  useEffect(() => {
+    if (!isKioskActive) {
+      setSearchKeyboardOpen(false);
+      return;
+    }
+    if (document.activeElement === searchInputRef.current) {
+      setSearchKeyboardOpen(true);
+    }
+  }, [isKioskActive]);
+
+  useEffect(() => () => {
+    if (searchBlurTimerRef.current) clearTimeout(searchBlurTimerRef.current);
+  }, []);
 
   useEffect(() => {
     if (hideCloudTemplates && activeTab === 'cloud') {
@@ -580,7 +626,10 @@ export default function CatalogScreen({ navigate }) {
       statusBar={<button onClick={() => setShowAboutModal(true)} style={{ background: 'transparent', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', boxShadow: 'none', minHeight: 'auto', minWidth: 'auto', fontFamily: 'inherit', fontSize: 'inherit' }}>iBooth v{packageJson.version}</button>}
       statusBarRight={<div>Part of <a href="https://arwndoprtma.space" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>arwndoprtma.space</a></div>}
     >
-      <main className="editor-layout catalog-layout" style={hideCatalogFilters ? { gridTemplateColumns: '1fr' } : undefined}>
+      <main
+        className={`editor-layout catalog-layout${searchKeyboardOpen ? ' catalog-keyboard-open' : ''}`}
+        style={hideCatalogFilters ? { gridTemplateColumns: '1fr' } : undefined}
+      >
         {!hideCatalogFilters && !isMobilePortrait && (
         <Sidebar data-tour="catalog-filters">
           <SidebarHeader 
@@ -593,10 +642,18 @@ export default function CatalogScreen({ navigate }) {
               <div className="catalog-search">
                 <Search size={16} />
                 <input
+                  ref={searchInputRef}
                   type="text"
                   className="touch-input"
                   placeholder={t('catalog.searchPlaceholder')}
                   value={searchQuery}
+                  inputMode={isKioskActive ? 'none' : undefined}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  onFocus={openSearchKeyboard}
+                  onPointerDown={openSearchKeyboard}
+                  onBlur={scheduleCloseSearchKeyboard}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   style={{ paddingRight: searchQuery ? '38px' : undefined }}
                 />
@@ -718,10 +775,18 @@ export default function CatalogScreen({ navigate }) {
               <div className="catalog-search catalog-mobile-search">
                 <Search size={16} />
                 <input
+                  ref={isMobilePortrait ? searchInputRef : undefined}
                   type="text"
                   className="touch-input"
                   placeholder={t('catalog.searchPlaceholder')}
                   value={searchQuery}
+                  inputMode={isKioskActive ? 'none' : undefined}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  onFocus={openSearchKeyboard}
+                  onPointerDown={openSearchKeyboard}
+                  onBlur={scheduleCloseSearchKeyboard}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   style={{ paddingRight: searchQuery ? '38px' : undefined }}
                 />
@@ -1210,6 +1275,17 @@ export default function CatalogScreen({ navigate }) {
           </motion.div>
         )}
       </AnimatePresence>
+      {isKioskActive && searchKeyboardOpen && (
+        <KioskVirtualKeyboard
+          value={searchQuery}
+          onChange={setSearchQuery}
+          onClose={closeSearchKeyboard}
+          spaceLabel={t('catalog.keyboardSpace')}
+          backspaceLabel={t('catalog.keyboardBackspace')}
+          clearLabel={t('catalog.keyboardClear')}
+          doneLabel={t('catalog.keyboardDone')}
+        />
+      )}
     </AppShell>
   );
 }

@@ -17,6 +17,17 @@ import notifSound from '../assets/notif.mp3';
 
 const processedCommandIds = new Set();
 const cancelledCommandIds = new Set();
+
+export const KIOSK_GO_HOME_EVENT = 'ibooth:kiosk-go-home';
+
+export function requestKioskHome() {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(KIOSK_GO_HOME_EVENT));
+  if (window.location.pathname !== '/' || window.location.search || window.location.hash) {
+    window.history.replaceState(window.history.state, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }
+}
 let templateSyncChain = Promise.resolve();
 let hasInitialTemplateSynced = false;
 let localTemplateListenerAttached = false;
@@ -253,8 +264,8 @@ function normalizeBrandingOptions(raw, fallback = DEFAULT_KIOSK_SETTINGS) {
       base.welcomeBackgroundImage
     ),
     welcomeAccentColor: pickColor(
-      input.welcomeAccentColor,
-      base.welcomeAccentColor || '#6d28d9'
+      input.welcomeAccentColor ?? input.mainUiAccentColor,
+      base.welcomeAccentColor || base.mainUiAccentColor || '#6d28d9'
     ),
     welcomeTextColor: pickColor(
       input.welcomeTextColor,
@@ -275,8 +286,8 @@ function normalizeBrandingOptions(raw, fallback = DEFAULT_KIOSK_SETTINGS) {
           : 'inherit',
     mainUiLogoUrl: pickImageUrl(input.mainUiLogoUrl, base.mainUiLogoUrl),
     mainUiAccentColor: pickColor(
-      input.mainUiAccentColor,
-      base.mainUiAccentColor || '#6d28d9'
+      input.welcomeAccentColor ?? input.mainUiAccentColor,
+      base.welcomeAccentColor || base.mainUiAccentColor || '#6d28d9'
     ),
   };
 }
@@ -370,6 +381,7 @@ const CAMERA_TEST_SNAPSHOT_TTL_MS = 2 * 60 * 1000;
 const HARDWARE_CONFIG_RESEND_MS = 10 * 60 * 1000;
 let lastSentHardwareConfig = { json: null, at: 0 };
 let heartbeatChain = Promise.resolve();
+let heartbeatActive = false;
 let commandChain = Promise.resolve();
 const HARDWARE_SETTING_SLICES = [
   'cameraSettings',
@@ -805,8 +817,23 @@ export const useKioskStore = create((set, get) => ({
   },
 
   sendHeartbeat: async () => {
+    // A command handled inside the current heartbeat may need to publish its result
+    // before that heartbeat finishes. Waiting on the chain here would deadlock.
+    if (heartbeatActive) {
+      // Publish the latest hardware state, but do not pull commands again.
+      // The in-flight command is what requested this heartbeat, and dispatching
+      // it again would wait on the same command queue.
+      return get().sendHeartbeatNow({ dispatchCommands: false });
+    }
     // One heartbeat at a time so an older in-flight request cannot overwrite newer hardware_config
-    const run = heartbeatChain.then(() => get().sendHeartbeatNow());
+    const run = heartbeatChain.then(async () => {
+      heartbeatActive = true;
+      try {
+        return await get().sendHeartbeatNow();
+      } finally {
+        heartbeatActive = false;
+      }
+    });
     heartbeatChain = run.then(
       () => {},
       () => {}
@@ -814,7 +841,7 @@ export const useKioskStore = create((set, get) => ({
     return run;
   },
 
-  sendHeartbeatNow: async () => {
+  sendHeartbeatNow: async ({ dispatchCommands = true } = {}) => {
     if (!isElectron() || !get().deviceId) return null;
     const user = useAuthStore.getState().user;
     if (!user || user.id === 'local') return null;
@@ -913,7 +940,7 @@ export const useKioskStore = create((set, get) => ({
         await window.electronAPI.kiosk.saveState(persisted);
       }
 
-      if (Array.isArray(res.pendingCommands)) {
+      if (dispatchCommands && Array.isArray(res.pendingCommands)) {
         for (const cmd of res.pendingCommands) {
           await get().handleIncomingCommand(cmd);
         }
@@ -1211,6 +1238,9 @@ export const useKioskStore = create((set, get) => ({
   },
 
   handleIncomingCommand: async (cmd) => {
+    if (!cmd?.id || processedCommandIds.has(cmd.id) || cancelledCommandIds.has(cmd.id)) {
+      return;
+    }
     const run = commandChain.then(() => get().applyIncomingCommand(cmd));
     commandChain = run.then(
       () => {},
@@ -1285,6 +1315,7 @@ export const useKioskStore = create((set, get) => ({
     } else if (cmd.command_type === 'reset_to_idle') {
       set({ authorizedBoothPass: null });
       useStore.getState().resetKioskSessionToStart();
+      requestKioskHome();
       useStore.getState().showToast('Layar kiosk di-reset ke awal oleh operator.', 'info');
       await ackAfterApply();
     } else if (cmd.command_type === 'test_print') {

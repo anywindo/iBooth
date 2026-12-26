@@ -204,7 +204,7 @@ export const useAuthStore = create((set, get) => {
 
     logout: async () => {
       try {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
       } catch (error) {
         console.error('Logout failed', error);
       }
