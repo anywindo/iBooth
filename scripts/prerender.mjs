@@ -191,7 +191,18 @@ function buildRoutes() {
     );
   }
 
-  for (const legalPath of ['/privacy', '/terms', '/cookies', '/id/cookies', '/license']) {
+  for (const legalPath of [
+    '/privacy',
+    '/id/privacy',
+    '/terms',
+    '/id/terms',
+    '/cookies',
+    '/id/cookies',
+    '/security',
+    '/id/security',
+    '/license',
+    '/id/license',
+  ]) {
     const seo = getRouteSeoConfig(legalPath);
     addRoute(
       legalPath,

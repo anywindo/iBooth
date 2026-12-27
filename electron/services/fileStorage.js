@@ -1,4 +1,5 @@
 import { app, dialog } from 'electron';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
@@ -38,7 +39,20 @@ export function listTemplates() {
   const templatesIndex = path.join(userDataPath, 'templates/index.json');
   try {
     const data = fs.readFileSync(templatesIndex, 'utf8');
-    return JSON.parse(data);
+    const parsed = JSON.parse(data);
+    if (!Array.isArray(parsed)) return [];
+    let repaired = false;
+    const normalized = parsed.map((template) => {
+      if (template && typeof template === 'object' && (typeof template.id !== 'string' || !template.id.trim())) {
+        repaired = true;
+        return { ...template, id: crypto.randomUUID() };
+      }
+      return template;
+    });
+    if (repaired) {
+      fs.writeFileSync(templatesIndex, JSON.stringify(normalized, null, 2));
+    }
+    return normalized;
   } catch (error) {
     console.error('Failed to list templates', error);
     return [];
@@ -55,15 +69,19 @@ export async function saveTemplate(template) {
     // Ignore, use empty array
   }
 
-  const existingIndex = templates.findIndex(t => t.id === template.id);
+  const normalizedTemplate = {
+    ...template,
+    id: typeof template?.id === 'string' && template.id.trim() ? template.id : crypto.randomUUID(),
+  };
+  const existingIndex = templates.findIndex(t => t.id === normalizedTemplate.id);
   if (existingIndex >= 0) {
-    templates[existingIndex] = { ...templates[existingIndex], ...template, updated_at: new Date().toISOString() };
+    templates[existingIndex] = { ...templates[existingIndex], ...normalizedTemplate, updated_at: new Date().toISOString() };
   } else {
-    templates.push({ ...template, updated_at: new Date().toISOString() });
+    templates.push({ ...normalizedTemplate, updated_at: new Date().toISOString() });
   }
 
   fs.writeFileSync(templatesIndex, JSON.stringify(templates, null, 2));
-  return template;
+  return normalizedTemplate;
 }
 
 export async function deleteTemplate(id) {

@@ -14,7 +14,12 @@
     "delete": "Hapus",
     "exit": "Keluar",
     "home": "Beranda",
-    "tutorial": "Panduan photobooth"
+    "tutorial": "Panduan photobooth",
+    "legal": "Ketentuan"
+  },
+  "auth": {
+    "agreeTermsPrefix": "Saya telah membaca dan menyetujui",
+    "agreePrivacyPrefix": "Saya telah membaca dan menyetujui"
   },
   "catalog": {
     "title": "Katalog Template",
@@ -215,6 +220,8 @@
     "footerPrivacy": "Kebijakan Privasi",
     "footerTerms": "Syarat & Ketentuan",
     "footerCookies": "Kebijakan Cookie",
+    "footerSecurity": "Kebijakan Keamanan",
+    "footerLicense": "Lisensi",
     "footerPartOf": "Bagian dari",
     "dirTitle": "Jelajahi iBooth",
     "dirProductsTitle": "Produk",
@@ -293,6 +300,8 @@
     "cookieDesc": "Cookie dan penyimpanan lokal yang dipakai iBooth dan cara mengelolanya.",
     "termsName": "Syarat & Ketentuan",
     "termsDesc": "Ketentuan penggunaan aplikasi web dan desktop iBooth.",
+    "securityName": "Kebijakan Keamanan",
+    "securityDesc": "Cara iBooth melindungi aplikasi web dan desktop, serta cara melaporkan kerentanan.",
     "openBtn": "Buka",
     "contributorsLoading": "Memuat kontributor",
     "roleContributor": "Kontributor",
@@ -551,6 +560,7 @@
     "myAccount": "Akun Saya",
     "groupAccount": "AKUN",
     "groupSettings": "SETELAN",
+    "groupLegal": "KETENTUAN",
     "creatorDashboard": "Dasbor Kreator",
     "creatorSubtitle": "Analitik dan interaksi untuk {{name}}",
     "yourAccount": "akunmu",
@@ -809,7 +819,9 @@
     "stopCameraTest": "Hentikan Tes",
     "cameraTestError": "Gagal membuka kamera. Periksa izin kamera atau pilih perangkat lain.",
     "exportTitle": "Setelan Ekspor Default",
-    "exportDesc": "Atur format, kualitas, mode warna, dan margin bleed default yang diterapkan otomatis pada setiap sesi foto."
+    "exportDesc": "Atur format, kualitas, mode warna, dan margin bleed default yang diterapkan otomatis pada setiap sesi foto.",
+    "legal": "Ketentuan",
+    "legalDesc": "Buka dokumen privasi, syarat, cookie, keamanan, dan lisensi untuk iBooth web dan desktop."
   },
   "update": {
     "title": "Pembaruan Tersedia",
@@ -961,5 +973,13 @@
         "subtitle": "Server mendeteksi putaran tak berujung saat memproses permintaan. Kembali ke beranda untuk melanjutkan."
       }
     }
+  },
+  "legal": {
+    "back": "Kembali",
+    "related": "Dokumen terkait",
+    "cookieTitle": "Pengaturan Cookie",
+    "cookieBody": "Kami memakai cookie dan local storage agar iBooth berjalan, mengingat pilihan Anda, dan memahami lalu lintas situs. Baca",
+    "accept": "Terima Semua",
+    "decline": "Tolak"
   }
 }

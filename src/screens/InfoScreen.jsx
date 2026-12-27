@@ -29,12 +29,14 @@ import { useStore } from '../core/useStore.js';
 import packageJson from '../../package.json';
 import './DownloadScreen.css';
 import { sweepToCatalog } from '../utils/sweepToCatalog.js';
+import { legalPath } from '../utils/legalPaths.js';
 
 const REPO_URL = 'https://github.com/anywindo/iBooth';
 
 export default function InfoScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const goLegal = (page) => navigate(legalPath(page, i18n.language));
   const reduceMotion = useReducedMotion();
   const [templatesList, setTemplatesList] = useState([]);
   const [isCanvasMaximized, setIsCanvasMaximized] = useState(false);
@@ -238,7 +240,7 @@ export default function InfoScreen() {
                   <button
                     type="button"
                     className="dl-btn dl-btn-secondary dl-btn-sm"
-                    onClick={() => navigate('/license')}
+                    onClick={() => goLegal('license')}
                   >
                     <span>{t('info.openBtn')}</span>
                     <ArrowRight size={14} weight="bold" aria-hidden="true" />
@@ -259,7 +261,7 @@ export default function InfoScreen() {
                   <button
                     type="button"
                     className="dl-btn dl-btn-secondary dl-btn-sm"
-                    onClick={() => navigate('/privacy')}
+                    onClick={() => goLegal('privacy')}
                   >
                     <span>{t('info.openBtn')}</span>
                     <ArrowRight size={14} weight="bold" aria-hidden="true" />
@@ -280,7 +282,7 @@ export default function InfoScreen() {
                   <button
                     type="button"
                     className="dl-btn dl-btn-secondary dl-btn-sm"
-                    onClick={() => navigate('/terms')}
+                    onClick={() => goLegal('terms')}
                   >
                     <span>{t('info.openBtn')}</span>
                     <ArrowRight size={14} weight="bold" aria-hidden="true" />
@@ -301,7 +303,28 @@ export default function InfoScreen() {
                   <button
                     type="button"
                     className="dl-btn dl-btn-secondary dl-btn-sm"
-                    onClick={() => navigate('/cookies')}
+                    onClick={() => goLegal('cookies')}
+                  >
+                    <span>{t('info.openBtn')}</span>
+                    <ArrowRight size={14} weight="bold" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="dl-list-row">
+                  <div className="dl-version-info">
+                    <span className="dl-platform-icon" aria-hidden="true">
+                      <ShieldCheck size={20} weight="duotone" />
+                    </span>
+                    <div>
+                      <h3>{t('info.securityName')}</h3>
+                      <p>{t('info.securityDesc')}</p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="dl-btn dl-btn-secondary dl-btn-sm"
+                    onClick={() => goLegal('security')}
                   >
                     <span>{t('info.openBtn')}</span>
                     <ArrowRight size={14} weight="bold" aria-hidden="true" />

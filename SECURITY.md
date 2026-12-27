@@ -2,22 +2,26 @@
 
 ## Supported Versions
 
-Currently, as iBooth is in its initial beta phases, only the latest active release branch is officially supported for security updates. 
+Security updates are provided for the latest iBooth release.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| v0.0.x  | :white_check_mark: |
+| Latest `0.1.x` | :white_check_mark: |
 | Older   | :x:                |
+
+The same policy is published in the app at `/security` and `/id/security`.
 
 ## Reporting a Vulnerability
 
-Security is a high priority for iBooth. We appreciate your efforts to responsibly disclose any vulnerabilities.
+Security is a high priority for iBooth. Please **do not** open a public issue on GitHub for a vulnerability.
 
-If you discover a security vulnerability within iBooth, please **do not** open a public issue on GitHub. Instead, please report it to the maintainers privately:
+Report it privately:
 
-1. **Email:** Contact the maintainer directly (if you have their contact info) or use GitHub's private vulnerability reporting feature on the repository's "Security" tab.
-2. **Details:** Please provide a detailed description of the issue, steps to reproduce it, and any potential impact.
+1. Email [support@arwndoprtma.space](mailto:support@arwndoprtma.space)
+2. Or use GitHub private vulnerability reporting on the repository **Security** tab
 
-We will acknowledge receipt of your vulnerability report as quickly as possible and strive to release a fix promptly.
+Please include a detailed description, steps to reproduce, the affected web or desktop version, and any potential impact. Do not include other people's photos or account data.
 
-Thank you for helping keep iBooth secure!
+We will acknowledge receipt as quickly as possible and work on a fix for supported versions.
+
+Thank you for helping keep iBooth secure.

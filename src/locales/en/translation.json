@@ -14,7 +14,12 @@
     "delete": "Delete",
     "exit": "Exit",
     "home": "Home",
-    "tutorial": "Photobooth tutorial"
+    "tutorial": "Photobooth tutorial",
+    "legal": "Legal"
+  },
+  "auth": {
+    "agreeTermsPrefix": "I have read and agree to the",
+    "agreePrivacyPrefix": "I have read and agree to the"
   },
   "catalog": {
     "title": "Template Catalog",
@@ -215,6 +220,8 @@
     "footerPrivacy": "Privacy Policy",
     "footerTerms": "Terms of Service",
     "footerCookies": "Cookie Policy",
+    "footerSecurity": "Security Policy",
+    "footerLicense": "License",
     "footerPartOf": "Part of",
     "dirTitle": "Explore iBooth",
     "dirProductsTitle": "Products",
@@ -293,6 +300,8 @@
     "cookieDesc": "Cookies and local storage iBooth uses, and how to manage them.",
     "termsName": "Terms of Service",
     "termsDesc": "Terms for using the iBooth web and desktop apps.",
+    "securityName": "Security Policy",
+    "securityDesc": "How iBooth protects the web and desktop apps, and how to report a vulnerability.",
     "openBtn": "Open",
     "contributorsLoading": "Loading contributors",
     "roleContributor": "Contributor",
@@ -551,6 +560,7 @@
     "myAccount": "My Account",
     "groupAccount": "ACCOUNT",
     "groupSettings": "SETTINGS",
+    "groupLegal": "LEGAL",
     "creatorDashboard": "Creator Dashboard",
     "creatorSubtitle": "Analytics and engagement for {{name}}",
     "yourAccount": "your account",
@@ -680,7 +690,9 @@
     "stopCameraTest": "Stop Test",
     "cameraTestError": "Could not open camera. Please check permissions or select another device.",
     "exportTitle": "Default Export Settings",
-    "exportDesc": "Pre-configure default format, quality, color mode, and print bleed applied automatically to every photo session."
+    "exportDesc": "Pre-configure default format, quality, color mode, and print bleed applied automatically to every photo session.",
+    "legal": "Legal",
+    "legalDesc": "Open the privacy, terms, cookie, security, and license documents for iBooth web and desktop."
   },
   "update": {
     "title": "Update Available",
@@ -832,5 +844,13 @@
         "subtitle": "The server found an endless loop while it processed the request. Go back to the homepage to continue."
       }
     }
+  },
+  "legal": {
+    "back": "Back",
+    "related": "Related documents",
+    "cookieTitle": "Cookie Settings",
+    "cookieBody": "We use cookies and local storage to keep iBooth working, remember your choices, and understand website traffic. Read the",
+    "accept": "Accept All",
+    "decline": "Decline"
   }
 }

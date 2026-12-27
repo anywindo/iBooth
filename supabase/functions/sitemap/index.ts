@@ -20,9 +20,15 @@ const CORE_URLS = [
   { path: "/info", changefreq: "monthly", priority: "0.6" },
   { path: "/id/info", changefreq: "monthly", priority: "0.5" },
   { path: "/privacy", changefreq: "yearly", priority: "0.3" },
+  { path: "/id/privacy", changefreq: "yearly", priority: "0.3" },
   { path: "/terms", changefreq: "yearly", priority: "0.3" },
+  { path: "/id/terms", changefreq: "yearly", priority: "0.3" },
   { path: "/cookies", changefreq: "yearly", priority: "0.3" },
-  { path: "/license", changefreq: "yearly", priority: "0.3" }
+  { path: "/id/cookies", changefreq: "yearly", priority: "0.3" },
+  { path: "/security", changefreq: "yearly", priority: "0.3" },
+  { path: "/id/security", changefreq: "yearly", priority: "0.3" },
+  { path: "/license", changefreq: "yearly", priority: "0.3" },
+  { path: "/id/license", changefreq: "yearly", priority: "0.3" }
 ];
 
 const TEMPLATE_CATEGORY_PATHS = [

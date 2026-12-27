@@ -3,13 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { sweepToCatalog } from '../utils/sweepToCatalog.js';
 import { useTranslation } from 'react-i18next';
 import { GithubLogo } from '@phosphor-icons/react';
+import { legalPath } from '../utils/legalPaths.js';
 
 const REPO_URL = 'https://github.com/anywindo/iBooth';
 const RELEASES_URL = 'https://github.com/anywindo/iBooth/releases';
 
 export function SiteFooter({ className = '', variant = 'compact' }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const goLegal = (page) => navigate(legalPath(page, i18n.language));
 
   if (variant === 'rich') {
     return (
@@ -61,9 +63,11 @@ export function SiteFooter({ className = '', variant = 'compact' }) {
             <ul>
               <li><a href={REPO_URL} target="_blank" rel="noopener noreferrer">GitHub</a></li>
               <li><a href={RELEASES_URL} target="_blank" rel="noopener noreferrer">{t('download.footerReleases')}</a></li>
-              <li><button type="button" onClick={() => navigate('/privacy')}>{t('home.footerPrivacy')}</button></li>
-              <li><button type="button" onClick={() => navigate('/terms')}>{t('home.footerTerms')}</button></li>
-              <li><button type="button" onClick={() => navigate('/cookies')}>{t('home.footerCookies')}</button></li>
+              <li><button type="button" onClick={() => goLegal('privacy')}>{t('home.footerPrivacy')}</button></li>
+              <li><button type="button" onClick={() => goLegal('terms')}>{t('home.footerTerms')}</button></li>
+              <li><button type="button" onClick={() => goLegal('cookies')}>{t('home.footerCookies')}</button></li>
+              <li><button type="button" onClick={() => goLegal('security')}>{t('home.footerSecurity')}</button></li>
+              <li><button type="button" onClick={() => goLegal('license')}>{t('home.footerLicense')}</button></li>
             </ul>
           </div>
         </div>
@@ -91,6 +95,11 @@ export function SiteFooter({ className = '', variant = 'compact' }) {
         <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer">
           {t('download.footerReleases')}
         </a>
+        <button type="button" onClick={() => goLegal('privacy')}>{t('home.footerPrivacy')}</button>
+        <button type="button" onClick={() => goLegal('terms')}>{t('home.footerTerms')}</button>
+        <button type="button" onClick={() => goLegal('cookies')}>{t('home.footerCookies')}</button>
+        <button type="button" onClick={() => goLegal('security')}>{t('home.footerSecurity')}</button>
+        <button type="button" onClick={() => goLegal('license')}>{t('home.footerLicense')}</button>
       </div>
     </footer>
   );

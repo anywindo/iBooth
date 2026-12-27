@@ -7,7 +7,7 @@ import { AppShell } from '../components/AppShell';
 import { useAuthStore } from '../store/authStore';
 import { useStore, normalizeTemplate } from '../core/useStore';
 import { DEFAULT_EXPORT_SETTINGS } from '../core/constants.js';
-import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon, RefreshCw, Download } from 'lucide-react';
+import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon, RefreshCw, Download, FileText } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
 import { getSettingsPinLength, hasSettingsPin, isValidPinFormat, recordSettingsPinLength, saveSettingsPin, verifySettingsPin } from '../core/settingsPin.js';
 import { PinLockOverlay } from '../components/PinLockOverlay.jsx';
@@ -31,6 +31,7 @@ import { HigSettingsPane, HigSettingsHeader, HigSettingsSection, HigSettingsRow,
 import packageJson from '../../package.json';
 import changelogText from '../../CHANGELOG.md?raw';
 import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
+import { LEGAL_DOCS, legalPath } from '../utils/legalPaths.js';
 
 
 function parseChangelog(markdown) {
@@ -101,7 +102,7 @@ function ProfileTabHeader({ title, subtitle, backgroundImage = 'url(/mainsite_bg
 }
 
 export default function ProfileScreen({ navigate }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isMobilePortrait = useIsMobilePortrait();
   const location = useLocation();
   const { user, updateProfile, updatePassword } = useAuthStore();
@@ -134,7 +135,8 @@ export default function ProfileScreen({ navigate }) {
   const settingsCategories = [
     { id: 'hardware', label: t('settingsTabs.hardware'), icon: Printer },
     { id: 'security', label: t('settingsTabs.security'), icon: Lock },
-    { id: 'updates', label: t('update.sidebarTitle'), icon: Download }
+    { id: 'updates', label: t('update.sidebarTitle'), icon: Download },
+    { id: 'legal', label: t('settingsTabs.legal'), icon: FileText }
   ];
 
   const changelogReleases = useMemo(() => parseChangelog(changelogText), []);
@@ -627,6 +629,38 @@ export default function ProfileScreen({ navigate }) {
 
 
 
+  const renderLegalPane = () => (
+    <motion.div
+      key="legal"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      className="profile-page profile-settings-page"
+      style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
+    >
+      <HigSettingsPane>
+        <HigSettingsHeader
+          icon={<FileText size={20} />}
+          title={t('settingsTabs.legal')}
+          subtitle={t('settingsTabs.legalDesc')}
+        />
+        <HigSettingsSection title={t('info.legalTitle')} footer={t('settingsTabs.legalDesc')}>
+          {LEGAL_DOCS.map((doc) => (
+            <HigSettingsRow key={doc.id} label={t(doc.labelKey)} description={t(doc.descKey)}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => navigate(legalPath(doc.id, i18n.language))}
+              >
+                {t('info.openBtn')}
+              </Button>
+            </HigSettingsRow>
+          ))}
+        </HigSettingsSection>
+      </HigSettingsPane>
+    </motion.div>
+  );
+
   const renderContent = () => {
 
     if (activeTab === 'profile') {
@@ -1047,6 +1081,10 @@ export default function ProfileScreen({ navigate }) {
       );
     }
 
+    if (activeTab === 'legal' || settingsSubTab === 'legal') {
+      return renderLegalPane();
+    }
+
     if (activeTab === 'printer' && isElectron()) {
       if (!isSettingsUnlocked) {
         return null;
@@ -1073,7 +1111,13 @@ export default function ProfileScreen({ navigate }) {
                   role="tab"
                   aria-selected={isActive}
                   className={`hig-mobile-tab-btn ${isActive ? 'is-active' : ''}`}
-                  onClick={() => setSettingsSubTab(tab.id)}
+                  onClick={() => {
+                    if (tab.id === 'legal') {
+                      setActiveTab('legal');
+                      return;
+                    }
+                    setSettingsSubTab(tab.id);
+                  }}
                 >
                   <Icon size={15} />
                   <span>{tab.label}</span>
@@ -1557,8 +1601,14 @@ export default function ProfileScreen({ navigate }) {
             </form>
           </HigSettingsPane>
           )}
+
+          {settingsSubTab === 'legal' && renderLegalPane()}
         </motion.div>
       );
+    }
+
+    if (activeTab === 'legal') {
+      return renderLegalPane();
     }
   };
 
@@ -1607,6 +1657,18 @@ export default function ProfileScreen({ navigate }) {
                   onClick={() => setActiveTab('settings')}
                 />
               </SidebarGroup>
+              {!isElectron() && (
+                <SidebarGroup title={t('profile.groupLegal')}>
+                  {LEGAL_DOCS.map((doc) => (
+                    <SidebarItem
+                      key={doc.id}
+                      icon={<FileText size={16} />}
+                      title={t(doc.labelKey)}
+                      onClick={() => navigate(legalPath(doc.id, i18n.language))}
+                    />
+                  ))}
+                </SidebarGroup>
+              )}
               {isElectron() && (
                 <SidebarGroup title={t('common.settings')}>
                   {settingsCategories.map((cat) => {
@@ -1617,8 +1679,12 @@ export default function ProfileScreen({ navigate }) {
                         icon={<Icon size={20} />}
                         title={cat.label}
                         size="lg"
-                        active={activeTab === 'printer' && settingsSubTab === cat.id}
+                        active={cat.id === 'legal' ? activeTab === 'legal' : activeTab === 'printer' && settingsSubTab === cat.id}
                         onClick={() => {
+                          if (cat.id === 'legal') {
+                            setActiveTab('legal');
+                            return;
+                          }
                           setActiveTab('printer');
                           setSettingsSubTab(cat.id);
                         }}
@@ -1638,8 +1704,12 @@ export default function ProfileScreen({ navigate }) {
                     icon={<Icon size={20} />}
                     title={cat.label}
                     size="lg"
-                    active={settingsSubTab === cat.id}
+                    active={cat.id === 'legal' ? activeTab === 'legal' : settingsSubTab === cat.id}
                     onClick={() => {
+                      if (cat.id === 'legal') {
+                        setActiveTab('legal');
+                        return;
+                      }
                       setActiveTab('printer');
                       setSettingsSubTab(cat.id);
                     }}

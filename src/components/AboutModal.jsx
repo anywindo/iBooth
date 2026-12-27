@@ -3,12 +3,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useStore } from '../core/useStore.js';
 import { Button } from './Button.jsx';
 import { X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { LEGAL_DOCS, legalPath } from '../utils/legalPaths.js';
 import logoLight from '../assets/ibootlogo-cb.png';
 import logoDark from '../assets/ibootlogo-cw.png';
 
 export function AboutModal({ onClose }) {
   const theme = useStore((store) => store.theme);
   const isDark = theme === 'dark';
+  const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
 
   return (
     <AnimatePresence>
@@ -80,6 +85,30 @@ export function AboutModal({ onClose }) {
             <p style={{ margin: '0 0 24px 0', fontSize: '14px', lineHeight: 1.6, opacity: 0.6 }}>
               This app may still feel buggy or slow in some places.
             </p>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px 12px', marginBottom: '16px', fontSize: '13px' }}>
+              {LEGAL_DOCS.map((doc) => (
+                <button
+                  key={doc.id}
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    navigate(legalPath(doc.id, i18n.language));
+                  }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    padding: 0,
+                    color: isDark ? '#60a5fa' : '#2563eb',
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                    font: 'inherit'
+                  }}
+                >
+                  {t(doc.labelKey)}
+                </button>
+              ))}
+            </div>
 
             <div style={{ fontSize: '14px', opacity: 0.7 }}>
               Part of{' '}

@@ -33,6 +33,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   auth: {
     openExternal: (url) => ipcRenderer.invoke('auth:openExternal', url),
+    prepareOAuthCallback: () => ipcRenderer.invoke('auth:prepareOAuthCallback'),
+    getItem: (key) => ipcRenderer.invoke('auth:getItem', key),
+    setItem: (key, value) => ipcRenderer.invoke('auth:setItem', { key, value }),
+    removeItem: (key) => ipcRenderer.invoke('auth:removeItem', key),
     onCallback: (callback) => {
       const handler = (_, payload) => callback(payload);
       ipcRenderer.on('auth:callback', handler);

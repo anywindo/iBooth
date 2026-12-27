@@ -115,7 +115,17 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://ibooth.arwndoprtma.space/id/privacy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>https://ibooth.arwndoprtma.space/terms</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://ibooth.arwndoprtma.space/id/terms</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -125,7 +135,27 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://ibooth.arwndoprtma.space/id/cookies</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://ibooth.arwndoprtma.space/security</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://ibooth.arwndoprtma.space/id/security</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>https://ibooth.arwndoprtma.space/license</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://ibooth.arwndoprtma.space/id/license</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

@@ -8,8 +8,11 @@ import { useAuthStore } from '../store/authStore';
 import { useStore } from '../core/useStore';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
+import { useTranslation } from 'react-i18next';
+import { legalPath } from '../utils/legalPaths.js';
 
 export default function AuthScreen({ navigate }) {
+  const { t, i18n } = useTranslation();
   const isMobilePortrait = useIsMobilePortrait();
   const location = useLocation();
   const [view, setView] = useState(() => {
@@ -239,11 +242,11 @@ export default function AuthScreen({ navigate }) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#ffffff', fontSize: '14px', cursor: 'pointer', fontWeight: 'normal' }}>
                   <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} required style={{ cursor: 'pointer', width: 'auto', height: 'auto', margin: 0, padding: 0 }} />
-                  <span>I have read and agree to the <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>Terms of Service</a></span>
+                  <span>{t('auth.agreeTermsPrefix')} <a href={legalPath('terms', i18n.language)} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{t('info.termsName')}</a></span>
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#ffffff', fontSize: '14px', cursor: 'pointer', fontWeight: 'normal' }}>
                   <input type="checkbox" checked={privacyAccepted} onChange={(e) => setPrivacyAccepted(e.target.checked)} required style={{ cursor: 'pointer', width: 'auto', height: 'auto', margin: 0, padding: 0 }} />
-                  <span>I have read and agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>Privacy Policy</a></span>
+                  <span>{t('auth.agreePrivacyPrefix')} <a href={legalPath('privacy', i18n.language)} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{t('info.privacyName')}</a></span>
                 </label>
                 <div style={{ marginTop: '0.5rem', fontSize: '13px', color: 'rgba(255,255,255,0.7)', fontStyle: 'italic' }}>
                   Note: The confirmation email may end up in your spam or junk folder.

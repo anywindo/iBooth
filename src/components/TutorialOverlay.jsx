@@ -7,10 +7,10 @@ import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
 import { TUTORIAL_STEPS } from '../data/tutorialSteps.js';
 import { getTutorialStageForPath, useTutorialStore } from '../store/tutorialStore.js';
 
-const VIEWPORT_MARGIN = 16;
-const TOOLTIP_GAP = 14;
-const DEFAULT_TOOLTIP_WIDTH = 350;
-const DEFAULT_TOOLTIP_HEIGHT = 220;
+const VIEWPORT_MARGIN = 20;
+const TOOLTIP_GAP = 18;
+const DEFAULT_TOOLTIP_WIDTH = 460;
+const DEFAULT_TOOLTIP_HEIGHT = 280;
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -342,7 +342,7 @@ export function TutorialOverlay() {
                 aria-label={t('tutorial.close')}
                 title={t('tutorial.close')}
               >
-                <X size={15} />
+                <X size={20} />
               </button>
             </div>
 
@@ -380,7 +380,7 @@ export function TutorialOverlay() {
                     className="tutorial-back-btn"
                     onClick={prevStep}
                   >
-                    <ArrowLeft size={14} />
+                    <ArrowLeft size={18} />
                     <span>{t('tutorial.back')}</span>
                   </button>
                 )}
@@ -390,7 +390,7 @@ export function TutorialOverlay() {
                   onClick={() => nextStep(steps.length)}
                 >
                   <span>{isLastStep ? t('tutorial.done') : t('tutorial.next')}</span>
-                  {isLastStep ? <Check size={14} /> : <ArrowRight size={14} />}
+                  {isLastStep ? <Check size={18} /> : <ArrowRight size={18} />}
                 </button>
               </div>
             </div>

@@ -10,6 +10,7 @@ import defaultLogo from '../assets/ibootlogo-cb.png';
 import whiteLogo from '../assets/ibootlogo-cw.png';
 import iconLogo from '../assets/favicon.png';
 import { isElectron, getPlatform } from '../core/platform.js';
+import { legalPath } from '../utils/legalPaths.js';
 import packageJson from '../../package.json';
 import Dialog from './Dialog.jsx';
 import { Button } from './Button.jsx';
@@ -154,6 +155,12 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
                       )}
                       <button
                         className="menu-dropdown-item"
+                        onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate(legalPath('privacy', i18n.language))); }}
+                      >
+                        {t('common.legal')}
+                      </button>
+                      <button
+                        className="menu-dropdown-item"
                         style={{ color: '#ff4d4f' }}
                         onClick={() => { setShowProfileMenu(false); attemptNavigation(() => handleLogout()); }}
                       >
@@ -170,6 +177,12 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
                           {t('common.settings')}
                         </button>
                       )}
+                      <button
+                        className="menu-dropdown-item"
+                        onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate(legalPath('privacy', i18n.language))); }}
+                      >
+                        {t('common.legal')}
+                      </button>
                       <button
                         className="menu-dropdown-item"
                         onClick={() => { setShowProfileMenu(false); attemptNavigation(() => navigate('/auth')); }}
@@ -276,6 +289,16 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
               <HelpCircle size={18} />
             </button>
           )}
+          <button
+            type="button"
+            className="menu-dropdown-button"
+            onClick={() => attemptNavigation(() => navigate(legalPath('privacy', i18n.language)))}
+            title={t('common.legal')}
+            aria-label={t('common.legal')}
+            style={{ WebkitAppRegion: 'no-drag' }}
+          >
+            {t('common.legal')}
+          </button>
           <a
             className="topbar-github-link"
             href="https://github.com/anywindo/iBooth"

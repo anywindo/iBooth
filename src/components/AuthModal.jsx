@@ -3,8 +3,11 @@ import { useAuthStore } from '../store/authStore';
 import { useStore } from '../core/useStore';
 import { Button } from './Button.jsx';
 import { Turnstile } from '@marsidev/react-turnstile';
+import { useTranslation } from 'react-i18next';
+import { legalPath } from '../utils/legalPaths.js';
 
 export default function AuthModal({ onClose, initialView = 'login' }) {
+  const { t, i18n } = useTranslation();
   const [view, setView] = useState(initialView); // 'login', 'register', 'forgot-password'
   
   const [name, setName] = useState('');
@@ -193,11 +196,11 @@ export default function AuthModal({ onClose, initialView = 'login' }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '14px', cursor: 'pointer', fontWeight: 'normal' }}>
                 <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} required style={{ cursor: 'pointer', width: 'auto', height: 'auto', margin: 0, padding: 0 }} />
-                <span>I have read and agree to the <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>Terms of Service</a></span>
+                <span>{t('auth.agreeTermsPrefix')} <a href={legalPath('terms', i18n.language)} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{t('info.termsName')}</a></span>
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '14px', cursor: 'pointer', fontWeight: 'normal' }}>
                 <input type="checkbox" checked={privacyAccepted} onChange={(e) => setPrivacyAccepted(e.target.checked)} required style={{ cursor: 'pointer', width: 'auto', height: 'auto', margin: 0, padding: 0 }} />
-                <span>I have read and agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>Privacy Policy</a></span>
+                <span>{t('auth.agreePrivacyPrefix')} <a href={legalPath('privacy', i18n.language)} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{t('info.privacyName')}</a></span>
               </label>
             </div>
           </>

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useStore } from '../core/useStore';
 import { isElectron } from '../core/platform.js';
+import { isLegalPath } from '../utils/legalPaths.js';
 import { Button } from './Button.jsx';
 import defaultLogo from '../assets/ibootlogo-cb.png';
 import whiteLogo from '../assets/ibootlogo-cw.png';
@@ -24,7 +25,7 @@ function detectMobileDevice() {
 
 function isMobileExemptPath(pathname = '') {
   const path = pathname || (typeof window !== 'undefined' ? window.location.pathname : '');
-  return path.startsWith('/s/') || path === '/download' || path === '/id/download' || path === '/privacy' || path === '/terms' || path === '/cookies' || path === '/id/cookies' || path === '/license';
+  return path.startsWith('/s/') || path === '/download' || path === '/id/download' || isLegalPath(path);
 }
 
 function isDesktopOnlyPath(pathname = '') {

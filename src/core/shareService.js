@@ -170,6 +170,12 @@ export async function uploadSessionToR2({
     throw new Error(error?.message || data?.error || 'Failed to get R2 upload URLs');
   }
 
+  // Server mints the sessionId (never trust the client-supplied one) so nobody
+  // can obtain PUT URLs for an existing session. Fall back to the client ID
+  // only while an older deployed function (without sessionId in response) runs.
+  const serverSessionId = data.sessionId || safeSessionId;
+  manifestDraft.sessionId = serverSessionId;
+
   const uploadByName = Object.fromEntries(data.uploads.map((u) => [u.name, u]));
   const publicBase = getR2PublicUrl();
 
@@ -205,10 +211,10 @@ export async function uploadSessionToR2({
     })
   );
 
-  const shareUrl = `${getPublicAppUrl()}/s/${safeSessionId}`;
+  const shareUrl = `${getPublicAppUrl()}/s/${serverSessionId}`;
   const manifestMeta = uploadByName['manifest.json'];
   return {
-    sessionId: safeSessionId,
+    sessionId: serverSessionId,
     shareUrl,
     expiresAt,
     manifestUrl: manifestMeta?.key ? `${publicBase}/${manifestMeta.key}` : normalizeR2Url(manifestMeta?.publicUrl),

@@ -1,6 +1,10 @@
 import React, { useMemo } from 'react';
+import ReactMarkdown from 'react-markdown';
+import { useTranslation } from 'react-i18next';
 import LegalPageLayout from '../components/LegalPageLayout';
 import licenseText from '../../LICENSE?raw';
+import licenseNoticeEn from '../assets/legal/license.md?raw';
+import licenseNoticeId from '../assets/legal/license.id.md?raw';
 
 function parseLicenseBlocks(raw) {
   const blocks = raw
@@ -39,15 +43,18 @@ function parseLicenseBlocks(raw) {
 }
 
 export default function LicenseScreen() {
+  const { i18n } = useTranslation();
   const blocks = useMemo(() => parseLicenseBlocks(licenseText), []);
+  const notice = i18n.language === 'id' ? licenseNoticeId : licenseNoticeEn;
 
   return (
     <LegalPageLayout>
+      <ReactMarkdown>{notice}</ReactMarkdown>
       {blocks.map((block, idx) => {
         if (block.type === 'title') {
           return (
             <React.Fragment key={idx}>
-              <h1>{block.title}</h1>
+              <h2>{block.title}</h2>
               {block.subtitle && (
                 <p>
                   <strong>{block.subtitle}</strong>

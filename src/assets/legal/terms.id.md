@@ -1,51 +1,114 @@
 # Syarat dan Ketentuan Layanan
 
-**Terakhir Diperbarui:** 19 Desember 2026
+**Terakhir Diperbarui:** 27 Desember 2026
 
-Harap baca Syarat dan Ketentuan Layanan ("Syarat") ini dengan saksama sebelum menggunakan aplikasi **iBooth** ("Layanan") yang kami operasikan.
+Harap baca Syarat dan Ketentuan Layanan ("Syarat") ini sebelum memakai **iBooth**, termasuk situs, aplikasi web, dan aplikasi desktop untuk macOS, Windows, dan Linux.
+
+Dokumen terkait: [Kebijakan Privasi](/id/privacy), [Kebijakan Cookie](/id/cookies), [Kebijakan Keamanan](/id/security), dan [Lisensi](/id/license).
 
 ## 1. Penerimaan Syarat
 
-Dengan mengakses atau menggunakan Layanan, Anda setuju untuk terikat oleh Syarat ini. Jika Anda tidak setuju dengan bagian mana pun dari syarat ini, Anda tidak diperkenankan mengakses Layanan. Dengan menggunakan Layanan, Anda juga menyetujui pengumpulan data telemetri, penggunaan, dan metrik interaksi (seperti suka dan rating) sebagaimana dijelaskan dalam Kebijakan Privasi kami.
+Dengan mengakses atau memakai iBooth, Anda menyetujui Syarat ini. Jika Anda tidak setuju, jangan memakai layanan. Memakai iBooth juga berarti Anda memahami praktik data yang dijelaskan dalam Kebijakan Privasi dan Kebijakan Cookie.
 
-## 2. Konten Pengguna
+## 2. Layanan
 
-Layanan kami memungkinkan Anda mengunggah, menautkan, menyimpan, membagikan, dan menyediakan informasi, teks, grafik, video, atau materi lainnya ("Konten"). Anda bertanggung jawab penuh atas Konten yang Anda unggah ke Layanan, termasuk legalitas, keandalan, dan kelayakannya.
+iBooth memungkinkan Anda menelusuri dan membuat template foto, mengambil atau mengunggah foto, menerapkan tampilan, mencetak atau mengekspor strip, dan secara opsional membagikan tautan unduhan sementara.
 
-Dengan mengunggah Konten ke Layanan, Anda memberikan kami hak dan lisensi untuk menggunakan, memodifikasi, menampilkan, mereproduksi, dan mendistribusikan Konten tersebut melalui Layanan, semata-mata untuk tujuan mengoperasikan dan menyediakan Layanan kepada Anda. Anda tetap memegang seluruh hak atas Konten yang Anda kirim atau tampilkan melalui Layanan.
+Aplikasi web berjalan di browser dan memerlukan koneksi internet. Aplikasi desktop dapat mengambil gambar, mengedit, dan mencetak secara offline. Katalog cloud, akun, dan berbagi QR memerlukan internet.
 
-## 3. Penggunaan yang Diperbolehkan
+iBooth disediakan secara gratis. Fitur dapat berubah seiring pengembangan proyek.
 
-Anda setuju untuk tidak menggunakan Layanan untuk:
-*   Mengunggah atau membagikan konten yang melanggar hukum, berbahaya, mengancam, kasar, melecehkan, memfitnah, vulgar, tidak senonoh, atau melanggar privasi orang lain.
-*   Menyamar sebagai orang atau entitas lain.
-*   Melanggar paten, merek dagang, rahasia dagang, hak cipta, atau hak kekayaan intelektual pihak lain.
-*   Mengganggu atau merusak Layanan maupun server kami.
+## 3. Akun
 
-## 4. Kekayaan Intelektual
+Anda dapat memakai banyak fitur booth tanpa akun. Akun diperlukan untuk template cloud, alat kreator, dan beberapa fitur komunitas.
 
-Layanan beserta konten aslinya (tidak termasuk Konten yang disediakan oleh pengguna), fitur, dan fungsionalitasnya tetap menjadi milik eksklusif iBooth dan pemberi lisensinya.
+Anda bertanggung jawab untuk:
 
-## 5. Penghentian Akses
+*   Menjaga kerahasiaan data masuk Anda
+*   Aktivitas yang terjadi pada akun Anda
+*   Memberikan informasi akun yang akurat
 
-Kami dapat menghentikan atau menangguhkan akses Anda ke Layanan kapan saja, tanpa pemberitahuan sebelumnya, karena alasan apa pun termasuk pelanggaran terhadap Syarat ini.
+Anda dapat masuk dengan email atau Google. Di aplikasi desktop, keluar mengakhiri sesi di komputer tersebut.
 
-## 6. Batasan Tanggung Jawab
+## 4. Foto dan persetujuan tamu
 
-Dalam keadaan apa pun, iBooth, direktur, karyawan, mitra, agen, pemasok, atau afiliasinya tidak bertanggung jawab atas kerugian tidak langsung, insidental, khusus, konsekuensial, atau hukuman yang timbul akibat akses, penggunaan, atau ketidakmampuan Anda menggunakan Layanan.
+Anda bertanggung jawab atas foto yang Anda ambil, unggah, cetak, ekspor, atau bagikan.
 
-## 7. Perubahan Syarat
+Jika Anda mengoperasikan booth untuk orang lain, Anda wajib:
 
-Kami berhak, atas kebijakan kami sendiri, untuk mengubah atau mengganti Syarat ini kapan saja.
+*   Memiliki izin untuk memotret tamu, termasuk anak-anak
+*   Memberi tahu tamu jika foto akan dicetak, disimpan, atau dibagikan melalui tautan
+*   Membersihkan perangkat bersama di antara sesi bila diperlukan
 
-## 8. Sesi Kiosk & Photobooth Mandiri
+Jangan mengunggah atau membagikan foto orang yang belum menyetujui penggunaan tersebut.
 
-Saat menggunakan **iBooth** dalam Mode Kiosk (seperti di acara, studio, atau area ritel), syarat tambahan berikut berlaku:
-*   **Sesi Berbatas Waktu:** Akses ke photobooth dapat dibatasi oleh timer sesi yang diatur oleh operator. Saat waktu habis (termasuk masa tenggang tambahan di layar Pratinjau jika berlaku), sesi Anda akan berakhir secara otomatis dan direset untuk tamu berikutnya.
-*   **Pembayaran:** Apabila pembayaran (termasuk QRIS) diperlukan sebelum memulai sesi, pembayaran berlaku untuk durasi sesi atau jumlah cetakan yang tertera. Setelah sesi dimulai, sesi yang sudah berjalan tidak dapat dikembalikan dananya kecuali ditangani langsung oleh operator booth.
-*   **Penggunaan Perangkat:** Harap gunakan layar kiosk, kamera, printer, dan perangkat di sekitarnya dengan hati-hati. Segala kendala pencetakan atau perangkat harus segera dilaporkan kepada operator booth.
+## 5. Konten pengguna
 
-## 9. Hubungi Kami
+Anda dapat mengunggah template, frame, logo, teks, dan materi lain ("Konten"). Anda tetap memegang hak atas Konten tersebut.
 
-Jika Anda memiliki pertanyaan tentang Syarat ini, silakan hubungi kami di:
-[support@arwndoprtma.space](mailto:support@arwndoprtma.space)
+Anda memberi iBooth lisensi terbatas untuk menampung, menampilkan, mereproduksi, dan memproses Konten Anda hanya sebatas yang diperlukan untuk menjalankan layanan, termasuk menampilkan template yang diterbitkan di katalog.
+
+Anda menyatakan bahwa Anda memiliki hak yang diperlukan atas Konten yang Anda unggah, dan bahwa Konten itu tidak melanggar hak pihak lain.
+
+## 6. Penggunaan yang diperbolehkan
+
+Anda setuju untuk tidak memakai iBooth untuk:
+
+*   Mengunggah atau membagikan konten yang melanggar hukum, berbahaya, melecehkan, memfitnah, tidak senonoh, atau melanggar privasi
+*   Menyamar sebagai orang atau entitas lain
+*   Melanggar hak cipta, merek dagang, atau hak lain
+*   Menguji, membebani, atau mengganggu layanan, akun, atau tautan berbagi
+*   Melewati keamanan, batas laju, atau kontrol akses
+*   Mengumpulkan data pribadi tanpa dasar hukum
+
+## 7. Template dan fitur komunitas
+
+Template yang diterbitkan dapat terlihat oleh pengguna lain. Suka, rating, dan jumlah pemakaian dapat ditampilkan di halaman template dan dasbor kreator.
+
+Kami dapat menghapus Konten yang melanggar Syarat ini atau hukum.
+
+## 8. Tautan berbagi
+
+Jika Anda membuat tautan berbagi, siapa pun yang memiliki tautan itu dapat membuka sesi selama masih tersedia. Tautan berbagi dimaksudkan kedaluwarsa setelah 24 jam. Anda bertanggung jawab atas pihak yang menerima tautan tersebut.
+
+## 9. Perangkat lunak desktop
+
+Aplikasi desktop adalah perangkat lunak yang dipasang. Anda bertanggung jawab atas izin kamera, printer, dan sistem operasi di komputer Anda, serta menjaga file sesi lokal di mesin bersama.
+
+Pemeriksaan pembaruan dapat menghubungi GitHub untuk melihat apakah ada rilis yang lebih baru. Memasang pembaruan adalah pilihan Anda.
+
+## 10. Lisensi sumber terbuka
+
+Kode sumber iBooth dilisensikan di bawah GNU Affero General Public License v3.0. Hak Anda untuk menyalin, mengubah, dan membagikan perangkat lunak dijelaskan di [Lisensi](/id/license). Syarat ini mengatur penggunaan layanan ter-host dan aplikasi resmi. Syarat ini tidak mengurangi hak yang diberikan oleh AGPL.
+
+## 11. Kekayaan intelektual
+
+Nama iBooth, logo, dan desain layanan orisinal tetap milik iBooth dan pemberi lisensinya, kecuali hak yang diberikan oleh lisensi sumber terbuka dan hak yang Anda pertahankan atas Konten Anda sendiri.
+
+## 12. Layanan pihak ketiga
+
+iBooth bergantung pada layanan pihak ketiga seperti Supabase, Cloudflare, Cloudinary, Vercel, Google, dan GitHub. Ketentuan mereka juga berlaku saat Anda memakai fitur yang bergantung padanya.
+
+## 13. Penafian
+
+iBooth disediakan "sebagaimana adanya" dan "sebagaimana tersedia." Kami tidak menjamin layanan tanpa gangguan, hasil cetak yang sempurna, atau tautan berbagi yang tetap tersedia setelah kedaluwarsa. Hasil foto bergantung pada kamera, pencahayaan, printer, kertas, dan setelan Anda.
+
+## 14. Batasan tanggung jawab
+
+Sejauh diizinkan oleh hukum, iBooth dan pengelolanya tidak bertanggung jawab atas kerugian tidak langsung, insidental, khusus, konsekuensial, atau hukuman, maupun kehilangan foto, data, keuntungan, atau reputasi, yang timbul dari penggunaan layanan.
+
+## 15. Penghentian
+
+Kami dapat menangguhkan atau menghentikan akses ke fitur ter-host jika Anda melanggar Syarat ini atau jika kami perlu melindungi layanan atau pengguna lain. Anda dapat berhenti memakai iBooth kapan saja.
+
+## 16. Perubahan
+
+Kami dapat memperbarui Syarat ini. Versi baru akan diposting di halaman ini dengan tanggal "Terakhir Diperbarui" yang diperbarui. Penggunaan yang berlanjut setelah pembaruan berarti Anda menerima Syarat yang direvisi.
+
+## 17. Hukum yang berlaku
+
+Syarat ini diatur oleh hukum Republik Indonesia, tanpa memperhatikan aturan konflik hukum.
+
+## 18. Kontak
+
+Pertanyaan tentang Syarat ini: [support@arwndoprtma.space](mailto:support@arwndoprtma.space)

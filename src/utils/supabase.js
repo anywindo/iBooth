@@ -10,6 +10,9 @@ if (!isSupabaseConfigured) {
 
 const memoryStorage = new Map();
 
+const hasElectronSafeVault = () =>
+  typeof window !== 'undefined' && Boolean(window.electronAPI?.auth?.getItem);
+
 const readCookie = (key) => {
   if (typeof document === 'undefined') return null;
   const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -22,10 +25,48 @@ const clearCookie = (key) => {
   document.cookie = `${key}=; max-age=0; path=/; SameSite=Lax`;
 };
 
-// Use localStorage (no 4 KB cookie limit that silently drops Google OAuth sessions),
-// migrating any existing cookie session and falling back to memory if unavailable.
+const readLegacyPlaintext = (key) => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const stored = window.localStorage.getItem(key);
+      if (stored !== null) return stored;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return readCookie(key);
+};
+
+const clearLegacyPlaintext = (key) => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  clearCookie(key);
+};
+
+// In Electron, store Supabase session tokens encrypted via safeStorage (keychain/DPAPI).
+// On web, use localStorage (no 4 KB cookie limit) with cookie/memory fallback.
 const authStorage = {
   getItem: (key) => {
+    if (hasElectronSafeVault()) {
+      return (async () => {
+        const encryptedValue = await window.electronAPI.auth.getItem(key);
+        if (encryptedValue !== null) return encryptedValue;
+
+        const legacy = readLegacyPlaintext(key);
+        if (legacy !== null) {
+          await window.electronAPI.auth.setItem(key, legacy);
+          clearLegacyPlaintext(key);
+          return legacy;
+        }
+        return null;
+      })();
+    }
+
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         const stored = window.localStorage.getItem(key);
@@ -46,6 +87,13 @@ const authStorage = {
     return readCookie(key);
   },
   setItem: (key, value) => {
+    if (hasElectronSafeVault()) {
+      return (async () => {
+        await window.electronAPI.auth.setItem(key, value);
+        clearLegacyPlaintext(key);
+      })();
+    }
+
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.setItem(key, value);
@@ -58,15 +106,16 @@ const authStorage = {
     memoryStorage.set(key, value);
   },
   removeItem: (key) => {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.removeItem(key);
-      }
-    } catch {
-      // Ignore storage errors
+    if (hasElectronSafeVault()) {
+      return (async () => {
+        await window.electronAPI.auth.removeItem(key);
+        clearLegacyPlaintext(key);
+        memoryStorage.delete(key);
+      })();
     }
+
+    clearLegacyPlaintext(key);
     memoryStorage.delete(key);
-    clearCookie(key);
   }
 };
 

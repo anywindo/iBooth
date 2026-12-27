@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import { Analytics } from '@vercel/analytics/react';
+import { AnalyticsGate } from './components/AnalyticsGate.jsx';
 import LandingScreen from './screens/LandingScreen.jsx';
 import EditorScreen from './screens/EditorScreen.jsx';
 import BoothScreen from './screens/BoothScreen.jsx';
@@ -14,6 +14,7 @@ import PrivacyScreen from './screens/PrivacyScreen.jsx';
 import TermsScreen from './screens/TermsScreen.jsx';
 import CookieScreen from './screens/CookieScreen.jsx';
 import LicenseScreen from './screens/LicenseScreen.jsx';
+import SecurityScreen from './screens/SecurityScreen.jsx';
 import DownloadScreen from './screens/DownloadScreen.jsx';
 import InfoScreen from './screens/InfoScreen.jsx';
 import ProductsScreen from './screens/ProductsScreen.jsx';
@@ -157,10 +158,15 @@ function AppContent() {
         <Route path="/auth" element={<AuthScreen navigate={navigate} />} />
         <Route path="/reset-password" element={<ResetPasswordScreen navigate={navigate} />} />
         <Route path="/privacy" element={<PrivacyScreen />} />
+        <Route path="/id/privacy" element={<PrivacyScreen />} />
         <Route path="/terms" element={<TermsScreen />} />
+        <Route path="/id/terms" element={<TermsScreen />} />
         <Route path="/cookies" element={<CookieScreen />} />
         <Route path="/id/cookies" element={<CookieScreen />} />
+        <Route path="/security" element={<SecurityScreen />} />
+        <Route path="/id/security" element={<SecurityScreen />} />
         <Route path="/license" element={<LicenseScreen />} />
+        <Route path="/id/license" element={<LicenseScreen />} />
         <Route path="/error/:code" element={<NotFoundScreen />} />
         <Route path="/id/error/:code" element={<NotFoundScreen />} />
         <Route path="*" element={<NotFoundScreen />} />
@@ -175,11 +181,11 @@ export default function App() {
     <BrowserRouter>
       <ViewportGuard>
         <AppContent />
-        <StorageNoticeDialog />
+        {!isElectron() && <StorageNoticeDialog />}
         <TutorialOverlay />
         <Toast />
         <UpdateManager />
-        <Analytics />
+        <AnalyticsGate />
       </ViewportGuard>
     </BrowserRouter>
   );

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
 import NumberFlow from '@number-flow/react';
 import { sweepToCatalog } from '../utils/sweepToCatalog.js';
+import { legalPath } from '../utils/legalPaths.js';
 import {
   ArrowRight,
   ArrowSquareOut,
@@ -369,7 +370,7 @@ export default function LandingScreen({ activeTab = 'home' }) {
             iBooth v{packageJson.version}
           </button>
           <button
-            onClick={() => navigate('/privacy')}
+            onClick={() => navigate(legalPath('privacy', i18n.language))}
             style={{
               background: 'transparent',
               border: 'none',
@@ -385,7 +386,7 @@ export default function LandingScreen({ activeTab = 'home' }) {
             {t('home.footerPrivacy')}
           </button>
           <button
-            onClick={() => navigate('/terms')}
+            onClick={() => navigate(legalPath('terms', i18n.language))}
             style={{
               background: 'transparent',
               border: 'none',
@@ -401,7 +402,7 @@ export default function LandingScreen({ activeTab = 'home' }) {
             {t('home.footerTerms')}
           </button>
           <button
-            onClick={() => navigate('/cookies')}
+            onClick={() => navigate(legalPath('cookies', i18n.language))}
             style={{
               background: 'transparent',
               border: 'none',
@@ -415,6 +416,38 @@ export default function LandingScreen({ activeTab = 'home' }) {
             }}
           >
             {t('home.footerCookies')}
+          </button>
+          <button
+            onClick={() => navigate(legalPath('security', i18n.language))}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'inherit',
+              padding: 0,
+              textDecoration: 'underline',
+              cursor: 'pointer',
+              boxShadow: 'none',
+              minHeight: 'auto',
+              minWidth: 'auto'
+            }}
+          >
+            {t('home.footerSecurity')}
+          </button>
+          <button
+            onClick={() => navigate(legalPath('license', i18n.language))}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'inherit',
+              padding: 0,
+              textDecoration: 'underline',
+              cursor: 'pointer',
+              boxShadow: 'none',
+              minHeight: 'auto',
+              minWidth: 'auto'
+            }}
+          >
+            {t('home.footerLicense')}
           </button>
         </div>
       }
