@@ -414,7 +414,7 @@ export default function DownloadScreen() {
                 <div className="dl-kiosk-actions">
                   <a
                     className="dl-btn dl-btn-light"
-                    href="https://github.com/anywindo/iBooth"
+                    href="https://github.com/anywindo/iBooth-Kiosk"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
