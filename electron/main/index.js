@@ -167,9 +167,7 @@ async function checkForAppUpdate() {
   return getUpdateSnapshot();
 }
 
-function renderAuthCallbackHtml(nonce) {
-  const safeNonce = JSON.stringify(String(nonce || ''));
-  return `<!doctype html>
+const AUTH_CALLBACK_HTML = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -191,7 +189,7 @@ function renderAuthCallbackHtml(nonce) {
       const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
       const queryParams = new URLSearchParams(window.location.search.replace(/^\\?/, ''));
       const payload = {
-        nonce: ${safeNonce},
+        nonce: queryParams.get('nonce'),
         access_token: hashParams.get('access_token') || queryParams.get('access_token'),
         refresh_token: hashParams.get('refresh_token') || queryParams.get('refresh_token'),
         code: queryParams.get('code') || hashParams.get('code'),
@@ -223,7 +221,6 @@ function renderAuthCallbackHtml(nonce) {
   </script>
 </body>
 </html>`;
-}
 
 function startLocalServer() {
   return new Promise((resolve) => {
@@ -247,7 +244,7 @@ function startLocalServer() {
             return;
           }
           res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-          res.end(renderAuthCallbackHtml(nonce));
+          res.end(AUTH_CALLBACK_HTML);
           return;
         }
 
