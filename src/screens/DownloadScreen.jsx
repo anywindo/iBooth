@@ -27,20 +27,20 @@ import './DownloadScreen.css';
 import { sweepToCatalog } from '../utils/sweepToCatalog.js';
 import { legalPath } from '../utils/legalPaths.js';
 
-const RELEASE_TAG = 'v0.1.0';
+const RELEASE_TAG = 'v0.1.1';
 const RELEASE_URL = `https://github.com/anywindo/iBooth/releases/tag/${RELEASE_TAG}`;
 const RELEASES_URL = 'https://github.com/anywindo/iBooth/releases';
 
 const DOWNLOAD_ASSETS = {
   mac: {
     arm64: {
-      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.0/iBooth-0.1.0-mac-arm64.dmg',
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.1/iBooth-0.1.1-mac-arm64.dmg',
       labelKey: 'download.verMacSilicon',
       noteKey: 'download.verMacSiliconNote',
       size: '171 MB'
     },
     x64: {
-      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.0/iBooth-0.1.0-mac-x64.dmg',
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.1/iBooth-0.1.1-mac-x64.dmg',
       labelKey: 'download.verMacIntel',
       noteKey: 'download.verMacIntelNote',
       size: '177 MB'
@@ -48,13 +48,13 @@ const DOWNLOAD_ASSETS = {
   },
   windows: {
     x64: {
-      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.0/iBooth-0.1.0-win-x64.exe',
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.1/iBooth-0.1.1-win-x64.exe',
       labelKey: 'download.verWin64',
       noteKey: 'download.verWin64Note',
       size: '~155 MB'
     },
     arm64: {
-      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.0/iBooth-0.1.0-win-arm64.exe',
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.1/iBooth-0.1.1-win-arm64.exe',
       labelKey: 'download.verWinArm',
       noteKey: 'download.verWinArmNote',
       size: '150 MB'
@@ -62,25 +62,25 @@ const DOWNLOAD_ASSETS = {
   },
   linux: {
     x64: {
-      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.0/iBooth-0.1.0-linux-x86_64.AppImage',
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.1/iBooth-0.1.1-linux-x86_64.AppImage',
       labelKey: 'download.verLinuxAppImageX64',
       noteKey: 'download.verLinuxAppImageX64Note',
       size: '223 MB'
     },
     x64Deb: {
-      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.0/iBooth-0.1.0-linux-amd64.deb',
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.1/iBooth-0.1.1-linux-amd64.deb',
       labelKey: 'download.verLinuxDebX64',
       noteKey: 'download.verLinuxDebX64Note',
       size: '175 MB'
     },
     arm64: {
-      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.0/iBooth-0.1.0-linux-arm64.AppImage',
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.1/iBooth-0.1.1-linux-arm64.AppImage',
       labelKey: 'download.verLinuxAppImageArm64',
       noteKey: 'download.verLinuxAppImageArm64Note',
       size: '224 MB'
     },
     arm64Deb: {
-      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.0/iBooth-0.1.0-linux-arm64.deb',
+      url: 'https://github.com/anywindo/iBooth/releases/download/v0.1.1/iBooth-0.1.1-linux-arm64.deb',
       labelKey: 'download.verLinuxDebArm64',
       noteKey: 'download.verLinuxDebArm64Note',
       size: '175 MB'
@@ -494,6 +494,21 @@ export default function DownloadScreen() {
                 <div className="dl-details-body">
                   <p>{t('download.faqMacIntro')}</p>
                   <p>{t('download.faqMacSteps')}</p>
+                </div>
+              </details>
+
+              <details>
+                <summary>{t('download.faqWinSummary')}</summary>
+                <div className="dl-details-body">
+                  <p>{t('download.faqWinDesc')}</p>
+                </div>
+              </details>
+
+              <details>
+                <summary>{t('download.faqLinuxSummary')}</summary>
+                <div className="dl-details-body">
+                  <p>{t('download.faqLinuxDeb')}</p>
+                  <p>{t('download.faqLinuxAppImage')}</p>
                 </div>
               </details>
 

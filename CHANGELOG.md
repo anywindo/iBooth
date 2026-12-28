@@ -1,3 +1,16 @@
+## [0.1.1] - 2026-12-28 - Printing Improvements, Catalog Refresh & iBooth Dash
+
+### Changelogs
+- Added a resettable print counter in Settings, a printing progress state, and printing that follows the selected color mode and test print settings.
+- Added a refresh button to the template catalog and deep links to Settings sections.
+- Restored the help button on Booth and Preview and compacted the mobile Booth top bar.
+- Fixed the printer list after reopening the window and lazy-loaded app screens.
+- Removed the duplicate Legal button from the header and added a Legal button to the web catalog sidebar.
+- Added dedicated Web, Desktop, Kiosk, and iBooth Dash sections with a comparison table on the Products page, and refreshed the FAQ and download listings.
+- Pointed the kiosk updates link to the `iBooth-Kiosk` repository.
+- Updated the bilingual legal pages to match current app behavior.
+- Updated release metadata and download links to `0.1.1`.
+
 ## [0.1.0] - 2026-12-27 - Release Metadata
 
 ### Changelogs
