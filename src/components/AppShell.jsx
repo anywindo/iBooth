@@ -264,7 +264,7 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
           )}
-          {!hideTutorial && tutorialStage === 'catalog' && (
+          {!hideTutorial && tutorialStage && (
             <button
               type="button"
               className="menu-dropdown-button icon"

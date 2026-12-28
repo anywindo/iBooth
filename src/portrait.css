@@ -98,6 +98,22 @@
     }
   }
 
+  @media (max-width: 520px) {
+    .topbar:has(.booth-home-button) .topbar-brand-wordmark {
+      display: none !important;
+    }
+  }
+
+  @media (max-width: 370px) {
+    .topbar .booth-home-button {
+      justify-content: center;
+    }
+
+    .topbar .booth-home-button span {
+      display: none;
+    }
+  }
+
   /* ------------------------------------------------------------------------
      2. Catalog Screen & Filter Bottom Sheet
      ------------------------------------------------------------------------ */
