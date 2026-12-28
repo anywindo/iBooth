@@ -35,7 +35,7 @@ import packageJson from '../../package.json';
 import changelogText from '../../CHANGELOG.md?raw';
 import './DownloadScreen.css';
 
-const REPO_URL = 'https://github.com/anywindo/iBooth';
+const KIOSK_REPO_URL = 'https://github.com/anywindo/iBooth-Kiosk';
 const RELEASES_URL = 'https://github.com/anywindo/iBooth/releases';
 
 const kioskHeroModules = import.meta.glob('../assets/hero_kiosk/*.{png,jpg,jpeg,webp}', {
@@ -586,12 +586,12 @@ export default function LandingScreen({ activeTab = 'home' }) {
                   <button
                     type="button"
                     className="dl-btn dl-btn-primary dl-btn-sm"
-                    onClick={() => navigate('/download#kiosk-mode')}
+                    onClick={() => navigate('/products#products-kiosk')}
                   >
                     {t('home.b2bPrimary')}
                   </button>
                   <a
-                    href={REPO_URL}
+                    href={KIOSK_REPO_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="dl-btn dl-btn-secondary dl-btn-sm"

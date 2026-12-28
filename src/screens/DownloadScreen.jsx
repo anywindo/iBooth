@@ -6,13 +6,7 @@ import { AppShell } from '../components/AppShell.jsx';
 import { InteractiveDots } from '../components/InteractiveDots.jsx';
 import { SiteFooter } from '../components/SiteFooter.jsx';
 
-const kioskHeroModules = import.meta.glob('../assets/hero_kiosk/*.{png,jpg,jpeg,webp}', {
-  eager: true,
-  import: 'default'
-});
-const KIOSK_HERO_IMAGES = Object.keys(kioskHeroModules)
-  .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
-  .map((key) => kioskHeroModules[key]);
+import { KioskPromo } from '../components/KioskPromo.jsx';
 import {
   DownloadSimple,
   Desktop,
@@ -23,6 +17,7 @@ import {
   Palette,
   SquaresFour,
   Storefront,
+  ChartLineUp,
   ArrowUpRight,
   Cube,
   House,
@@ -98,15 +93,6 @@ export default function DownloadScreen() {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
   const [osInfo, setOsInfo] = useState({ os: 'unknown', arch: 'unknown' });
-  const [heroIndex, setHeroIndex] = useState(0);
-
-  useEffect(() => {
-    if (KIOSK_HERO_IMAGES.length <= 1) return undefined;
-    const timer = setInterval(() => {
-      setHeroIndex((prev) => (prev + 1) % KIOSK_HERO_IMAGES.length);
-    }, 4000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     const checkOS = async () => {
@@ -402,57 +388,7 @@ export default function DownloadScreen() {
           </div>
 
           {/* Full-bleed Hero: Upcoming Kiosk for Business */}
-          <section id="kiosk-mode" className="dl-kiosk-promo" aria-labelledby="dl-kiosk-heading">
-            <div className="dl-kiosk-top">
-              <div className="dl-kiosk-copy">
-                <h2 id="dl-kiosk-heading">
-                  <span className="dl-kiosk-title-lead">{t('download.kioskTitleLead')}</span>{' '}
-                  {t('download.kioskTitle')}
-                </h2>
-                <p className="dl-kiosk-desc">{t('download.kioskDesc')}</p>
-
-                <div className="dl-kiosk-actions">
-                  <a
-                    className="dl-btn dl-btn-light"
-                    href="https://github.com/anywindo/iBooth-Kiosk"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t('download.kioskCtaGithub')}
-                  </a>
-                </div>
-              </div>
-
-              <div className="dl-promo-media">
-                <div className="dl-hero-slides">
-                  {KIOSK_HERO_IMAGES.map((src, idx) => (
-                    <img
-                      key={src}
-                      src={src}
-                      alt={`${t('download.kioskPreviewAlt')} (${idx + 1}/${KIOSK_HERO_IMAGES.length})`}
-                      className={`dl-promo-img${idx === heroIndex ? ' is-active' : ''}`}
-                      loading={idx === 0 ? 'eager' : 'lazy'}
-                    />
-                  ))}
-                </div>
-                {KIOSK_HERO_IMAGES.length > 1 && (
-                  <div className="dl-hero-dots" role="tablist" aria-label={t('download.kioskPreviewAlt')}>
-                    {KIOSK_HERO_IMAGES.map((_, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        role="tab"
-                        aria-selected={idx === heroIndex}
-                        aria-label={`Slide ${idx + 1}`}
-                        className={`dl-hero-dot${idx === heroIndex ? ' is-active' : ''}`}
-                        onClick={() => setHeroIndex(idx)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
+          <KioskPromo id="kiosk-mode" />
 
           <div className="dl-container">
           {/* Kiosk Version (Unavailable at the moment) */}
@@ -470,6 +406,35 @@ export default function DownloadScreen() {
                   <div>
                     <h3>{t('download.kioskVersionName')}</h3>
                     <p>{t('download.kioskVersionNote')}</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="dl-btn dl-btn-secondary dl-btn-sm"
+                  disabled
+                >
+                  {t('download.kioskUnavailable')}
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* iBooth Dash (Kiosk companion app) */}
+          <section className="dl-section" aria-labelledby="dl-dash-ver-heading">
+            <div className="dl-section-header">
+              <h2 id="dl-dash-ver-heading">{t('download.dashVersionTitle')}</h2>
+            </div>
+
+            <div className="dl-group dl-list">
+              <div className="dl-list-row is-unavailable">
+                <div className="dl-version-info">
+                  <span className="dl-platform-icon" aria-hidden="true">
+                    <ChartLineUp size={20} weight="duotone" />
+                  </span>
+                  <div>
+                    <h3>{t('download.dashVersionName')}</h3>
+                    <p>{t('download.dashVersionNote')}</p>
                   </div>
                 </div>
 
@@ -573,6 +538,13 @@ export default function DownloadScreen() {
               </details>
 
               <details>
+                <summary>{t('download.faqPrivacySummary')}</summary>
+                <div className="dl-details-body">
+                  <p>{t('download.faqPrivacyDesc')}</p>
+                </div>
+              </details>
+
+              <details>
                 <summary>{t('download.faqKioskDiffSummary')}</summary>
                 <div className="dl-details-body">
                   <p>{t('download.faqKioskDiffDesc')}</p>
@@ -583,6 +555,13 @@ export default function DownloadScreen() {
                 <summary>{t('download.faqPriceSummary')}</summary>
                 <div className="dl-details-body">
                   <p>{t('download.faqPriceDesc')}</p>
+                </div>
+              </details>
+
+              <details>
+                <summary>{t('download.faqUpdateSummary')}</summary>
+                <div className="dl-details-body">
+                  <p>{t('download.faqUpdateDesc')}</p>
                 </div>
               </details>
 

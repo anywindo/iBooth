@@ -1,5 +1,5 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
@@ -18,18 +18,47 @@ import {
   Cube,
   DownloadSimple,
   House,
-  Info
+  Info,
+  Camera,
+  Printer,
+  WifiSlash,
+  HardDrives,
+  PaintBrush,
+  Receipt,
+  Timer,
+  LockKey,
+  Monitor,
+  Broadcast,
+  Ticket,
+  SlidersHorizontal,
+  BellRinging,
+  UsersThree
 } from '@phosphor-icons/react';
 import { AppShell } from '../components/AppShell.jsx';
 import { InteractiveDots } from '../components/InteractiveDots.jsx';
 import { SiteFooter } from '../components/SiteFooter.jsx';
+import { KioskPromo } from '../components/KioskPromo.jsx';
 import './DownloadScreen.css';
 import { sweepToCatalog } from '../utils/sweepToCatalog.js';
+import midtransLogo from '../assets/midtrans_logo.webp';
+
+const COMPARE_ROWS = ['audience', 'platform', 'operation', 'internet', 'editor', 'print', 'share', 'payment', 'manage', 'status'];
 
 export default function ProductsScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
+  const { hash } = useLocation();
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    const target = hash ? document.getElementById(hash.slice(1)) : null;
+    if (!scroller || !target || !scroller.contains(target)) return;
+    const offset = target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+    const gap = target.classList.contains('dl-kiosk-band') ? 0 : 32;
+    scroller.scrollTo({ top: Math.max(0, offset - gap), behavior: 'instant' });
+  }, [hash]);
 
   const productsMenu = (
     <nav aria-label="Primary" className="dl-top-nav">
@@ -74,14 +103,12 @@ export default function ProductsScreen() {
     { num: '04', title: t('products.wf4Title'), desc: t('products.wf4Desc') }
   ];
 
-  const capabilities = [
-    { icon: FrameCorners, title: t('products.cap1Title'), desc: t('products.cap1Desc') },
-    { icon: FilmStrip, title: t('products.cap2Title'), desc: t('products.cap2Desc') },
-    { icon: Palette, title: t('products.cap3Title'), desc: t('products.cap3Desc') },
-    { icon: SquaresFour, title: t('products.cap4Title'), desc: t('products.cap4Desc') },
-    { icon: QrCode, title: t('products.cap5Title'), desc: t('products.cap5Desc') },
-    { icon: ShieldCheck, title: t('products.cap6Title'), desc: t('products.cap6Desc') }
-  ];
+  const feature = (icon, key) => ({
+    key,
+    icon,
+    title: t(`products.${key}Title`),
+    desc: t(`products.${key}Desc`)
+  });
 
   const ecosystem = [
     {
@@ -92,7 +119,15 @@ export default function ProductsScreen() {
       isUpcoming: false,
       use: t('products.webUse'),
       cta: t('products.webCta'),
-      onClick: () => navigate('/catalog')
+      onClick: () => navigate('/catalog'),
+      features: [
+        feature(SquaresFour, 'cap4'),
+        feature(FrameCorners, 'webEditor'),
+        feature(Camera, 'webCapture'),
+        feature(Palette, 'cap3'),
+        feature(FilmStrip, 'cap2'),
+        feature(DownloadSimple, 'webExport')
+      ]
     },
     {
       id: 'desktop',
@@ -102,7 +137,15 @@ export default function ProductsScreen() {
       isUpcoming: false,
       use: t('products.desktopUse'),
       cta: t('products.desktopCta'),
-      onClick: () => navigate('/download')
+      onClick: () => navigate('/download'),
+      features: [
+        feature(WifiSlash, 'desktopOffline'),
+        feature(Printer, 'desktopPrint'),
+        feature(QrCode, 'cap5'),
+        feature(ShieldCheck, 'cap6'),
+        feature(HardDrives, 'desktopLocal'),
+        feature(FrameCorners, 'desktopCore')
+      ]
     },
     {
       id: 'kiosk',
@@ -110,9 +153,18 @@ export default function ProductsScreen() {
       title: t('products.kioskTitle'),
       status: t('products.statusUpcoming'),
       isUpcoming: true,
+      usesMidtrans: true,
       use: t('products.kioskUse'),
-      cta: t('products.kioskCta'),
-      onClick: () => navigate('/download#kiosk-mode')
+      cta: null,
+      onClick: null,
+      features: [
+        feature(PaintBrush, 'kioskWelcome'),
+        feature(Receipt, 'kioskPayment'),
+        feature(Timer, 'kioskTimer'),
+        feature(Printer, 'kioskPrint'),
+        feature(LockKey, 'kioskLock'),
+        feature(QrCode, 'kioskOutput')
+      ]
     },
     {
       id: 'dashboard',
@@ -120,25 +172,100 @@ export default function ProductsScreen() {
       title: t('products.dashTitle'),
       status: t('products.statusUpcoming'),
       isUpcoming: true,
+      usesMidtrans: true,
       use: t('products.dashUse'),
       cta: null,
-      onClick: null
+      onClick: null,
+      features: [
+        feature(Monitor, 'dashDevices'),
+        feature(Broadcast, 'dashRemote'),
+        feature(Ticket, 'dashPayment'),
+        feature(ChartLineUp, 'dashReports'),
+        feature(SlidersHorizontal, 'dashKiosk'),
+        feature(FrameCorners, 'dashTemplates'),
+        feature(BellRinging, 'dashAlerts'),
+        feature(UsersThree, 'dashTeam')
+      ]
     }
   ];
+
+  const renderAppBody = (item) => (
+    <>
+      <div className="dl-group dl-cap-grid">
+        {item.features.map((cap) => {
+          const CapIcon = cap.icon;
+          return (
+            <article key={cap.key} className="dl-cap-cell">
+              <span className="dl-feature-icon" aria-hidden="true">
+                <CapIcon size={22} weight="duotone" />
+              </span>
+              <div className="dl-cap-text">
+                <h3>{cap.title}</h3>
+                <p>{cap.desc}</p>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {item.usesMidtrans && (
+        <div className="dl-powered-by">
+          <span className="dl-powered-by-brand">
+            <span>{t('products.poweredBy')}</span>
+            <span className="dl-powered-by-logo">
+              <img src={midtransLogo} alt="Midtrans" loading="lazy" />
+            </span>
+          </span>
+          <span className="dl-powered-by-note">{t('products.poweredByNote')}</span>
+        </div>
+      )}
+    </>
+  );
+
+  const renderAppHeader = (item) => {
+    const Icon = item.icon;
+    return (
+      <div className="dl-section-header">
+        <div className="dl-eco-title-line">
+          <span className="dl-platform-icon" aria-hidden="true">
+            <Icon size={22} weight="duotone" />
+          </span>
+          <h2 id={`products-${item.id}-title`}>{item.title}</h2>
+          <span className={`dl-eco-status${item.isUpcoming ? ' is-upcoming' : ''}`}>
+            {item.isUpcoming ? t('products.dashCta') : item.status}
+          </span>
+        </div>
+      </div>
+    );
+  };
+
+  const renderAppSection = (item) => (
+    <section
+      key={item.id}
+      id={`products-${item.id}`}
+      className="dl-section dl-app-section"
+      aria-labelledby={`products-${item.id}-title`}
+    >
+      {renderAppHeader(item)}
+      {renderAppBody(item)}
+    </section>
+  );
+
+  const kioskIndex = ecosystem.findIndex((item) => item.id === 'kiosk');
 
   return (
     <AppShell title={t('products.title')} hideAuthButton menu={productsMenu}>
       <div className="dl-page">
         <InteractiveDots />
 
-        <div className="dl-scroll">
+        <div className="dl-scroll" ref={scrollRef}>
           <motion.div
             className="dl-page-transition"
             initial={{ opacity: 0, y: reduceMotion ? 0 : 10 }}
             animate={{ opacity: 1, y: 0, transition: { duration: reduceMotion ? 0.12 : 0.22, ease: [0.22, 1, 0.36, 1] } }}
             exit={{ opacity: 0, y: reduceMotion ? 0 : -6, transition: { duration: reduceMotion ? 0.08 : 0.14, ease: [0.4, 0, 1, 1] } }}
           >
-          <div className="dl-container">
+          <div className="dl-container dl-container-lead">
             <section className="dl-hero" aria-labelledby="products-hero-title">
               <h1 id="products-hero-title">{t('products.heading')}</h1>
               <p className="dl-subtitle">{t('products.subtitle')}</p>
@@ -209,28 +336,73 @@ export default function ProductsScreen() {
               </div>
             </section>
 
-            {/* Core Capabilities */}
-            <section className="dl-section" aria-labelledby="products-cap-title">
+            {/* Per-app sections */}
+            {ecosystem.slice(0, kioskIndex).map(renderAppSection)}
+          </div>
+
+          {ecosystem.slice(kioskIndex).map((item) => (
+            <section
+              key={item.id}
+              id={`products-${item.id}`}
+              className="dl-kiosk-band"
+              aria-labelledby={`products-${item.id}-title`}
+            >
+              <KioskPromo
+                embedded
+                variant={item.id === 'dashboard' ? 'dash' : 'kiosk'}
+                headingId={`products-${item.id}-promo-title`}
+              />
+              <div className="dl-container dl-kiosk-band-body">
+                <div className="dl-section">
+                  {renderAppHeader(item)}
+                  {renderAppBody(item)}
+                </div>
+              </div>
+            </section>
+          ))}
+
+          <div className="dl-container dl-container-continued">
+            {/* Version comparison */}
+            <section className="dl-section dl-app-section" aria-labelledby="products-compare-title">
               <div className="dl-section-header dl-section-header-stack">
-                <h2 id="products-cap-title">{t('products.capTitle')}</h2>
-                <p className="dl-section-sub">{t('products.capSubtitle')}</p>
+                <h2 id="products-compare-title">{t('products.compare.title')}</h2>
+                <p className="dl-section-sub">{t('products.compare.subtitle')}</p>
               </div>
 
-              <div className="dl-group dl-cap-grid">
-                {capabilities.map((cap) => {
-                  const Icon = cap.icon;
-                  return (
-                    <article key={cap.title} className="dl-cap-cell">
-                      <span className="dl-feature-icon" aria-hidden="true">
-                        <Icon size={22} weight="duotone" />
-                      </span>
-                      <div className="dl-cap-text">
-                        <h3>{cap.title}</h3>
-                        <p>{cap.desc}</p>
-                      </div>
-                    </article>
-                  );
-                })}
+              <div
+                className="dl-group dl-compare-table-wrap"
+                role="region"
+                aria-labelledby="products-compare-title"
+                tabIndex={0}
+              >
+                <table className="dl-compare-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('products.compare.feature')}</th>
+                      {ecosystem.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <th key={item.id} scope="col">
+                            <span className="dl-compare-table-app">
+                              <Icon size={18} weight="duotone" aria-hidden="true" />
+                              {item.title}
+                            </span>
+                          </th>
+                        );
+                      })}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {COMPARE_ROWS.map((row) => (
+                      <tr key={row} className={row === 'audience' ? 'is-highlight' : undefined}>
+                        <th scope="row">{t(`products.compare.rows.${row}.label`)}</th>
+                        {ecosystem.map((item) => (
+                          <td key={item.id}>{t(`products.compare.rows.${row}.${item.id}`)}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </section>
           </div>

@@ -368,6 +368,13 @@ export default function InfoScreen() {
                 </details>
 
                 <details>
+                  <summary>{t('download.faqPrivacySummary')}</summary>
+                  <div className="dl-details-body">
+                    <p>{t('download.faqPrivacyDesc')}</p>
+                  </div>
+                </details>
+
+                <details>
                   <summary>{t('download.faqKioskDiffSummary')}</summary>
                   <div className="dl-details-body">
                     <p>{t('download.faqKioskDiffDesc')}</p>

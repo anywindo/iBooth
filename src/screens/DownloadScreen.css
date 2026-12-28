@@ -351,6 +351,31 @@
   margin-block-start: 0.45rem;
 }
 
+.dl-container-lead {
+  padding-block-end: clamp(3.25rem, 6vw, 5rem);
+}
+
+.dl-kiosk-band {
+  position: relative;
+  z-index: 1;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.dl-kiosk-band + .dl-kiosk-band {
+  margin-block-start: clamp(3.25rem, 6vw, 5rem);
+}
+
+.dl-kiosk-band-body {
+  padding-block: clamp(2rem, 4vw, 3rem) 0;
+}
+
+.dl-container-continued {
+  inline-size: 100%;
+  box-sizing: border-box;
+  padding-block-start: clamp(3.25rem, 6vw, 5rem);
+}
+
 /* Real App Preview Hero Slideshow */
 .dl-promo-media {
   position: relative;
@@ -386,6 +411,21 @@
   opacity: 1;
 }
 
+/* Crop the transparent shadow margin around the 3396×2514 Dash screenshots. */
+.dl-promo-dash .dl-hero-slides {
+  aspect-ratio: 3172 / 2290;
+}
+
+.dl-promo-dash .dl-promo-img {
+  inset: auto;
+  left: calc(-100% * 112 / 3172);
+  top: calc(-100% * 76 / 2290);
+  inline-size: calc(100% * 3396 / 3172);
+  block-size: calc(100% * 2514 / 2290);
+  max-inline-size: none;
+  border-radius: 0;
+}
+
 .dl-hero-dots {
   position: absolute;
   inset-block-end: 12px;
@@ -394,6 +434,15 @@
   justify-content: center;
   gap: 6px;
   z-index: 2;
+}
+
+.dl-kiosk-promo .dl-hero-dots {
+  inset-inline: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgb(17 17 22 / 0.7);
 }
 
 .dl-hero-dot {
@@ -1854,6 +1903,144 @@
   font-size: 0.9rem;
   line-height: 1.55;
   color: var(--text);
+}
+
+.dl-app-section {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+.dl-app-section::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(clamp(3.25rem, 6vw, 5rem) / -2);
+  border-block-start: 1px solid color-mix(in srgb, var(--text) 28%, transparent);
+}
+
+.dl-powered-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-inline: 0.25rem;
+  font-size: 0.84rem;
+  color: var(--text);
+}
+
+.dl-powered-by-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+
+/* The source image is a 550px square with the logo in its middle band. */
+.dl-powered-by-logo {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  inline-size: 104px;
+  aspect-ratio: 525 / 86;
+  overflow: hidden;
+}
+
+.dl-powered-by-logo img {
+  position: absolute;
+  inline-size: calc(100% * 550 / 525);
+  max-inline-size: none;
+  block-size: auto;
+  inset-inline-start: calc(-100% * 12 / 525);
+  inset-block-start: calc(-100% * 232 / 86);
+}
+
+:root[data-theme="dark"] .dl-powered-by-logo {
+  outline: 6px solid #ffffff;
+  background: #ffffff;
+  margin: 6px;
+  border-radius: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .dl-powered-by-logo {
+    outline: 6px solid #ffffff;
+    background: #ffffff;
+    margin: 6px;
+    border-radius: 2px;
+  }
+}
+
+.dl-powered-by-note {
+  padding-inline-start: 1rem;
+  border-inline-start: 1px solid var(--line);
+}
+
+@media (max-width: 639px) {
+  .dl-powered-by-note {
+    padding-inline-start: 0;
+    border-inline-start: none;
+  }
+}
+
+.dl-compare-table-wrap {
+  min-inline-size: 0;
+  overflow-x: auto;
+}
+
+.dl-compare-table {
+  inline-size: 100%;
+  min-inline-size: 760px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.dl-compare-table th,
+.dl-compare-table td {
+  padding: 0.85rem 1rem;
+  text-align: start;
+  vertical-align: top;
+  color: var(--text);
+  border-block-end: 1px solid var(--line);
+}
+
+.dl-compare-table tbody tr:last-child > * {
+  border-block-end: none;
+}
+
+.dl-compare-table th {
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.dl-compare-table thead th:first-child {
+  inline-size: 16%;
+}
+
+.dl-compare-table thead th {
+  vertical-align: middle;
+}
+
+.dl-compare-table-app {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.dl-compare-table-app svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.dl-compare-table tr.is-highlight {
+  background: var(--dl-accent-soft);
+}
+
+.dl-compare-table tr.is-highlight td {
+  color: var(--text-h);
+  font-weight: 600;
 }
 
 .dl-eco-row {
