@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info, Heart, Star, Share2, SlidersHorizontal } from 'lucide-react';
+import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info, Heart, Star, Share2, SlidersHorizontal, RefreshCw } from 'lucide-react';
 import { getLocalMediaUrl } from '../core/platform';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { useStore, normalizeTemplate, clearFinalSession } from '../core/useStore.js';
@@ -69,6 +69,9 @@ export default function CatalogScreen({ navigate }) {
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [templateToDelete, setTemplateToDelete] = useState(null);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
 
   const MOBILE_BATCH_SIZE = 8;
   const [mobileVisibleCount, setMobileVisibleCount] = useState(MOBILE_BATCH_SIZE);
@@ -253,6 +256,47 @@ export default function CatalogScreen({ navigate }) {
     loadData();
   }, [user, isAuthenticated, fetchTemplatesMethod, fetchCloudTemplates, activeTab, isOnline, fetchUserLikes, fetchUserRatings]);
 
+  const handleRefreshTemplates = async () => {
+    if (isRefreshing || loading) return;
+    const tab = activeTab;
+    setIsRefreshing(true);
+    try {
+      let res;
+      if (isElectron()) {
+        const [localRes, cloudRes] = await Promise.all([
+          fetchTemplatesMethod(),
+          isOnline ? fetchCloudTemplates() : Promise.resolve(null)
+        ]);
+        setTabCounts((prev) => ({
+          local: localRes?.success ? localRes.data.length : prev.local,
+          cloud: !isOnline ? 0 : cloudRes?.success ? cloudRes.data.length : prev.cloud
+        }));
+        if (tab === 'cloud') {
+          if (!isOnline) throw new Error(t('catalog.offlineCloud'));
+          res = cloudRes;
+        } else {
+          res = localRes;
+        }
+      } else {
+        res = await fetchTemplatesMethod();
+      }
+
+      if (!res?.success) throw new Error(res?.error || 'Unknown error');
+      if (isElectron() && activeTabRef.current !== tab) return;
+      setError(null);
+      setTemplates(res.data);
+      if (isAuthenticated) {
+        fetchUserLikes();
+        fetchUserRatings();
+      }
+      showToast(t('catalog.toastTemplatesRefreshed', { count: res.data.length }), 'success');
+    } catch (err) {
+      showToast(t('catalog.toastTemplatesRefreshFailed', { error: err.message }), 'error');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
   const processedTemplates = useMemo(() => {
     return templates.map(t => {
       let layout = t.slots ? t : (t.layout || t);
@@ -366,6 +410,10 @@ export default function CatalogScreen({ navigate }) {
   const totalPages = useMemo(() => {
     return Math.max(1, Math.ceil(filteredTemplates.length / itemsPerPage));
   }, [filteredTemplates.length, itemsPerPage]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
 
   const paginatedTemplates = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -638,6 +686,16 @@ export default function CatalogScreen({ navigate }) {
               </div>
               <button
                 type="button"
+                className="catalog-mobile-filter-btn catalog-mobile-refresh-btn"
+                onClick={handleRefreshTemplates}
+                disabled={isRefreshing || loading}
+                aria-label={t('catalog.refreshTemplates')}
+                title={t('catalog.refreshTemplates')}
+              >
+                <RefreshCw size={17} className={isRefreshing ? 'spin' : undefined} />
+              </button>
+              <button
+                type="button"
                 className={`catalog-mobile-filter-btn ${activeFilterCount > 0 ? 'has-filters' : ''}`}
                 onClick={() => setIsFilterSheetOpen(true)}
                 aria-label={t('catalog.filterButton')}
@@ -713,6 +771,35 @@ export default function CatalogScreen({ navigate }) {
                   </button>
                 );
               })}
+              {!isMobilePortrait && (
+                <button
+                  type="button"
+                  className="catalog-tab"
+                  onClick={handleRefreshTemplates}
+                  disabled={isRefreshing || loading}
+                  aria-label={t('catalog.refreshTemplates')}
+                  title={t('catalog.refreshTemplates')}
+                  style={{
+                    minHeight: '44px',
+                    width: '44px',
+                    padding: 0,
+                    background: 'var(--panel)',
+                    border: '1px solid var(--line)',
+                    borderRadius: '10px',
+                    color: 'var(--ink)',
+                    cursor: isRefreshing || loading ? 'default' : 'pointer',
+                    opacity: loading ? 0.5 : 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    boxShadow: 'none',
+                    touchAction: 'manipulation'
+                  }}
+                >
+                  <RefreshCw size={18} className={isRefreshing ? 'spin' : undefined} />
+                </button>
+              )}
             </div>
             )}
 

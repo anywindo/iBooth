@@ -98,22 +98,6 @@
     }
   }
 
-  @media (max-width: 520px) {
-    .topbar:has(.booth-home-button) .topbar-brand-wordmark {
-      display: none !important;
-    }
-  }
-
-  @media (max-width: 370px) {
-    .topbar .booth-home-button {
-      justify-content: center;
-    }
-
-    .topbar .booth-home-button span {
-      display: none;
-    }
-  }
-
   /* ------------------------------------------------------------------------
      2. Catalog Screen & Filter Bottom Sheet
      ------------------------------------------------------------------------ */
@@ -193,6 +177,12 @@
     font-weight: 600;
     flex-shrink: 0;
     touch-action: manipulation;
+  }
+
+  .catalog-mobile-refresh-btn {
+    width: 42px;
+    min-width: 42px;
+    padding: 0;
   }
 
   .catalog-mobile-filter-btn.has-filters {

@@ -19,7 +19,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     printImage: (options) => ipcRenderer.invoke('print', options),
     convertToCmyk: (dataUrl) => ipcRenderer.invoke('image:convertToCmyk', dataUrl),
     getPrinters: () => ipcRenderer.invoke('print:getPrinters'),
-    getPrinterOptions: (deviceName) => ipcRenderer.invoke('print:getOptions', deviceName)
+    getPrinterOptions: (deviceName) => ipcRenderer.invoke('print:getOptions', deviceName),
+    getCount: () => ipcRenderer.invoke('print:getCount'),
+    resetCount: () => ipcRenderer.invoke('print:resetCount')
   },
   sync: {
     getState: () => ipcRenderer.invoke('sync:getState'),

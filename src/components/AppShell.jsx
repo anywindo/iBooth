@@ -289,16 +289,6 @@ export function AppShell({ title, subtitle, actions, rightActions, menu, statusB
               <HelpCircle size={18} />
             </button>
           )}
-          <button
-            type="button"
-            className="menu-dropdown-button"
-            onClick={() => attemptNavigation(() => navigate(legalPath('privacy', i18n.language)))}
-            title={t('common.legal')}
-            aria-label={t('common.legal')}
-            style={{ WebkitAppRegion: 'no-drag' }}
-          >
-            {t('common.legal')}
-          </button>
           <a
             className="topbar-github-link"
             href="https://github.com/anywindo/iBooth"

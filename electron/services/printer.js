@@ -257,7 +257,7 @@ export async function convertToCmyk(dataUrl) {
   return `data:image/png;base64,${cmykBuffer.toString('base64')}`;
 }
 
-export async function printImage({ imagePath, copies = 1, silent = false, deviceName = '', printerOptions = {} }) {
+export async function printImage({ imagePath, copies = 1, silent = false, deviceName = '', printerOptions = {}, colorMode = 'rgb' }) {
   // Mock printing if Dummy Printer (Test) is selected
   if (deviceName === 'Dummy Printer (Test)') {
     console.log(`[Printer Mock] Printing ${copies} copies silently to Dummy Printer (Test)`);
@@ -277,13 +277,13 @@ export async function printImage({ imagePath, copies = 1, silent = false, device
     });
   }
 
-  // Convert to CMYK colour space in the background
-  const cmykImagePath = await convertToCmyk(imagePath);
+  // Only apply the CMYK gamut pass when the export colour mode asks for it
+  const printImagePath = colorMode === 'cmyk' ? await convertToCmyk(imagePath) : imagePath;
 
   const normalizedCopies = Math.max(1, Math.floor(Number(copies) || 1));
 
   return new Promise((resolve, reject) => {
-    createHiddenPrintWindow(cmykImagePath, normalizedCopies, async (printWindow) => {
+    createHiddenPrintWindow(printImagePath, normalizedCopies, async (printWindow) => {
       try {
         const trimmedDeviceName = typeof deviceName === 'string' ? deviceName.trim() : '';
 

@@ -216,6 +216,8 @@ export default function PreviewScreen({ navigate }) {
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [showNewSessionDialog, setShowNewSessionDialog] = useState(false);
   const [printCopies, setPrintCopies] = useState(1);
+  const [isPrinting, setIsPrinting] = useState(false);
+  const isPrintingRef = useRef(false);
 
   // Live Photo & QR Share state
   const [activeTab, setActiveTab] = useState('photo'); // 'photo' | 'live' | 'reel' | 'gif'
@@ -753,9 +755,14 @@ export default function PreviewScreen({ navigate }) {
     img.src = session.image;
   }
 
+  function setPrinting(active) {
+    isPrintingRef.current = active;
+    setIsPrinting(active);
+  }
+
   function printFinal() {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || isPrintingRef.current) return;
 
     // For CMYK mode, create a converted copy of the canvas
     let printCanvas = canvas;
@@ -825,26 +832,31 @@ export default function PreviewScreen({ navigate }) {
       const ps = useStore.getState().printerSettings;
       const showToast = useStore.getState().showToast;
       showToast(t('toasts.sendingToPrinter'), 'info');
+      setPrinting(true);
 
-      window.electronAPI.print.printImage({
-        imagePath: finalCanvas.toDataURL('image/png'),
-        silent: ps.enabled && !!ps.deviceName,
-        deviceName: ps.enabled ? ps.deviceName : '',
-        copies: targetCopies,
-        printerOptions: ps.enabled && ps.deviceName ? (ps.optionsByPrinter?.[ps.deviceName] || {}) : {}
-      })
+      Promise.resolve()
+        .then(() => window.electronAPI.print.printImage({
+          imagePath: finalCanvas.toDataURL('image/png'),
+          silent: ps.enabled && !!ps.deviceName,
+          deviceName: ps.enabled ? ps.deviceName : '',
+          copies: targetCopies,
+          colorMode,
+          printerOptions: ps.enabled && ps.deviceName ? (ps.optionsByPrinter?.[ps.deviceName] || {}) : {}
+        }))
         .then(() => {
           showToast(t('toasts.printedSuccess'), 'success');
         })
         .catch(err => {
           console.error('Print failed:', err);
           showToast(t('toasts.printFailed', { error: err.message || err }), 'danger');
-        });
+        })
+        .finally(() => setPrinting(false));
       return;
     }
 
     const win = window.open('', '_blank', 'width=900,height=1200');
     if (!win) return;
+    setPrinting(true);
     const dataUrl = finalCanvas.toDataURL('image/png');
     const pagesHtml = Array.from({ length: targetCopies }, () => `<div class="print-page"><img src="${dataUrl}" /></div>`).join('');
     win.document.write(`
@@ -864,7 +876,13 @@ export default function PreviewScreen({ navigate }) {
     `);
     win.document.close();
     win.focus();
-    setTimeout(() => win.print(), 250);
+    setTimeout(() => {
+      try {
+        if (!win.closed) win.print();
+      } finally {
+        setPrinting(false);
+      }
+    }, 250);
   }
 
   return (
@@ -1177,7 +1195,7 @@ export default function PreviewScreen({ navigate }) {
                   type="button"
                   className="touch-copies-btn"
                   aria-label={t('preview.decreaseCopies')}
-                  disabled={printCopies <= 1}
+                  disabled={isPrinting || printCopies <= 1}
                   onClick={() => setPrintCopies((c) => Math.max(1, c - 1))}
                 >
                   <Minus size={18} />
@@ -1187,16 +1205,26 @@ export default function PreviewScreen({ navigate }) {
                   type="button"
                   className="touch-copies-btn"
                   aria-label={t('preview.increaseCopies')}
-                  disabled={printCopies >= 99}
+                  disabled={isPrinting || printCopies >= 99}
                   onClick={() => setPrintCopies((c) => Math.min(99, c + 1))}
                 >
                   <Plus size={18} />
                 </button>
               </div>
             </div>
-            <button type="button" className="primary touch-action-btn touch-action-hero" onClick={printFinal}>
-              <Printer size={22} />
-              <span>{printCopies > 1 ? t('preview.printCopiesCount', { count: printCopies }) : t('preview.printPhoto')}</span>
+            <button
+              type="button"
+              className="primary touch-action-btn touch-action-hero"
+              onClick={printFinal}
+              disabled={isPrinting}
+              aria-busy={isPrinting}
+            >
+              {isPrinting ? <Loader2 size={22} className="spin" /> : <Printer size={22} />}
+              <span>
+                {isPrinting
+                  ? t('preview.printing')
+                  : printCopies > 1 ? t('preview.printCopiesCount', { count: printCopies }) : t('preview.printPhoto')}
+              </span>
             </button>
             {isElectron() && (
               <button type="button" className="touch-action-btn touch-action-qr" onClick={handleGetQrCode}>

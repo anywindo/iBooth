@@ -6,6 +6,7 @@ import { Button } from './Button';
 import Dialog from './Dialog';
 import { isElectron } from '../core/platform.js';
 import { legalPath } from '../utils/legalPaths.js';
+import './LegalPageLayout.css';
 
 export function StorageNoticeDialog() {
   const [isVisible, setIsVisible] = useState(false);

@@ -1030,10 +1030,9 @@ export default function BoothScreen({ navigate }) {
   const menu = (
     <button
       type="button"
-      className="menu-dropdown-button booth-home-button"
+      className="menu-dropdown-button"
       onClick={handleGoHome}
       title={t('booth.returnHome')}
-      aria-label={t('booth.home')}
       style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
     >
       <Home size={16} />

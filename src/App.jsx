@@ -3,23 +3,25 @@ import { BrowserRouter, Routes, Route, useNavigate, useLocation, Navigate } from
 import { AnimatePresence } from 'framer-motion';
 import { AnalyticsGate } from './components/AnalyticsGate.jsx';
 import LandingScreen from './screens/LandingScreen.jsx';
-import EditorScreen from './screens/EditorScreen.jsx';
 import BoothScreen from './screens/BoothScreen.jsx';
 import PreviewScreen from './screens/PreviewScreen.jsx';
 import CatalogScreen from './screens/CatalogScreen.jsx';
-import ProfileScreen from './screens/ProfileScreen.jsx';
-import ResetPasswordScreen from './screens/ResetPasswordScreen.jsx';
-import AuthScreen from './screens/AuthScreen.jsx';
-import PrivacyScreen from './screens/PrivacyScreen.jsx';
-import TermsScreen from './screens/TermsScreen.jsx';
-import CookieScreen from './screens/CookieScreen.jsx';
-import LicenseScreen from './screens/LicenseScreen.jsx';
-import SecurityScreen from './screens/SecurityScreen.jsx';
-import DownloadScreen from './screens/DownloadScreen.jsx';
-import InfoScreen from './screens/InfoScreen.jsx';
-import ProductsScreen from './screens/ProductsScreen.jsx';
-import ShareSessionScreen from './screens/ShareSessionScreen.jsx';
 import NotFoundScreen from './screens/NotFoundScreen.jsx';
+const loadEditorScreen = () => import('./screens/EditorScreen.jsx');
+const loadProfileScreen = () => import('./screens/ProfileScreen.jsx');
+const EditorScreen = React.lazy(loadEditorScreen);
+const ProfileScreen = React.lazy(loadProfileScreen);
+const ResetPasswordScreen = React.lazy(() => import('./screens/ResetPasswordScreen.jsx'));
+const AuthScreen = React.lazy(() => import('./screens/AuthScreen.jsx'));
+const PrivacyScreen = React.lazy(() => import('./screens/PrivacyScreen.jsx'));
+const TermsScreen = React.lazy(() => import('./screens/TermsScreen.jsx'));
+const CookieScreen = React.lazy(() => import('./screens/CookieScreen.jsx'));
+const LicenseScreen = React.lazy(() => import('./screens/LicenseScreen.jsx'));
+const SecurityScreen = React.lazy(() => import('./screens/SecurityScreen.jsx'));
+const DownloadScreen = React.lazy(() => import('./screens/DownloadScreen.jsx'));
+const InfoScreen = React.lazy(() => import('./screens/InfoScreen.jsx'));
+const ProductsScreen = React.lazy(() => import('./screens/ProductsScreen.jsx'));
+const ShareSessionScreen = React.lazy(() => import('./screens/ShareSessionScreen.jsx'));
 const TemplatesHubScreen = React.lazy(() => import('./screens/TemplatesHubScreen.jsx'));
 const SeoLandingScreen = React.lazy(() => import('./screens/SeoLandingScreen.jsx'));
 const BlogScreen = React.lazy(() => import('./screens/BlogScreen.jsx'));
@@ -67,6 +69,21 @@ function AppContent() {
       setLanguage('id');
     }
   }, [location.pathname]);
+
+  // Warm the editor and settings on desktop so opening them doesn't wait on a chunk
+  useEffect(() => {
+    if (!isElectron()) return undefined;
+    const warm = () => {
+      loadProfileScreen().catch(() => {});
+      loadEditorScreen().catch(() => {});
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, { timeout: 5000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(warm, 2000);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     // In Electron, auth is immediate and local

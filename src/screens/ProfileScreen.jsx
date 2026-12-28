@@ -34,6 +34,66 @@ import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
 import { LEGAL_DOCS, legalPath } from '../utils/legalPaths.js';
 
 
+const SETTINGS_SUB_TABS = ['hardware', 'security', 'updates', 'legal'];
+
+function getRequestedSubTab(search) {
+  if (!isElectron()) return null;
+  const sub = new URLSearchParams(search).get('sub');
+  return SETTINGS_SUB_TABS.includes(sub) ? sub : null;
+}
+
+function createTestPrintCanvas(printerName, exportSettings) {
+  const settings = { ...DEFAULT_EXPORT_SETTINGS, ...(exportSettings || {}) };
+  const ppi = [150, 300, 600].includes(Number(settings.ppi)) ? Number(settings.ppi) : 300;
+  const bleedMm = settings.includeBleed ? Math.min(25, Math.max(0, Number(settings.bleed) || 0)) : 0;
+  const bleedPixels = Math.round((bleedMm / 25.4) * ppi);
+  const scale = ppi / 300;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(1200 * scale) + 2 * bleedPixels;
+  canvas.height = Math.round(1800 * scale) + 2 * bleedPixels;
+  const ctx = canvas.getContext('2d');
+  if (bleedPixels > 0) {
+    ctx.fillStyle = settings.bleedColor || '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  ctx.translate(bleedPixels, bleedPixels);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 1200, 1800);
+
+  // Border frame for alignment check
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 16;
+  ctx.strokeRect(24, 24, 1200 - 48, 1800 - 48);
+
+  // Color bars
+  const colors = ['#6000ff', '#2563eb', '#059669', '#d97706', '#dc2626', '#0f172a'];
+  const barW = (1200 - 160) / colors.length;
+  colors.forEach((c, idx) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(80 + idx * barW, 180, barW - 8, 220);
+  });
+
+  ctx.fillStyle = '#0f172a';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 76px sans-serif';
+  ctx.fillText('iBooth Test Print', 600, 620);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '40px sans-serif';
+  ctx.fillText(`Printer: ${printerName || 'System Default'}`, 600, 720);
+  ctx.fillText(new Date().toLocaleString(), 600, 790);
+
+  const colorMode = settings.colorMode === 'cmyk' ? 'cmyk' : 'rgb';
+  ctx.fillText(`${ppi} PPI · ${colorMode.toUpperCase()} · Bleed ${bleedMm} mm`, 600, 860);
+
+  ctx.font = '32px sans-serif';
+  ctx.fillText('If borders and colors look crisp, printing is ready.', 600, 960);
+
+  return { canvas, colorMode };
+}
+
 function parseChangelog(markdown) {
   if (!markdown) return [];
   return markdown
@@ -126,11 +186,16 @@ export default function ProfileScreen({ navigate }) {
 
   const isLocalUser = user?.id === 'local';
   const isElectronLocal = isLocalUser && isElectron();
-  const defaultTab = isElectronLocal
-    ? 'printer'
-    : (new URLSearchParams(location.search).get('tab') || 'profile');
+  const requestedSubTab = getRequestedSubTab(location.search);
+  const defaultTab = requestedSubTab
+    ? (requestedSubTab === 'legal' ? 'legal' : 'printer')
+    : isElectronLocal
+      ? 'printer'
+      : (new URLSearchParams(location.search).get('tab') || 'profile');
   const [activeTab, setActiveTab] = useState(defaultTab);
-  const [settingsSubTab, setSettingsSubTab] = useState('hardware');
+  const [settingsSubTab, setSettingsSubTab] = useState(
+    requestedSubTab && requestedSubTab !== 'legal' ? requestedSubTab : 'hardware'
+  );
 
   const settingsCategories = [
     { id: 'hardware', label: t('settingsTabs.hardware'), icon: Printer },
@@ -145,6 +210,15 @@ export default function ProfileScreen({ navigate }) {
     changelogReleases.find((release) => release.key === selectedChangelogKey) || changelogReleases[0] || null;
 
   useEffect(() => {
+    if (requestedSubTab === 'legal') {
+      setActiveTab('legal');
+      return;
+    }
+    if (requestedSubTab) {
+      setActiveTab('printer');
+      setSettingsSubTab(requestedSubTab);
+      return;
+    }
     if (isElectronLocal) {
       setActiveTab('printer');
       return;
@@ -153,7 +227,24 @@ export default function ProfileScreen({ navigate }) {
     if (tab) {
       setActiveTab(tab);
     }
-  }, [location.search, isElectronLocal]);
+  }, [location.search, isElectronLocal, requestedSubTab]);
+
+  const selectSettingsSubTab = (sub) => {
+    if (sub === 'legal') {
+      setActiveTab('legal');
+    } else {
+      setActiveTab('printer');
+      setSettingsSubTab(sub);
+    }
+    navigate(`/profile?tab=printer&sub=${sub}`, { replace: true });
+  };
+
+  const selectProfileTab = (tab) => {
+    setActiveTab(tab);
+    if (isElectron() && location.search) {
+      navigate(`/profile?tab=${tab}`, { replace: true });
+    }
+  };
 
   // Settings PIN lock state (Electron only)
   const [hasPinConfigured, setHasPinConfigured] = useState(() => (isElectron() ? hasSettingsPin() : false));
@@ -246,6 +337,33 @@ export default function ProfileScreen({ navigate }) {
   const [availableCameras, setAvailableCameras] = useState([]);
   const [isLoadingCameras, setIsLoadingCameras] = useState(false);
   const [isTestingPrint, setIsTestingPrint] = useState(false);
+  const [printCount, setPrintCount] = useState(0);
+  const [showResetPrintCount, setShowResetPrintCount] = useState(false);
+
+  const loadPrintCount = async () => {
+    if (!window.electronAPI?.print?.getCount) return;
+    try {
+      setPrintCount(Number(await window.electronAPI.print.getCount()) || 0);
+    } catch {
+      // Keep the last known count
+    }
+  };
+
+  const handleResetPrintCount = async () => {
+    setShowResetPrintCount(false);
+    try {
+      setPrintCount(Number(await window.electronAPI.print.resetCount()) || 0);
+      useStore.getState().showToast(t('settingsTabs.printCounterResetDone'), 'success');
+    } catch (err) {
+      useStore.getState().showToast(err?.message || String(err), 'danger');
+    }
+  };
+
+  useEffect(() => {
+    if (isElectron() && activeTab === 'printer' && settingsSubTab === 'hardware') {
+      loadPrintCount();
+    }
+  }, [activeTab, settingsSubTab]);
   const [isTestingCamera, setIsTestingCamera] = useState(false);
   const [cameraTestError, setCameraTestError] = useState('');
   const cameraTestVideoRef = useRef(null);
@@ -314,50 +432,21 @@ export default function ProfileScreen({ navigate }) {
     const showToast = useStore.getState().showToast;
     showToast(t('toasts.sendingToPrinter'), 'info');
     try {
-      const canvas = document.createElement('canvas');
-      canvas.width = 1200;
-      canvas.height = 1800;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Border frame for alignment check
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 16;
-      ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
-
-      // Color bars
-      const colors = ['#6000ff', '#2563eb', '#059669', '#d97706', '#dc2626', '#0f172a'];
-      const barW = (canvas.width - 160) / colors.length;
-      colors.forEach((c, idx) => {
-        ctx.fillStyle = c;
-        ctx.fillRect(80 + idx * barW, 180, barW - 8, 220);
-      });
-
-      ctx.fillStyle = '#0f172a';
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 76px sans-serif';
-      ctx.fillText('iBooth Test Print', canvas.width / 2, 620);
-
-      ctx.fillStyle = '#475569';
-      ctx.font = '40px sans-serif';
-      ctx.fillText(`Printer: ${printerSettings?.deviceName || 'System Default'}`, canvas.width / 2, 720);
-      ctx.fillText(new Date().toLocaleString(), canvas.width / 2, 790);
-
-      ctx.font = '32px sans-serif';
-      ctx.fillText('If borders and colors look crisp, printing is ready.', canvas.width / 2, 920);
+      const { canvas, colorMode } = createTestPrintCanvas(printerSettings?.deviceName, useStore.getState().exportSettings);
 
       await window.electronAPI.print.printImage({
         imagePath: canvas.toDataURL('image/png'),
         silent: Boolean(printerSettings?.enabled && printerSettings?.deviceName),
         deviceName: printerSettings?.enabled ? (printerSettings?.deviceName || '') : '',
         copies: 1,
+        colorMode,
         printerOptions:
           printerSettings?.enabled && printerSettings?.deviceName
             ? (printerSettings?.optionsByPrinter?.[printerSettings.deviceName] || {})
             : {}
       });
       showToast(t('toasts.printedSuccess'), 'success');
+      loadPrintCount();
     } catch (err) {
       showToast(t('toasts.printFailed', { error: err?.message || err }), 'danger');
     } finally {
@@ -1111,13 +1200,7 @@ export default function ProfileScreen({ navigate }) {
                   role="tab"
                   aria-selected={isActive}
                   className={`hig-mobile-tab-btn ${isActive ? 'is-active' : ''}`}
-                  onClick={() => {
-                    if (tab.id === 'legal') {
-                      setActiveTab('legal');
-                      return;
-                    }
-                    setSettingsSubTab(tab.id);
-                  }}
+                  onClick={() => selectSettingsSubTab(tab.id)}
                 >
                   <Icon size={15} />
                   <span>{tab.label}</span>
@@ -1237,6 +1320,25 @@ export default function ProfileScreen({ navigate }) {
                   <Printer size={14} />
                   {isTestingPrint ? t('settingsTabs.testingPrint') : t('settingsTabs.testPrint')}
                 </Button>
+              </HigSettingsRow>
+
+              <HigSettingsRow
+                label={t('settingsTabs.printCounter')}
+                description={t('settingsTabs.printCounterDesc')}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                    {t('settingsTabs.printCounterSheets', { count: printCount })}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowResetPrintCount(true)}
+                    disabled={printCount === 0}
+                  >
+                    {t('settingsTabs.printCounterReset')}
+                  </Button>
+                </div>
               </HigSettingsRow>
             </HigSettingsSection>
 
@@ -1636,7 +1738,7 @@ export default function ProfileScreen({ navigate }) {
                   description={t('profile.creatorDesc')}
                   size={isElectron() ? 'lg' : 'default'}
                   active={activeTab === 'profile'}
-                  onClick={() => setActiveTab('profile')}
+                  onClick={() => selectProfileTab('profile')}
                 />
                 <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
                 <SidebarItem
@@ -1645,7 +1747,7 @@ export default function ProfileScreen({ navigate }) {
                   description={t('profile.myStripsDesc')}
                   size={isElectron() ? 'lg' : 'default'}
                   active={activeTab === 'strips'}
-                  onClick={() => setActiveTab('strips')}
+                  onClick={() => selectProfileTab('strips')}
                 />
                 <hr style={{ width: '100%', border: 'none', borderTop: '1px solid var(--line)', margin: '4px 0' }} />
                 <SidebarItem
@@ -1654,7 +1756,7 @@ export default function ProfileScreen({ navigate }) {
                   description={t('profile.accountSettingsDesc')}
                   size={isElectron() ? 'lg' : 'default'}
                   active={activeTab === 'settings'}
-                  onClick={() => setActiveTab('settings')}
+                  onClick={() => selectProfileTab('settings')}
                 />
               </SidebarGroup>
               {!isElectron() && (
@@ -1680,14 +1782,7 @@ export default function ProfileScreen({ navigate }) {
                         title={cat.label}
                         size="lg"
                         active={cat.id === 'legal' ? activeTab === 'legal' : activeTab === 'printer' && settingsSubTab === cat.id}
-                        onClick={() => {
-                          if (cat.id === 'legal') {
-                            setActiveTab('legal');
-                            return;
-                          }
-                          setActiveTab('printer');
-                          setSettingsSubTab(cat.id);
-                        }}
+                        onClick={() => selectSettingsSubTab(cat.id)}
                       />
                     );
                   })}
@@ -1704,15 +1799,8 @@ export default function ProfileScreen({ navigate }) {
                     icon={<Icon size={20} />}
                     title={cat.label}
                     size="lg"
-                    active={cat.id === 'legal' ? activeTab === 'legal' : settingsSubTab === cat.id}
-                    onClick={() => {
-                      if (cat.id === 'legal') {
-                        setActiveTab('legal');
-                        return;
-                      }
-                      setActiveTab('printer');
-                      setSettingsSubTab(cat.id);
-                    }}
+                    active={cat.id === 'legal' ? activeTab === 'legal' : activeTab === 'printer' && settingsSubTab === cat.id}
+                    onClick={() => selectSettingsSubTab(cat.id)}
                   />
                 );
               })}
@@ -1758,6 +1846,20 @@ export default function ProfileScreen({ navigate }) {
       >
         Are you sure you want to delete this strip? This action cannot be undone.
       </Dialog>
+      <Dialog
+        isOpen={showResetPrintCount}
+        onClose={() => setShowResetPrintCount(false)}
+        title={t('settingsTabs.printCounterResetTitle')}
+        size="sm"
+        footer={
+          <>
+            <Button onClick={() => setShowResetPrintCount(false)}>{t('common.cancel')}</Button>
+            <Button variant="danger" onClick={handleResetPrintCount}>{t('settingsTabs.printCounterReset')}</Button>
+          </>
+        }
+      >
+        {t('settingsTabs.printCounterResetMessage', { count: printCount })}
+      </Dialog>
       <TemplateCreationWizard
         isOpen={isWizardOpen}
         onClose={() => setIsWizardOpen(false)}
@@ -1775,7 +1877,7 @@ export default function ProfileScreen({ navigate }) {
               if (isElectronLocal) {
                 navigate('/');
               } else {
-                setActiveTab('profile');
+                selectProfileTab('profile');
               }
             }}
           />

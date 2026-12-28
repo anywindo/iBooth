@@ -7,6 +7,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils';
 import { initStorage, listTemplates, saveTemplate, deleteTemplate, importFrame } from '../services/fileStorage.js';
 import { printImage, convertToCmyk, getPrinterOptions } from '../services/printer.js';
 import { getSyncState, saveSyncState } from '../services/sync.js';
+import { getPrintCount, recordPrintJob, resetPrintCount } from '../services/printCounter.js';
 import { getAuthItem, setAuthItem, removeAuthItem } from '../services/authVault.js';
 import { isFfmpegAvailable, encodeLiveStripMp4, encodeLoopGif, uploadToPresignedUrl } from '../services/mediaEncoder.js';
 
@@ -537,11 +538,28 @@ if (gotSingleInstanceLock) app.whenReady().then(async () => {
   ipcMain.handle('templates:list', () => listTemplates());
   ipcMain.handle('templates:save', (_, template) => saveTemplate(template));
   ipcMain.handle('templates:delete', (_, id) => deleteTemplate(id));
-  ipcMain.handle('templates:importFrame', () => importFrame(mainWindow));
+  const getCurrentWindow = (event) => {
+    const sender = event?.sender && BrowserWindow.fromWebContents(event.sender);
+    if (sender && !sender.isDestroyed()) return sender;
+    if (activeMainWindow && !activeMainWindow.isDestroyed()) return activeMainWindow;
+    return BrowserWindow.getAllWindows()[0] || null;
+  };
+  const sendEditorAction = (action) => {
+    getCurrentWindow()?.webContents.send('editor:action', action);
+  };
+
+  ipcMain.handle('templates:importFrame', (event) => importFrame(getCurrentWindow(event)));
   
-  ipcMain.handle('print', (_, options) => printImage(options));
-  ipcMain.handle('print:getPrinters', async () => {
-    const printers = await mainWindow.webContents.getPrintersAsync();
+  ipcMain.handle('print', async (_, options) => {
+    const result = await printImage(options);
+    recordPrintJob(options);
+    return result;
+  });
+  ipcMain.handle('print:getCount', () => getPrintCount());
+  ipcMain.handle('print:resetCount', () => resetPrintCount());
+  ipcMain.handle('print:getPrinters', async (event) => {
+    const win = getCurrentWindow(event);
+    const printers = win ? await win.webContents.getPrintersAsync() : [];
     const list = printers.map(p => ({ name: p.name, isDefault: p.isDefault }));
     list.push({ name: 'Save as PDF', isDefault: false });
     list.push({ name: 'Dummy Printer (Test)', isDefault: false });
@@ -600,18 +618,18 @@ if (gotSingleInstanceLock) app.whenReady().then(async () => {
           submenu: [
             {
               label: 'New Template',
-              click: () => mainWindow.webContents.send('editor:action', 'new-template')
+              click: () => sendEditorAction('new-template')
             },
             { type: 'separator' },
             {
               label: 'Save Template',
               accelerator: 'CmdOrCtrl+S',
-              click: () => mainWindow.webContents.send('editor:action', 'save-template')
+              click: () => sendEditorAction('save-template')
             },
             { type: 'separator' },
             {
               label: 'Upload Frame...',
-              click: () => mainWindow.webContents.send('editor:action', 'upload-frame')
+              click: () => sendEditorAction('upload-frame')
             }
           ]
         },
@@ -621,12 +639,12 @@ if (gotSingleInstanceLock) app.whenReady().then(async () => {
             {
               label: 'Undo',
               accelerator: 'CmdOrCtrl+Z',
-              click: () => mainWindow.webContents.send('editor:action', 'undo')
+              click: () => sendEditorAction('undo')
             },
             {
               label: 'Redo',
               accelerator: 'Shift+CmdOrCtrl+Z',
-              click: () => mainWindow.webContents.send('editor:action', 'redo')
+              click: () => sendEditorAction('redo')
             },
             { type: 'separator' },
             { role: 'cut' },
@@ -665,7 +683,7 @@ if (gotSingleInstanceLock) app.whenReady().then(async () => {
           submenu: [
             {
               label: 'About iBooth',
-              click: () => mainWindow.webContents.send('editor:action', 'about')
+              click: () => sendEditorAction('about')
             }
           ]
         }
@@ -727,7 +745,7 @@ if (gotSingleInstanceLock) app.whenReady().then(async () => {
           submenu: [
             {
               label: 'About iBooth',
-              click: () => mainWindow.webContents.send('editor:action', 'about')
+              click: () => sendEditorAction('about')
             }
           ]
         }
