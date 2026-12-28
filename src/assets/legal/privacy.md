@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last Updated:** December 27, 2026
+**Last Updated:** December 28, 2026
 
 This Privacy Policy explains how **iBooth** ("we," "our," or "us") handles information when you use the iBooth website, the iBooth web app, and the iBooth desktop app for macOS, Windows, and Linux.
 
@@ -14,11 +14,12 @@ iBooth is a free, open-source photobooth application. The service is operated by
 
 This policy covers:
 
-*   The public website at `ibooth.arwndoprtma.space`
+*   The public website at `ibooth.arwndoprtma.space`, including the template hub, creator directory, and blog
 *   The browser photobooth, template catalog, editor, and account pages
 *   The installed desktop app
+*   Temporary photo-share download pages
 
-iBooth Kiosk is a separate self-service product. If a venue uses kiosk software, the booth operator is responsible for guest notices on that device.
+iBooth Kiosk is a separate self-service product and is not covered by this policy. If a venue uses kiosk software, the booth operator is responsible for guest notices on that device.
 
 ## 3. Information we collect
 
@@ -31,7 +32,13 @@ If you create an account or sign in with email or Google, we process:
 *   Authentication identifiers and session tokens
 *   Profile details you choose to save
 
-Google sign-in is handled by Google and Supabase. We receive the account details needed to create or restore your iBooth session.
+Google sign-in is handled by Google and Supabase. We receive the account details needed to create or restore your iBooth session, such as your email address and name. If no display name is set, iBooth uses the name from your Google account or the part of your email address before the `@`. You can change your display name, email address, and password from your profile.
+
+We may send emails to confirm your account, reset your password, or confirm a change of email address.
+
+### Camera access
+
+The booth asks for permission to use your camera. iBooth uses video only and does not record audio. While the camera is on, the booth keeps a few seconds of recent frames in memory so it can create short live clips. Camera access stops when you leave the booth.
 
 ### Photos and session media
 
@@ -42,19 +49,23 @@ When you use the booth, iBooth may process:
 *   Finished photo strips, individual photos, GIFs, and short live videos
 *   Template frames, logos, and editor images you upload
 
-On both web and desktop, capture, looks, and composition happen on your device. Photos stay local unless you print, export, or share them.
+On both web and desktop, capture, looks, composition, and automatic frame slot detection happen on your device. Session photos are held in memory and are not uploaded unless you create a share link in the desktop app. Printing and exporting save or send the photos only where you choose on your own device.
 
 ### Templates and community activity
 
-If you publish a template, we store the template name, description, tags, frame image, slot layout, and related metadata. Signed-in users can like, favorite, or rate templates.
+If you save a template to the cloud, we store the template name, description, tags, theme, color style, frame image, slot layout, and related metadata. Cloud templates are public. Your display name is shown with them in the catalog, on template pages, in the creator directory, and in the contributors section of the Info page. These public pages may be indexed by search engines.
+
+Signed-in users can like or rate templates. Likes and ratings are linked to your account, and the totals are shown publicly.
 
 ### Usage and telemetry
 
-For cloud templates, iBooth may record events such as render, export, and print, including basic metadata such as export format. This helps creators see how their templates are used. Telemetry does not include the photos taken during a session.
+When a cloud template is opened in the booth, iBooth records that use and its time. iBooth may also record render, export, and print events with basic metadata such as render time, number of photo slots, export format, resolution, color mode, and number of copies. If you are signed in, these events are linked to your account ID.
+
+This helps creators see how their templates are used. Telemetry does not include the photos taken during a session.
 
 ### Technical information
 
-Hosting and security providers may process IP address, browser or app type, device information, and error data needed to deliver the service, prevent abuse, and keep accounts secure.
+Hosting and security providers may process IP address, browser or app type, device information, and error data needed to deliver the service, prevent abuse, and keep accounts secure. Share-link upload requests are rate limited by IP address.
 
 ## 4. How we use information
 
@@ -63,16 +74,17 @@ We use information to:
 *   Run the web and desktop apps
 *   Capture, preview, print, export, and share photos you request
 *   Keep you signed in
-*   Sync templates and account data you choose to store in the cloud
-*   Operate the template catalog, likes, ratings, and creator stats
+*   Store templates and account data you choose to keep in the cloud
+*   Operate the template catalog, creator directory, likes, ratings, and creator stats
 *   Protect forms and uploads from abuse
+*   Understand website traffic when analytics is allowed
 *   Respond to support, legal, and security requests
 
 ## 5. Local storage on web and desktop
 
-The **web app** stores preferences and, when needed, templates or session data in your browser.
+The **web app** stores preferences, the template you are working on, and basic details of your current session in your browser.
 
-The **desktop app** stores templates, sessions, settings, and saved photos in the app's local data folder on your computer. Camera capture, printing, and local export can work offline. Cloud catalog, account sync, and QR sharing need an internet connection.
+The **desktop app** stores local templates, imported frame images, settings, and a print counter in the app's local data folder on your computer. The print counter only records how many sheets were printed and can be reset in Settings. Printing and video encoding may create temporary files on your computer. Camera capture, printing, and local export can work offline. Cloud catalog, accounts, and QR sharing need an internet connection.
 
 Desktop sign-in tokens are stored in an encrypted local vault when the operating system secure storage is available. Logging out of the desktop app clears the local session on that computer.
 
@@ -80,7 +92,9 @@ A settings PIN, if you set one, is stored on that device as a hash.
 
 ## 6. Photo sharing links
 
-If you choose to share a session, iBooth uploads the selected media to Cloudflare R2 and creates a download page and QR code. Share links are meant to expire after **24 hours**. Anyone with the link can view or download that session while it is available. Share only with people you intend to receive the photos.
+In the desktop app, you can choose to share a session by QR code. iBooth then uploads the session's photo strip, individual photos, live videos, and GIF to Cloudflare R2, together with the template name and the time the link was created, and creates a download page.
+
+Share links are meant to expire after **24 hours**. Anyone with the link can view or download that session while it is available. Share only with people you intend to receive the photos. Copies that someone downloads stay on their device after the link expires.
 
 ## 7. Service providers
 
@@ -91,7 +105,7 @@ We use trusted providers to run iBooth:
 *   **Cloudinary** for hosted template frame images
 *   **Vercel** for website hosting and aggregated analytics
 *   **Google** if you choose Google sign-in
-*   **GitHub** if the desktop app checks for a newer release
+*   **GitHub** for desktop downloads, update checks, and the public contributor list on the Info page
 
 These providers process data under their own terms and privacy policies, and only as needed to provide their service to us.
 
@@ -100,14 +114,16 @@ These providers process data under their own terms and privacy policies, and onl
 We do not sell your personal information or session photos. We share information only:
 
 *   With the providers listed above
-*   When you publish a template or display name in the catalog
+*   Publicly, when you save a template to the cloud with your display name
 *   When you share a photo link
 *   When required by law, or to protect users, the service, or our rights
 
 ## 9. Retention
 
+*   Session photos in memory are cleared when you leave the session or close the app
 *   Account data stays until you ask us to delete it or the account is removed
-*   Published templates stay until you or we remove them
+*   Cloud templates stay until you or we remove them
+*   Likes, ratings, and template usage records stay while the related template or account exists
 *   Local desktop files stay on your computer until you delete them or uninstall and clear the app data
 *   Shared session files are intended to expire after 24 hours
 *   Server logs and abuse-prevention records are kept only as long as needed for security and operations
@@ -132,7 +148,7 @@ If you run iBooth for other people, you are responsible for telling guests how p
 
 Depending on where you live, including under Indonesia's Personal Data Protection Law (UU No. 27 of 2022), you may have the right to access, correct, delete, or restrict certain personal data, and to withdraw consent where processing is based on consent.
 
-To make a request, email [support@arwndoprtma.space](mailto:support@arwndoprtma.space). We may need to verify that the request comes from the account holder. Local files on your own computer can also be deleted from the app or from the app data folder.
+You can update your profile details and delete your own templates in the app. To make another request, including deleting your account, email [support@arwndoprtma.space](mailto:support@arwndoprtma.space). We may need to verify that the request comes from the account holder. Local files on your own computer can also be deleted from the app or from the app data folder.
 
 ## 15. International processing
 

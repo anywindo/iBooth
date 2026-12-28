@@ -1,6 +1,6 @@
 # License
 
-**Last Updated:** December 27, 2026
+**Last Updated:** December 28, 2026
 
 iBooth is free and open-source software. The official source code is licensed under the **GNU Affero General Public License v3.0** (`AGPL-3.0-only`).
 
@@ -22,6 +22,7 @@ If you distribute iBooth, or run a modified version as a network service that ot
 *   Keep the same AGPL license on that software
 *   Provide the corresponding source code
 *   Preserve copyright and license notices
+*   Mark modified versions as changed
 
 The AGPL is a copyleft license. It is designed so improvements to network software stay available to the community.
 
@@ -30,10 +31,22 @@ The AGPL is a copyleft license. It is designed so improvements to network softwa
 The AGPL covers the iBooth software. It does not give you rights to:
 
 *   Other people's photos, templates, logos, or trademarks
-*   Third-party services used by iBooth, such as Supabase, Cloudflare, Cloudinary, Google, or GitHub
+*   Third-party services used by iBooth, such as Supabase, Cloudflare, Cloudinary, Vercel, Google, or GitHub
 *   The iBooth name or logos, except as needed to accurately describe the software
 
 Use of the hosted website and official apps is also subject to the [Terms of Service](/terms).
+
+## Your photos and templates
+
+Photos you take and templates you create with iBooth are yours. The AGPL does not apply to them, and you may use your own output for personal or commercial purposes.
+
+## Third-party components
+
+iBooth includes open-source libraries and other components that are distributed under their own licenses.
+
+## Contributions
+
+Contributions submitted to the iBooth repository are accepted under the same AGPL-3.0 license.
 
 ## Source code
 

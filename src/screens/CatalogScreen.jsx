@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info, Heart, Star, Share2, SlidersHorizontal, RefreshCw } from 'lucide-react';
+import { Image as ImageIcon, Search, Trash2, X, ZoomIn, ZoomOut, RotateCcw, CloudOff, CloudUpload, Plus, Maximize, Edit2, Check, Download, Info, Heart, Star, Share2, SlidersHorizontal, RefreshCw, FileText } from 'lucide-react';
 import { getLocalMediaUrl } from '../core/platform';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { useStore, normalizeTemplate, clearFinalSession } from '../core/useStore.js';
@@ -19,8 +19,9 @@ import { Select } from '../components/ui/Select.jsx';
 import { CatalogCard, EmptySlotCard } from '../components/CatalogCard.jsx';
 import { useTutorialStore, canAutoStartTutorial } from '../store/tutorialStore.js';
 import { useIsMobilePortrait } from '../hooks/useIsMobilePortrait.js';
+import { legalPath } from '../utils/legalPaths.js';
 export default function CatalogScreen({ navigate }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isMobilePortrait = useIsMobilePortrait();
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const [isTabBarHidden, setIsTabBarHidden] = useState(false);
@@ -517,6 +518,19 @@ export default function CatalogScreen({ navigate }) {
 
   const activeFilterCount = (filterFormat !== 'all' ? 1 : 0) + (filterSlots !== 'all' ? 1 : 0) + (sortOrder !== 'newest' ? 1 : 0);
 
+  const legalButton = (
+    <Button
+      className="catalog-legal-btn"
+      onClick={() => {
+        setIsFilterSheetOpen(false);
+        navigate(legalPath('privacy', i18n.language));
+      }}
+    >
+      <FileText size={16} />
+      {t('common.legal')}
+    </Button>
+  );
+
   return (
     <AppShell
       title={t('catalog.title')}
@@ -657,6 +671,12 @@ export default function CatalogScreen({ navigate }) {
               )}
             </div>
           </CollapsibleSection>
+
+          {!isElectron() && (
+            <div className="catalog-sidebar-footer">
+              {legalButton}
+            </div>
+          )}
         </Sidebar>
         )}
 
@@ -1138,6 +1158,8 @@ export default function CatalogScreen({ navigate }) {
                     </div>
                   </div>
                 )}
+
+                {!isElectron() && legalButton}
               </div>
               <div className="catalog-filter-sheet-footer">
                 <Button

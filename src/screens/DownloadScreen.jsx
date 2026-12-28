@@ -498,6 +498,8 @@ export default function DownloadScreen() {
                   <li>{t('download.compareKioskDesktop2')}</li>
                   <li>{t('download.compareKioskDesktop3')}</li>
                   <li>{t('download.compareKioskDesktop4')}</li>
+                  <li>{t('download.compareKioskDesktop5')}</li>
+                  <li>{t('download.compareKioskDesktop6')}</li>
                 </ul>
               </div>
 
@@ -508,6 +510,8 @@ export default function DownloadScreen() {
                   <li>{t('download.compareKioskKiosk2')}</li>
                   <li>{t('download.compareKioskKiosk3')}</li>
                   <li>{t('download.compareKioskKiosk4')}</li>
+                  <li>{t('download.compareKioskKiosk5')}</li>
+                  <li>{t('download.compareKioskKiosk6')}</li>
                 </ul>
               </div>
             </div>

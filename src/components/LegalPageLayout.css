@@ -62,12 +62,25 @@
   text-align: left;
 }
 
+.legal-content h3 {
+  font-size: 18px;
+  margin-top: 20px;
+  margin-bottom: 10px;
+  text-align: left;
+}
+
+.legal-content code {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
 .legal-content p {
   margin-bottom: 16px;
   color: var(--text);
 }
 
-.legal-content ul {
+.legal-content ul,
+.legal-content ol {
   margin-bottom: 16px;
   padding-left: 24px;
   color: var(--text);

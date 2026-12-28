@@ -6730,6 +6730,32 @@ body.mobile-page-allowed #app {
   grid-template-columns: 300px minmax(640px, 1fr);
 }
 
+.catalog-sidebar-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  flex-shrink: 0;
+  margin-top: auto;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+:root[data-theme="dark"] .catalog-sidebar-footer {
+  border-top-color: #2b3440;
+  background: #171c22;
+}
+
+.catalog-legal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  width: 100%;
+  font-weight: 600;
+}
+
 .editor-layout.profile-layout {
   grid-template-columns: 300px 1fr;
 }

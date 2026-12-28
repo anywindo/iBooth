@@ -1,5 +1,5 @@
 import React from 'react';
-import ReactMarkdown from 'react-markdown';
+import LegalMarkdown from '../components/LegalMarkdown';
 import { useTranslation } from 'react-i18next';
 import LegalPageLayout from '../components/LegalPageLayout';
 import privacyContentEn from '../assets/legal/privacy.md?raw';
@@ -10,7 +10,7 @@ export default function PrivacyScreen() {
   const content = i18n.language === 'id' ? privacyContentId : privacyContentEn;
   return (
     <LegalPageLayout>
-      <ReactMarkdown>{content}</ReactMarkdown>
+      <LegalMarkdown>{content}</LegalMarkdown>
     </LegalPageLayout>
   );
 }

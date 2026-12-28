@@ -6,7 +6,8 @@ Security updates are provided for the latest iBooth release.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| Latest `0.1.x` | :white_check_mark: |
+| Hosted website and web app | :white_check_mark: |
+| Latest `0.1.x` desktop release | :white_check_mark: |
 | Older   | :x:                |
 
 The same policy is published in the app at `/security` and `/id/security`.

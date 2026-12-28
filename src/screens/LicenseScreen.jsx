@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import ReactMarkdown from 'react-markdown';
+import LegalMarkdown from '../components/LegalMarkdown';
 import { useTranslation } from 'react-i18next';
 import LegalPageLayout from '../components/LegalPageLayout';
 import licenseText from '../../LICENSE?raw';
@@ -49,7 +49,7 @@ export default function LicenseScreen() {
 
   return (
     <LegalPageLayout>
-      <ReactMarkdown>{notice}</ReactMarkdown>
+      <LegalMarkdown>{notice}</LegalMarkdown>
       {blocks.map((block, idx) => {
         if (block.type === 'title') {
           return (
