@@ -24,7 +24,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
 
       - name: Deploy Edge Functions
         env:
@@ -35,5 +35,4 @@ jobs:
             echo "Error: SUPABASE_ACCESS_TOKEN repository secret is not set."
             exit 1
           fi
-          supabase functions deploy r2-presign --no-verify-jwt --project-ref "$SUPABASE_PROJECT_REF"
-          supabase functions deploy share --no-verify-jwt --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy r2-presign share --no-verify-jwt --remote="$SUPABASE_PROJECT_REF" --yes
