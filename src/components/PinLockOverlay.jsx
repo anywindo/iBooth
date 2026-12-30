@@ -8,7 +8,7 @@ const MAX_PIN_LENGTH = 8;
 const MIN_PIN_LENGTH = 4;
 
 export function PinLockOverlay({
-  mode = 'unlock', // 'unlock' | 'setup'
+  mode = 'unlock', // 'unlock' | 'setup' | 'disable'
   pinLength = null, // saved PIN length (4-8) for unlock mode
   onVerify,
   onSetup,
@@ -25,7 +25,7 @@ export function PinLockOverlay({
   const isCompletedRef = useRef(false);
 
   const effectiveMaxLength =
-    mode === 'unlock' && pinLength
+    mode !== 'setup' && pinLength
       ? Math.min(MAX_PIN_LENGTH, Math.max(MIN_PIN_LENGTH, pinLength))
       : mode === 'setup' && setupStep === 2 && firstPin
         ? firstPin.length
@@ -115,6 +115,13 @@ export function PinLockOverlay({
     }
   }, [isBusy, mode, setupStep, pin, firstPin, onSetup, onVerify, triggerError]);
 
+  // Keep keyboard input from reaching controls behind the overlay
+  useEffect(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  }, []);
+
   // Support physical keyboard input alongside the touch keypad
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -147,7 +154,7 @@ export function PinLockOverlay({
   useEffect(() => {
     if (isBusy || isCompletedRef.current) return;
     const hasExactLength =
-      (mode === 'unlock' && Boolean(pinLength)) ||
+      (mode !== 'setup' && Boolean(pinLength)) ||
       (mode === 'setup' && setupStep === 2 && Boolean(firstPin));
     if (!hasExactLength || pin.length < effectiveMaxLength) {
       lastAutoSubmittedRef.current = '';
@@ -172,10 +179,12 @@ export function PinLockOverlay({
       ? setupStep === 1
         ? t('pinLock.createSubtitle')
         : t('pinLock.confirmSubtitle')
-      : t('pinLock.enterSubtitle');
+      : mode === 'disable'
+        ? t('pinLock.disableSubtitle')
+        : t('pinLock.enterSubtitle');
 
   const baseDotCount =
-    mode === 'unlock' && pinLength
+    mode !== 'setup' && pinLength
       ? Math.min(MAX_PIN_LENGTH, Math.max(MIN_PIN_LENGTH, pinLength))
       : MIN_PIN_LENGTH;
   const dotCount = Math.min(
@@ -303,8 +312,10 @@ export function PinLockOverlay({
               : mode === 'setup'
                 ? setupStep === 1
                   ? t('pinLock.continue')
-                  : t('pinLock.saveAndUnlock')
-                : t('pinLock.unlockSettings')}
+                  : t('pinLock.savePin')
+                : mode === 'disable'
+                  ? t('pinLock.disablePin')
+                  : t('pinLock.unlockSettings')}
           </span>
         </button>
       </div>

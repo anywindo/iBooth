@@ -729,7 +729,12 @@
     "enterNewPin": "Enter new PIN",
     "confirmNewPin": "Confirm New PIN",
     "reenterNewPin": "Re-enter new PIN",
-    "lockNow": "Lock Now"
+    "lockNow": "Lock Now",
+    "enablePin": "Use PIN for Settings",
+    "enablePinDesc": "Optional. When on, a PIN is required each time Settings is opened.",
+    "pinLockOffDesc": "PIN lock is off. Settings can be opened directly on this device.",
+    "pinEnabledToast": "Settings PIN enabled.",
+    "pinDisabledToast": "Settings PIN disabled."
   },
   "pinLock": {
     "createTitle": "Create Settings PIN",
@@ -745,7 +750,9 @@
     "digitsEntered": "{{count}} digits entered",
     "pleaseWait": "Please wait...",
     "continue": "Continue",
-    "saveAndUnlock": "Save PIN & Unlock",
+    "savePin": "Save PIN",
+    "disableSubtitle": "Enter your current PIN to turn off the Settings lock.",
+    "disablePin": "Disable PIN",
     "unlockSettings": "Unlock Settings",
     "errorLength": "PIN must be {{min}} to {{max}} digits.",
     "errorMismatch": "PINs do not match. Try again.",

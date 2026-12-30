@@ -728,7 +728,12 @@
     "enterNewPin": "Masukkan PIN baru",
     "confirmNewPin": "Konfirmasi PIN Baru",
     "reenterNewPin": "Masukkan ulang PIN baru",
-    "lockNow": "Kunci Sekarang"
+    "lockNow": "Kunci Sekarang",
+    "enablePin": "Gunakan PIN untuk Setelan",
+    "enablePinDesc": "Opsional. Jika aktif, PIN diminta setiap kali Setelan dibuka.",
+    "pinLockOffDesc": "Kunci PIN nonaktif. Setelan dapat dibuka langsung di perangkat ini.",
+    "pinEnabledToast": "PIN Setelan diaktifkan.",
+    "pinDisabledToast": "PIN Setelan dinonaktifkan."
   },
   "pinLock": {
     "createTitle": "Buat PIN Setelan",
@@ -744,7 +749,9 @@
     "digitsEntered": "{{count}} digit dimasukkan",
     "pleaseWait": "Mohon tunggu...",
     "continue": "Lanjutkan",
-    "saveAndUnlock": "Simpan PIN & Buka",
+    "savePin": "Simpan PIN",
+    "disableSubtitle": "Masukkan PIN saat ini untuk menonaktifkan kunci Setelan.",
+    "disablePin": "Nonaktifkan PIN",
     "unlockSettings": "Buka Setelan",
     "errorLength": "PIN harus {{min}} hingga {{max}} digit.",
     "errorMismatch": "PIN tidak cocok. Coba lagi.",

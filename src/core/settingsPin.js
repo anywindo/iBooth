@@ -63,6 +63,11 @@ export async function saveSettingsPin(pin) {
   localStorage.setItem(SETTINGS_PIN_LENGTH_KEY, String(String(pin).trim().length));
 }
 
+export function clearSettingsPin() {
+  localStorage.removeItem(SETTINGS_PIN_KEY);
+  localStorage.removeItem(SETTINGS_PIN_LENGTH_KEY);
+}
+
 export async function verifySettingsPin(pin) {
   try {
     const stored = localStorage.getItem(SETTINGS_PIN_KEY);

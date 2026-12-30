@@ -9,7 +9,7 @@ import { useStore, normalizeTemplate } from '../core/useStore';
 import { DEFAULT_EXPORT_SETTINGS } from '../core/constants.js';
 import { User, Settings, Image as ImageIcon, Shield, Key, Search, X, ChevronLeft, ChevronRight, Filter, Edit2, Trash2, Plus, Layout, Camera, BarChart2, Printer, Lock, SlidersHorizontal, Home as HomeIcon, RefreshCw, Download, FileText } from 'lucide-react';
 import { isElectron } from '../core/platform.js';
-import { getSettingsPinLength, hasSettingsPin, isValidPinFormat, recordSettingsPinLength, saveSettingsPin, verifySettingsPin } from '../core/settingsPin.js';
+import { clearSettingsPin, getSettingsPinLength, hasSettingsPin, isValidPinFormat, recordSettingsPinLength, saveSettingsPin, verifySettingsPin } from '../core/settingsPin.js';
 import { PinLockOverlay } from '../components/PinLockOverlay.jsx';
 import { AboutModal } from '../components/AboutModal.jsx';
 import { TemplateThumbnail, getInitials, getRandomColor } from '../components/CatalogCard.jsx';
@@ -248,7 +248,8 @@ export default function ProfileScreen({ navigate }) {
 
   // Settings PIN lock state (Electron only)
   const [hasPinConfigured, setHasPinConfigured] = useState(() => (isElectron() ? hasSettingsPin() : false));
-  const [isSettingsUnlocked, setIsSettingsUnlocked] = useState(() => !isElectron());
+  const [isSettingsUnlocked, setIsSettingsUnlocked] = useState(() => !isElectron() || !hasSettingsPin());
+  const [pinAction, setPinAction] = useState(null); // 'setup' | 'disable' | null
 
   // Change PIN state inside Settings (Electron only)
   const [currentPin, setCurrentPin] = useState('');
@@ -261,7 +262,28 @@ export default function ProfileScreen({ navigate }) {
     await saveSettingsPin(pin);
     setHasPinConfigured(true);
     setIsSettingsUnlocked(true);
-    useStore.getState().showToast('Settings PIN created.', 'success');
+    setPinAction(null);
+    useStore.getState().showToast(t('profile.pinEnabledToast'), 'success');
+  };
+
+  const handleDisablePin = async (pin) => {
+    const ok = await verifySettingsPin(pin);
+    if (ok) {
+      clearSettingsPin();
+      setHasPinConfigured(false);
+      setIsSettingsUnlocked(true);
+      setPinAction(null);
+      useStore.getState().showToast(t('profile.pinDisabledToast'), 'success');
+    }
+    return ok;
+  };
+
+  const handleTogglePin = (checked) => {
+    setCurrentPin('');
+    setNewPin('');
+    setConfirmNewPin('');
+    setChangePinStatus(null);
+    setPinAction(checked ? 'setup' : 'disable');
   };
 
   const handleVerifyPin = async (pin) => {
@@ -1625,8 +1647,23 @@ export default function ProfileScreen({ navigate }) {
             <form onSubmit={handleChangePinSubmit}>
               <HigSettingsSection
                 title={t('profile.pinLockTitle')}
-                footer={t('profile.pinLockDesc')}
+                footer={hasPinConfigured ? t('profile.pinLockDesc') : t('profile.pinLockOffDesc')}
               >
+                <HigSettingsRow
+                  label={t('profile.enablePin')}
+                  description={t('profile.enablePinDesc')}
+                  htmlFor="settings-pin-enabled"
+                >
+                  <HigSwitch
+                    id="settings-pin-enabled"
+                    checked={hasPinConfigured}
+                    onChange={handleTogglePin}
+                    disabled={isChangingPin}
+                  />
+                </HigSettingsRow>
+
+                {hasPinConfigured && (
+                <>
                 <HigSettingsRow label={t('profile.currentPin')} htmlFor="settings-pin-current">
                   <div className="hig-row-control--compact">
                     <Input
@@ -1699,6 +1736,8 @@ export default function ProfileScreen({ navigate }) {
                     </Button>
                   </div>
                 </HigSettingsRow>
+                </>
+                )}
               </HigSettingsSection>
             </form>
           </HigSettingsPane>
@@ -1867,12 +1906,12 @@ export default function ProfileScreen({ navigate }) {
       />
 
       <AnimatePresence>
-        {activeTab === 'printer' && isElectron() && !isSettingsUnlocked && (
+        {activeTab === 'printer' && isElectron() && hasPinConfigured && !isSettingsUnlocked && (
           <PinLockOverlay
-            mode={hasPinConfigured ? 'unlock' : 'setup'}
+            key="unlock"
+            mode="unlock"
             pinLength={getSettingsPinLength()}
             onVerify={handleVerifyPin}
-            onSetup={handleSetupPin}
             onCancel={() => {
               if (isElectronLocal) {
                 navigate('/');
@@ -1880,6 +1919,16 @@ export default function ProfileScreen({ navigate }) {
                 selectProfileTab('profile');
               }
             }}
+          />
+        )}
+        {activeTab === 'printer' && isElectron() && isSettingsUnlocked && pinAction && (
+          <PinLockOverlay
+            key={pinAction}
+            mode={pinAction}
+            pinLength={getSettingsPinLength()}
+            onVerify={handleDisablePin}
+            onSetup={handleSetupPin}
+            onCancel={() => setPinAction(null)}
           />
         )}
       </AnimatePresence>
