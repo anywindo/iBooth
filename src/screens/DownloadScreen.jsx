@@ -30,6 +30,8 @@ import { legalPath } from '../utils/legalPaths.js';
 const RELEASE_TAG = 'v0.1.1';
 const RELEASE_URL = `https://github.com/anywindo/iBooth/releases/tag/${RELEASE_TAG}`;
 const RELEASES_URL = 'https://github.com/anywindo/iBooth/releases';
+const KIOSK_RELEASES_URL = 'https://github.com/anywindo/iBooth-Kiosk/releases';
+const DASH_URL = 'https://dash.ibooth.arwndoprtma.space';
 
 const DOWNLOAD_ASSETS = {
   mac: {
@@ -391,14 +393,14 @@ export default function DownloadScreen() {
           <KioskPromo id="kiosk-mode" />
 
           <div className="dl-container">
-          {/* Kiosk Version (Unavailable at the moment) */}
+          {/* Kiosk Version */}
           <section className="dl-section" aria-labelledby="dl-kiosk-ver-heading">
             <div className="dl-section-header">
               <h2 id="dl-kiosk-ver-heading">{t('download.kioskVersionTitle')}</h2>
             </div>
 
             <div className="dl-group dl-list">
-              <div className="dl-list-row is-unavailable">
+              <div className="dl-list-row">
                 <div className="dl-version-info">
                   <span className="dl-platform-icon" aria-hidden="true">
                     <Storefront size={20} weight="duotone" />
@@ -409,15 +411,21 @@ export default function DownloadScreen() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  className="dl-btn dl-btn-secondary dl-btn-sm"
-                  disabled
+                <a
+                  className="dl-btn dl-btn-primary dl-btn-sm"
+                  href={KIOSK_RELEASES_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  {t('download.kioskUnavailable')}
-                </button>
+                  <DownloadSimple size={16} weight="bold" />
+                  <span>{t('download.kioskDownloadBtn')}</span>
+                </a>
               </div>
             </div>
+
+            <p className="dl-midtrans-notice" role="note">
+              {t('download.kioskMidtransNotice')}
+            </p>
           </section>
 
           {/* iBooth Dash (Kiosk companion app) */}
@@ -427,7 +435,7 @@ export default function DownloadScreen() {
             </div>
 
             <div className="dl-group dl-list">
-              <div className="dl-list-row is-unavailable">
+              <div className="dl-list-row">
                 <div className="dl-version-info">
                   <span className="dl-platform-icon" aria-hidden="true">
                     <ChartLineUp size={20} weight="duotone" />
@@ -438,13 +446,15 @@ export default function DownloadScreen() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  className="dl-btn dl-btn-secondary dl-btn-sm"
-                  disabled
+                <a
+                  className="dl-btn dl-btn-primary dl-btn-sm"
+                  href={DASH_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  {t('download.kioskUnavailable')}
-                </button>
+                  <span>{t('download.dashOpenBtn')}</span>
+                  <ArrowUpRight size={15} weight="bold" aria-hidden="true" />
+                </a>
               </div>
             </div>
           </section>

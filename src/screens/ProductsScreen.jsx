@@ -43,6 +43,8 @@ import { sweepToCatalog } from '../utils/sweepToCatalog.js';
 import midtransLogo from '../assets/midtrans_logo.webp';
 
 const COMPARE_ROWS = ['audience', 'platform', 'operation', 'internet', 'editor', 'print', 'share', 'payment', 'manage', 'status'];
+const KIOSK_RELEASES_URL = 'https://github.com/anywindo/iBooth-Kiosk/releases';
+const DASH_URL = 'https://dash.ibooth.arwndoprtma.space';
 
 export default function ProductsScreen() {
   const { t } = useTranslation();
@@ -151,12 +153,13 @@ export default function ProductsScreen() {
       id: 'kiosk',
       icon: Storefront,
       title: t('products.kioskTitle'),
-      status: t('products.statusUpcoming'),
-      isUpcoming: true,
+      status: t('products.statusAvailable'),
+      isUpcoming: false,
       usesMidtrans: true,
       use: t('products.kioskUse'),
-      cta: null,
-      onClick: null,
+      cta: t('products.kioskCta'),
+      onClick: () => navigate('/download#kiosk-mode'),
+      headerLink: { href: KIOSK_RELEASES_URL, label: t('download.kioskDownloadBtn') },
       features: [
         feature(PaintBrush, 'kioskWelcome'),
         feature(Receipt, 'kioskPayment'),
@@ -170,12 +173,14 @@ export default function ProductsScreen() {
       id: 'dashboard',
       icon: ChartLineUp,
       title: t('products.dashTitle'),
-      status: t('products.statusUpcoming'),
-      isUpcoming: true,
+      status: t('products.statusAvailable'),
+      isUpcoming: false,
       usesMidtrans: true,
       use: t('products.dashUse'),
-      cta: null,
+      cta: t('products.dashCta'),
+      href: DASH_URL,
       onClick: null,
+      headerLink: { href: DASH_URL, label: 'dash.ibooth.arwndoprtma.space' },
       features: [
         feature(Monitor, 'dashDevices'),
         feature(Broadcast, 'dashRemote'),
@@ -209,14 +214,19 @@ export default function ProductsScreen() {
       </div>
 
       {item.usesMidtrans && (
-        <div className="dl-powered-by">
-          <span className="dl-powered-by-brand">
-            <span>{t('products.poweredBy')}</span>
-            <span className="dl-powered-by-logo">
-              <img src={midtransLogo} alt="Midtrans" loading="lazy" />
+        <div className="dl-powered-by-wrap">
+          <div className="dl-powered-by">
+            <span className="dl-powered-by-brand">
+              <span>{t('products.poweredBy')}</span>
+              <span className="dl-powered-by-logo">
+                <img src={midtransLogo} alt="Midtrans" loading="lazy" />
+              </span>
             </span>
-          </span>
-          <span className="dl-powered-by-note">{t('products.poweredByNote')}</span>
+            <span className="dl-powered-by-note">{t('products.poweredByNote')}</span>
+          </div>
+          <p className="dl-midtrans-notice" role="note">
+            {t('products.midtransSandboxNotice')}
+          </p>
         </div>
       )}
     </>
@@ -235,6 +245,16 @@ export default function ProductsScreen() {
             {item.isUpcoming ? t('products.dashCta') : item.status}
           </span>
         </div>
+        {item.headerLink && (
+          <a
+            className="dl-text-link"
+            href={item.headerLink.href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {item.headerLink.label} ↗
+          </a>
+        )}
       </div>
     );
   };
@@ -301,7 +321,17 @@ export default function ProductsScreen() {
                         </div>
                       </div>
 
-                      {item.cta ? (
+                      {item.href ? (
+                        <a
+                          className="dl-btn dl-btn-primary dl-btn-sm"
+                          href={item.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <span>{item.cta}</span>
+                          <ArrowUpRight size={14} weight="bold" aria-hidden="true" />
+                        </a>
+                      ) : item.cta ? (
                         <button
                           type="button"
                           className={`dl-btn ${item.isUpcoming ? 'dl-btn-secondary' : 'dl-btn-primary'} dl-btn-sm`}

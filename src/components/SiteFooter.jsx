@@ -44,6 +44,7 @@ export function SiteFooter({ className = '', variant = 'compact' }) {
               <li><button type="button" onClick={() => navigate('/products')}>{t('home.footerProducts')}</button></li>
               <li><button type="button" onClick={() => navigate('/download')}>{t('home.footerDownloads')}</button></li>
               <li><button type="button" onClick={() => navigate('/download#kiosk-mode')}>{t('home.footerKiosk')}</button></li>
+              <li><a href="https://dash.ibooth.arwndoprtma.space" target="_blank" rel="noopener noreferrer">{t('home.footerDash')}</a></li>
             </ul>
           </div>
 

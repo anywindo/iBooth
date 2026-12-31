@@ -1919,6 +1919,12 @@
   border-block-start: 1px solid color-mix(in srgb, var(--text) 28%, transparent);
 }
 
+.dl-powered-by-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
 .dl-powered-by {
   display: flex;
   flex-wrap: wrap;
@@ -1926,6 +1932,17 @@
   gap: 0.5rem 1rem;
   padding-inline: 0.25rem;
   font-size: 0.84rem;
+  color: var(--text);
+}
+
+.dl-midtrans-notice {
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--dl-surface-subtle);
+  font-size: 0.84rem;
+  line-height: 1.5;
   color: var(--text);
 }
 

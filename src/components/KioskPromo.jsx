@@ -56,7 +56,7 @@ export function KioskPromo({ id, headingId = 'dl-kiosk-heading', embedded = fals
             <div className="dl-kiosk-actions">
               <a
                 className="dl-btn dl-btn-light"
-                href="https://github.com/anywindo/iBooth-Kiosk"
+                href="https://github.com/anywindo/iBooth-Kiosk/releases"
                 target="_blank"
                 rel="noopener noreferrer"
               >
